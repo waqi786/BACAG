@@ -1,3 +1,9 @@
+<div align="center">
+
+<img src="assests/bacag_banner.png">
+
+<br><br>
+
 # BACAG: Brand-Aware Controllable Advertising Generation
 
 This repository contains the end-to-end BACAG pipeline for brand-aware advertisement generation and layout control. It combines dataset acquisition, brand-aware feature encoding, layout planning, and image rendering into one workflow designed for advertising creatives and marketing visuals.
