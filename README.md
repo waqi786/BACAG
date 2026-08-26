@@ -144,4 +144,7 @@ This is a research-oriented project for creative advertising generation and expe
 =======
 # BACAG
 Brand-aware ad generation pipeline for creative and marketing visuals. Builds datasets, trains layout models, and generates controllable brand-focused advertisements from real ad examples.
->>>>>>> 2eb0e6c84ebf92582faa6bfe72d62c17166e6184
+
+<div align="center">
+  <img src="assests/thank_you_banner.png">
+</div>
