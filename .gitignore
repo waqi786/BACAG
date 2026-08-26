@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.venv/
+venv/
+ENV/
+.env
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Large project artifacts
+bacag_workspace/data/raw/
+bacag_workspace/checkpoints/
+bacag_workspace/layout_pretrain_checkpoints/
+bacag_workspace/renderer_checkpoints/
+bacag_workspace/generated/
+bacag_workspace/figures/
+bacag_workspace/logs/
+bacag_workspace/tables/
+
+# Optional local caches
+*.zip
+*.rar
+*.pt
