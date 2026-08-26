@@ -135,3 +135,7 @@ Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before
 ## Disclaimer
 
 This is a research-oriented project for creative advertising generation and experimental model training. Dataset access, GPU resources, and model download requirements may vary based on environment and network restrictions.
+=======
+# BACAG
+Brand-aware ad generation pipeline for creative and marketing visuals. Builds datasets, trains layout models, and generates controllable brand-focused advertisements from real ad examples.
+>>>>>>> 2eb0e6c84ebf92582faa6bfe72d62c17166e6184
