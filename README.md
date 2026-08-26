@@ -1,8 +1,6 @@
-<div align="center">
-
 <img src="assests/bacag_banner.png">
 
-<br><br>
+<br>
 
 # BACAG: Brand-Aware Controllable Advertising Generation
 
@@ -15,6 +13,9 @@ The project is built around the notebook `BACAG_End_to_End.ipynb` and implements
 - layout layout planning with a transformer-based 4-element target predictor
 - identity-preserving rendering using SDXL + ControlNet + IP-Adapter + LoRA
 - ablation studies and evaluation for layout IoU and brand consistency
+
+## Methodology Diagram
+<img src="Methodlogy Diagram/methedology dig..png" alt="diagram" width="100%" />
 
 ## Project Overview
 
@@ -54,6 +55,7 @@ It includes the following major stages:
 ├── pinkvector.zip
 ├── vintagered.zip
 └── Proposal/
+└── assests
 ```
 
 ## Key Features
