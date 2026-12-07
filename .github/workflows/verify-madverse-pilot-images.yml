@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "scripts/verify_madverse_pilot_images.py"
+      - "scripts/audit_madverse_archive.py"
       - ".github/workflows/verify-madverse-pilot-images.yml"
 
 permissions:
@@ -36,10 +37,20 @@ jobs:
           --adgal-metadata artifacts/madverse/metadata/adgal_annot_j.json
           --output-json artifacts/verification/madverse_pilot_image_verification.json
           --output-csv artifacts/verification/madverse_pilot_image_verification.csv
-      - name: Upload verification report only (no source images or archive)
+      - name: Audit the complete Advert Gallery archive (metadata, dimensions, hashes, exact duplicates)
+        run: >-
+          python scripts/audit_madverse_archive.py
+          --archive artifacts/madverse/archives/Advert_Gallery.zip
+          --metadata artifacts/madverse/metadata/adgal_annot_j.json
+          --output-json artifacts/madverse_archive_audit/summary.json
+          --output-csv artifacts/madverse_archive_audit/image_manifest.csv
+          --output-extra artifacts/madverse_archive_audit/archive_without_metadata.txt
+      - name: Upload audit reports only (no source images or archive)
         uses: actions/upload-artifact@v4
         with:
-          name: madverse-pilot-image-verification
-          path: artifacts/verification/
+          name: madverse-full-advert-gallery-audit
+          path: |
+            artifacts/verification/
+            artifacts/madverse_archive_audit/
           retention-days: 14
           if-no-files-found: error
