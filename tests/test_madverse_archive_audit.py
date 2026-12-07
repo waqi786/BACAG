@@ -55,7 +55,7 @@ class MadverseArchiveAuditTests(unittest.TestCase):
                 {"img_path": "../Advert_Gallery/brand/a.png", "hier_annot": ["c", "s", "brand"]},
                 {"img_path": "../Advert_Gallery/brand/b.png", "hier_annot": ["c", "s", "brand"]},
             ]
-            summary, rows, extra = audit_archive(archive, metadata)
+            summary, rows, extra, near = audit_archive(archive, metadata)
             self.assertEqual(summary["exact_duplicate_content_groups"], 1)
             self.assertEqual(summary["exact_duplicate_files_beyond_first"], 1)
 
