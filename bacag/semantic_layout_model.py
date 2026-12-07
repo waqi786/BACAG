@@ -24,8 +24,8 @@ class SemanticLayoutPlanner(nn.Module):
         self.class_queries=nn.Parameter(torch.randn(num_classes,embed_dim)*0.02)
         self.box_head=nn.Sequential(nn.Linear(embed_dim,embed_dim//2),nn.GELU(),
                                     nn.Linear(embed_dim//2,4),nn.Sigmoid())
-    def forward(self,brand_ref,product_ref,text,target_scene):
-        tokens=torch.stack([brand_ref,product_ref,text,target_scene],dim=1)
+    def forward(self,brand_ref,product_ref,text,scene_prompt_embed):
+        tokens=torch.stack([brand_ref,product_ref,text,scene_prompt_embed],dim=1)
         type_ids=torch.arange(4,device=tokens.device).unsqueeze(0).expand(tokens.size(0),-1)
         tokens=tokens+self.token_type_embed(type_ids)
         queries=self.class_queries.unsqueeze(0).expand(tokens.size(0),-1,-1)
