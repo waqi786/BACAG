@@ -109,3 +109,40 @@ A subsequent push-triggered run on commit `beba842` ended in
 `abd83a7` has not yet received a successful CI run. Do not claim the latest
 patches are CI-verified until a fresh run passes. No GPU training, renderer
 smoke test, or quantitative result has been produced.
+
+
+## Multi-shot, presence-metric, and reproducibility engineering (2026-12-08)
+
+Implemented on `research-rebuild-v2`:
+- k-shot reference-set builder for exactly 1, 3, or 5 brand-style images;
+- brand-style references must be from distinct product IDs and exclude the query product;
+- the same-product product-reference image is written to separate columns and remains a separate encoder/conditioning path;
+- renderer dataset, training loop, and dataset inference aggregate brand references per query, never across batch examples;
+- semantic planner now has a class-presence head alongside box regression;
+- annotation reader distinguishes positive boxes, explicitly reviewed absent classes
+  (`complete_classes`), and unknown/unreviewed classes;
+- planner training uses masked presence BCE and logs validation presence accuracy,
+  precision, and recall;
+- prediction export and image-cluster bootstrap evaluation report class-wise
+  precision, recall, F1, IoU, center error, and percentile 95% intervals;
+- renderer smoke function now independently audits finite, non-zero gradients
+  from diffusion, product-identity, and brand-identity objectives;
+- renderer checkpoint files are atomically written and include model, optimizer,
+  seed, and Python/NumPy/PyTorch/CUDA RNG state;
+- planner and renderer multi-seed orchestration scripts reuse fixed input
+  manifests, record SHA-256 hashes, and isolate outputs per seed.
+
+Important validation boundary:
+- The new code has not yet passed a successful current-head CI run; recent
+  GitHub Actions runs have reported startup failures before test execution.
+- No real GPU smoke test, checkpoint reload test, inference run, or multi-seed
+  training has been executed in this session.
+- The class-presence evaluator is only statistically valid where annotation
+  records explicitly mark reviewed absences via `complete_classes`. Unknown
+  classes are masked and must not be treated as negatives.
+- The 1/3/5-shot architecture is implemented but still needs real-data tests to
+  verify image loading, memory use, gradient paths, and end-to-end output quality.
+
+No new quantitative result is claimed. The next empirical gate is a fresh CI
+pass, then a single authorized-GPU smoke run with a verified k-shot manifest
+and semantic planner checkpoint, followed by the predeclared seed runs.
