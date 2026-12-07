@@ -32,6 +32,7 @@ def main() -> None:
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--min-query", type=int, default=1)
     parser.add_argument("--seed", type=int, default=2026)
+    parser.add_argument("--image-root", default=None, help="Optional root used to verify every image path")
     args = parser.parse_args()
 
     with open(args.input, newline="", encoding="utf-8") as f:
@@ -48,6 +49,10 @@ def main() -> None:
         key = (row["brand_id"].strip(), row["image_path"].strip())
         if not all(key):
             raise SystemExit(f"Blank brand_id/image_path row: {row}")
+        if not row["product_id"].strip():
+            raise SystemExit(f"Blank product_id; cannot guarantee product-disjoint support/query: {row}")
+        if args.image_root and not (Path(args.image_root) / row["image_path"]).is_file():
+            raise SystemExit("Image path does not exist under --image-root: " + row["image_path"])
         if key in seen:
             raise SystemExit(f"Duplicate brand/image row: {key}")
         seen.add(key)
@@ -58,7 +63,9 @@ def main() -> None:
         raise SystemExit("shots and repeats must be positive")
 
     output = {
-        "protocol": "within-heldout-brand few-shot support/query; product groups must be checked for overlap",
+        "protocol": "within-brand few-shot support/query; product-disjoint by curated product_id",
+        "guarantees": ["support/query product_id disjoint within each brand and repeat"],
+        "limitations": ["does not create an outer unseen-brand train/validation/test split", "product_id correctness depends on human/source curation", "near-duplicate leakage requires split_group audit"],
         "seed": args.seed,
         "shots": shots,
         "repeats": args.repeats,
@@ -88,12 +95,18 @@ def main() -> None:
                 rng.shuffle(shuffled)
                 support_groups = shuffled[:shot]
                 query_groups = shuffled[shot:]
+                support_rows = [row for gid in support_groups for row in groups[gid]]
+                query_rows = [row for gid in query_groups for row in groups[gid]]
+                support_ids = {row["product_id"].strip() for row in support_rows}
+                query_ids = {row["product_id"].strip() for row in query_rows}
+                if support_ids & query_ids:
+                    raise RuntimeError(f"Product leakage detected for brand={brand}, shot={shot}, repeat={repeat}")
                 repeats.append({
                     "repeat": repeat,
-                    "support": [row for gid in support_groups for row in groups[gid]],
-                    "query": [row for gid in query_groups for row in groups[gid]],
-                    "support_product_ids": support_groups,
-                    "query_product_ids": query_groups,
+                    "support": support_rows,
+                    "query": query_rows,
+                    "support_product_ids": sorted(support_ids),
+                    "query_product_ids": sorted(query_ids),
                 })
             brand_result["conditions"][str(shot)] = {"status": "ready", "repeats": repeats}
         output["brands"][brand] = brand_result
