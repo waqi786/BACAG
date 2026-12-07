@@ -107,3 +107,8 @@ MAdVerse annotation metadata terms do not transfer copyright in the underlying a
 ## Taxonomy normalization queue
 
 The archive workflow also generates `taxonomy_review.csv` with one row per source leaf label, image counts, distinct SHA-256 counts, and blank fields for candidate parent brand, entity type, normalized brand ID, evidence, reviewer, and notes. It deliberately assigns no corporate-brand mappings. This review queue is a prerequisite to defensible brand-disjoint splits; do not fill `normalized_brand_id` from filename-prefix guesses alone.
+
+
+## Perceptual near-duplicate screening
+
+The archive audit now also computes a 64-bit difference hash (dHash) and emits candidate image pairs at Hamming distance <= 4, excluding exact SHA-256 duplicates. This is a candidate-generation heuristic only: visually similar ad templates, repeated typography, or similar backgrounds can produce false positives. Every candidate must receive human visual review before duplicate grouping or exclusion. The next full archive workflow run will produce `near_duplicate_candidates.csv`; no near-duplicate count is claimed from the earlier exact-hash-only audit.
