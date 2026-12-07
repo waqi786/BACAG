@@ -150,7 +150,7 @@ def main():
     summary, rows, extra = audit_archive(args.archive, metadata)
     for target, content in (
         (args.output_json, json.dumps(summary, indent=2)),
-        (args.output-extra, "\n".join(extra) + ("\n" if extra else "")),
+        (args.output_extra, "\n".join(extra) + ("\n" if extra else "")),
     ):
         path = Path(target); path.parent.mkdir(parents=True, exist_ok=True); path.write_text(content, encoding="utf-8")
     csv_path = Path(args.output_csv); csv_path.parent.mkdir(parents=True, exist_ok=True)
