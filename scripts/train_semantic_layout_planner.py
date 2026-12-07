@@ -175,6 +175,7 @@ def main():
                 text_feat=text_adapter(text_raw)
                 boxes=boxes.to(device); mask=mask.to(device)
                 presence=presence.to(device); presence_mask=presence_mask.to(device)
+                if not mask.any() and not presence_mask.any(): continue
                 pred,presence_logits=model(brand_feat,product_feat,text_feat,target_feat,return_presence=True)
                 layout_loss,ious=masked_layout_loss(pred,boxes,mask) if mask.any() else (torch.zeros((),device=device),None)
                 presence_loss=masked_presence_loss(presence_logits,presence,presence_mask) if presence_mask.any() else torch.zeros((),device=device)
