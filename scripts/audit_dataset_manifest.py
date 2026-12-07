@@ -35,7 +35,7 @@ def main():
         rows=list(reader)
     if not rows: raise SystemExit("Manifest is empty")
     by_brand=defaultdict(set); by_group=defaultdict(set); by_product=defaultdict(set)
-    hashes=defaultdict(list); errors=[]; missing_images=[]
+    hashes=defaultdict(list); image_sha256={}; errors=[]; missing_images=[]
     for line,row in enumerate(rows,start=2):
         vals={k:(row.get(k) or "").strip() for k in required}
         if not all(vals.values()):
@@ -48,7 +48,9 @@ def main():
         p=root/vals["image_path"]
         if not p.is_file():
             missing_images.append(vals["image_path"]); continue
-        hashes[sha256(p)].append({"image_path":vals["image_path"],"split":vals["split"],"brand_id":vals["brand_id"]})
+        digest=sha256(p)
+        image_sha256[vals["image_path"]]=digest
+        hashes[digest].append({"image_path":vals["image_path"],"split":vals["split"],"brand_id":vals["brand_id"]})
     # Exact duplicate files may never cross any evaluation boundary.
     duplicate_hashes=[]
     for digest,items in hashes.items():
@@ -72,7 +74,7 @@ def main():
     report={
         "n_records":len(rows),"n_brands":len(by_brand),"n_missing_images":len(missing_images),
         "n_exact_duplicate_groups":len(duplicate_hashes),"n_errors":len(errors),
-        "missing_images":missing_images,"exact_duplicate_groups":duplicate_hashes,
+        "missing_images":missing_images,"image_sha256":image_sha256,"exact_duplicate_groups":duplicate_hashes,
         "same_product_across_train_eval":product_overlap,
         "policy_notes":[
             "heldout_brand identities cannot occur in gradient-training/validation/test base splits",
