@@ -1,0 +1,46 @@
+import json, tempfile, unittest
+from pathlib import Path
+from PIL import Image
+from bacag.semantic_layout_data import VerifiedSemanticLayoutDataset, SEMANTIC_CLASSES
+
+
+class VerifiedSemanticLayoutTests(unittest.TestCase):
+    def _write(self, root, verification="adjudicated"):
+        Image.new("RGB", (100, 80)).save(root / "ad.png")
+        row = {
+            "schema_version":"1.0", "image_id":"ad1", "image_path":"ad.png",
+            "image_width":100, "image_height":80, "annotator_id":"a+b",
+            "verification":verification,
+            "regions":[
+                {"region_id":"r1","class":"product","bbox_xyxy_norm":[0.1,0.2,0.7,0.8],"text":None}
+            ]
+        }
+        p=root/"ann.jsonl"; p.write_text(json.dumps(row)+"\n"); return p
+
+    def test_verified_record_produces_masked_class_targets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); p=self._write(root)
+            ds=VerifiedSemanticLayoutDataset(p,root)
+            image,boxes,mask,image_id=ds[0]
+            self.assertEqual(image_id,"ad1")
+            self.assertEqual(boxes.shape,(len(SEMANTIC_CLASSES),4))
+            self.assertTrue(mask[0]); self.assertEqual(int(mask.sum()),1)
+            self.assertAlmostEqual(float(boxes[0,2]),0.6,places=5)
+
+    def test_single_annotator_is_not_accepted_as_verified(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); p=self._write(root,"single_annotator")
+            with self.assertRaises(ValueError):
+                VerifiedSemanticLayoutDataset(p,root)
+
+    def test_duplicate_semantic_class_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); p=self._write(root)
+            row=json.loads(p.read_text())
+            row["regions"].append({"region_id":"r2","class":"product","bbox_xyxy_norm":[0.2,0.2,0.5,0.5],"text":None})
+            p.write_text(json.dumps(row)+"\n")
+            with self.assertRaises(ValueError):
+                VerifiedSemanticLayoutDataset(p,root)
+
+
+if __name__=="__main__": unittest.main()
