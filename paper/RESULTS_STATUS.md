@@ -269,6 +269,18 @@ The semantic annotation guideline and schema are now aligned on normalized `xyxy
 
 Latest full research-tooling checks on commit `8a2cc00d70db7cc76e3a1e2bbf5f73f0964fb452` passed: compilation, notebook validation, all unit tests, tracked-image audit, and legacy pilot audit. See [CI run](https://github.com/waqi786/BACAG/actions/runs/47938741974).
 
-## Full Advert Gallery audit status
+## Full Advert Gallery archive audit completed (2026-12-08)
 
-A full-archive audit has been added to compute path-level metadata matching, image decode validity, dimensions, SHA-256, exact duplicate content, and brand/category distributions across the complete Advert Gallery archive. Its first attempt exposed an argparse output-name bug after pilot verification had already passed; the bug was fixed and a rerun is in progress. No full-corpus counts are reported until the rerun succeeds.
+The complete official Advert Gallery archive audit passed on main: [workflow run 47938742081](https://github.com/waqi786/BACAG/actions/runs/47938742081). The archive (925,833,220 bytes; Zenodo-reported MD5 `35a199c4af815a9d8810cb3e3e0f575f`) was processed ephemerally.
+
+Verified full-corpus counts:
+- 1,947 annotation metadata records and 1,947 unique metadata paths.
+- 1,947 archive image members and 1,947 unique archive paths.
+- 1,947/1,947 images decoded successfully; zero missing, ambiguous, corrupt, or unannotated archive images.
+- 1,940 unique SHA-256 contents; seven exact duplicate pairs (seven redundant files).
+- 165 distinct source hierarchy leaf-label strings, 11 top-level categories, and 36 subcategories.
+- 1,921 English, 21 Hindi, four Gujarati, one Telugu; 1,755 product-type and 192 brand-type advertisements.
+
+The source hierarchy labels are not a normalized corporate-brand taxonomy: some leaves are product lines/models. The corpus is English-dominant and imbalanced (median seven images per leaf group; 22 singleton groups; 61 groups with fewer than five images). Exact duplicate pairs are listed in [docs/MADVERSE_FULL_ARCHIVE_AUDIT.md](../docs/MADVERSE_FULL_ARCHIVE_AUDIT.md). Near-duplicate variants have not yet been assessed.
+
+The full 1,947-row SHA-256/dimension manifest, pilot manifest, and summary are attached to the workflow artifact. No raw images or archive were committed or uploaded. This is a data integrity/source-mapping result, not semantic annotation quality, product identity, or model performance.
