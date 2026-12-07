@@ -53,5 +53,5 @@ jobs:
           path: |
             artifacts/verification/
             artifacts/madverse_archive_audit/
-          retention-days: 14
+          retention-days: 90
           if-no-files-found: ignore
