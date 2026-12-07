@@ -20,6 +20,15 @@ def basename(value):
     return norm_path(value).rsplit("/", 1)[-1].casefold()
 
 
+def comparable_source_path(value):
+    """Normalize metadata/archive paths to their Advert_Gallery-relative suffix."""
+    parts = [part for part in norm_path(value).split("/") if part]
+    for marker in ("Advert_Gallery",):
+        if marker in parts:
+            return "/".join(parts[parts.index(marker):]).casefold()
+    return "/".join(parts).casefold()
+
+
 def verify_archive(archive_path, metadata_rows, pilot, extract_dir=None):
     index = defaultdict(list)
     with zipfile.ZipFile(archive_path) as archive:
@@ -38,10 +47,13 @@ def verify_archive(archive_path, metadata_rows, pilot, extract_dir=None):
                 archive_matches = index.get(name, [])
                 metadata = meta_matches[0] if len(meta_matches) == 1 else {}
                 archive_member = archive_matches[0] if len(archive_matches) == 1 else ""
-                status = "verified" if len(meta_matches) == 1 and len(archive_matches) == 1 else (
+                status = (
                     "ambiguous_metadata" if len(meta_matches) > 1 else
                     "ambiguous_archive" if len(archive_matches) > 1 else
-                    "missing_metadata" if not meta_matches else "missing_archive"
+                    "missing_metadata" if not meta_matches else
+                    "missing_archive" if not archive_matches else
+                    "path_mismatch" if comparable_source_path(meta_matches[0].get("img_path")) != comparable_source_path(archive_matches[0]) else
+                    "verified"
                 )
                 digest = ""
                 width = height = ""
@@ -108,6 +120,7 @@ def main():
         "extracted_to": args.extract_dir,
         "claim_boundary": [
             "image bytes are checked against the official archive and SHA-256 hashed",
+            "archive member paths must match metadata paths after Advert_Gallery-root normalization",
             "source hierarchy metadata does not provide stable within-brand product IDs",
             "verified source images are not automatically semantic ground truth",
             "original image-source terms still apply; do not redistribute or commit images without permission",
