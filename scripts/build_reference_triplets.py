@@ -17,6 +17,6 @@ def main():
         raise SystemExit("No valid independent reference triplets; add verified multi-view product and brand reference images.")
     write_triplets(triplets, args.output)
     print(f"Wrote {len(triplets)} independent triplets to {args.output}")
-    print("All brand/product reference images are drawn from the train split.")
+    print("Reference pool: support for heldout_brand queries; train for all base-brand validation/test queries.")
 if __name__ == "__main__":
     main()
