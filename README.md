@@ -95,8 +95,14 @@ The verified Git-tree inventory and external dataset acquisition strategy are do
 
 ### MAdVerse pilot audit and recovery
 
-The legacy 28-record annotation pilot has a reproducible descriptive audit in [docs/MADVERSE_PILOT_AUDIT.md](docs/MADVERSE_PILOT_AUDIT.md). Run `python scripts/audit_madverse_pilot.py` to regenerate it. To download the official Zenodo annotation metadata with checksum verification, run `python scripts/acquire_madverse_metadata.py` (metadata-only by default). After separately downloading and extracting an authorized image archive, run `python scripts/reconcile_madverse_pilot.py --image-root /path/to/extracted/archive` to match legacy paths conservatively. Ambiguous filename matches are never selected automatically; unique filename matches remain unverified until source identity and rights are checked.
+The legacy 28-record pilot has a reproducible audit in [docs/MADVERSE_PILOT_AUDIT.md](docs/MADVERSE_PILOT_AUDIT.md). The official Zenodo web and Advert Gallery annotation metadata have been downloaded with checksum verification. All 28 legacy pilot filenames match exactly one Advert Gallery metadata row, and all 28 leaf labels match the legacy brand-group keys. This is metadata reconciliation only: no product IDs are available and image bytes have not yet been verified.
 
+- Regenerate the legacy pilot audit: `python scripts/audit_madverse_pilot.py`
+- Acquire official metadata: `python scripts/acquire_madverse_metadata.py`
+- Reconcile metadata: `python scripts/audit_madverse_metadata.py --web-metadata ... --adgal-metadata ...`
+- After downloading/extracting the official Advert Gallery archive locally, verify and optionally extract only the 28 pilot images: `python scripts/verify_madverse_pilot_images.py --archive ... --adgal-metadata ... --extract-dir ...`
+
+The [metadata acquisition workflow](https://github.com/waqi786/BACAG/actions/workflows/acquire-madverse-metadata.yml) uploads metadata and a pilot mapping report. The [image verification workflow](https://github.com/waqi786/BACAG/actions/workflows/verify-madverse-pilot-images.yml) downloads the 925.8 MB archive ephemerally and uploads only image dimensions and SHA-256 verification manifests—never the source images or archive.
 ## Current dataset and claim limitations
 
 The repository snapshot contains 43 PinkVector files and 51 VintageRed files (94 tracked files, 93 unique byte contents after one exact duplicate), plus a MAdVerse-derived annotation file with generic layout/OCR records. These are not 93 verified semantic advertisements. Stable product IDs, semantic region classes, verified absence labels, and complete provenance are not established by the existing annotations.
