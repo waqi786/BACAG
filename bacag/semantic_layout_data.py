@@ -42,6 +42,14 @@ class VerifiedSemanticLayoutDataset:
                 raise ValueError(f"line {line_no}: image dimension mismatch for {image_id}")
             boxes = torch.zeros(len(SEMANTIC_CLASSES), 4, dtype=torch.float32)
             mask = torch.zeros(len(SEMANTIC_CLASSES), dtype=torch.bool)
+            presence = torch.zeros(len(SEMANTIC_CLASSES), dtype=torch.float32)
+            presence_mask = torch.zeros(len(SEMANTIC_CLASSES), dtype=torch.bool)
+            complete = item.get("complete_classes", [])
+            unknown_complete = set(complete) - set(SEMANTIC_CLASSES)
+            if unknown_complete:
+                raise ValueError(f"line {line_no}: unknown complete_classes {sorted(unknown_complete)}")
+            for cls in complete:
+                presence_mask[CLASS_TO_INDEX[cls]] = True
             for region in item.get("regions", []):
                 cls = region.get("class")
                 if cls not in CLASS_TO_INDEX:
@@ -55,7 +63,9 @@ class VerifiedSemanticLayoutDataset:
                 # Store xywh to match the existing layout planner output.
                 boxes[idx] = torch.tensor([box[0], box[1], box[2]-box[0], box[3]-box[1]])
                 mask[idx] = True
-            self.rows.append((path, image_id, boxes, mask))
+                presence[idx] = 1.0
+                presence_mask[idx] = True
+            self.rows.append((path, image_id, boxes, mask, presence, presence_mask))
         if not self.rows:
             raise ValueError("No semantic annotation records found")
 
@@ -63,8 +73,8 @@ class VerifiedSemanticLayoutDataset:
         return len(self.rows)
 
     def __getitem__(self, index):
-        path, image_id, boxes, mask = self.rows[index]
+        path, image_id, boxes, mask, presence, presence_mask = self.rows[index]
         image = Image.open(path).convert("RGB")
         if self.image_size:
             image = image.resize((self.image_size, self.image_size))
-        return image, boxes.clone(), mask.clone(), image_id
+        return image, boxes.clone(), mask.clone(), presence.clone(), presence_mask.clone(), image_id
