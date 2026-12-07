@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify legacy MAdVerse pilot image bytes inside the official archive.
+"""Verify legacy MAdVerse pilot image bytes inside the official archive (v1.1).
 
 The default mode only audits image bytes and writes a provenance manifest.
 Use --extract-dir for a local research workspace; never commit extracted
