@@ -188,3 +188,17 @@ This is CPU engineering validation only. It does not validate the actual
 semantic annotations, train the planner, load the diffusion renderer, or
 execute the GPU smoke test. The next CI run after the follow-up annotation
 reader/test commits is recorded separately; do not infer GPU readiness from CI.
+
+
+## Advanced confirmatory design added (2026-12-08)
+
+Added `docs/ADVANCED_EXPERIMENT_MATRIX.md` with:
+- Claim-aligned hypotheses and hard data/compute gates.
+- Planner and renderer baseline/ablation matrices.
+- Exact 1/3/5-shot support/query protocol and aggregation comparisons.
+- Independent brand/product retrieval, layout, OCR, quality, diversity, and efficiency metrics.
+- Paired statistics, cluster bootstrap, multiple-comparison correction, and human-evaluation design.
+- External baseline candidates: IP-Adapter, EasyRef, MS-Diffusion, PosterMaker, and optional DreamBooth/LoRA.
+- Per-run artifact requirements and paper-eligibility rules.
+
+This is an experimental protocol, not experimental evidence. No GPU run, generation output, trained confirmatory checkpoint, or new metric result is claimed by this documentation commit.
