@@ -101,7 +101,7 @@ def main():
         return image_features, text_features
 
     for epoch in range(args.epochs):
-        model.train(); train_losses=[]
+        model.train(); brand_adapter.train(); product_adapter.train(); scene_adapter.train(); text_adapter.train(); train_losses=[]
         for targets,brands,products,boxes,mask,texts in train_loader:
             target_raw,_=embeddings(targets,texts)
             brand_raw,_=embeddings(brands,texts)
@@ -116,7 +116,7 @@ def main():
             pred=model(brand_feat,product_feat,text_feat,target_feat)
             loss,_=masked_layout_loss(pred,boxes,mask)
             optimizer.zero_grad(set_to_none=True); loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(),1.0)
+            torch.nn.utils.clip_grad_norm_(trainable,1.0)
             optimizer.step(); train_losses.append(float(loss.detach().cpu()))
 
         model.eval(); brand_adapter.eval(); product_adapter.eval(); scene_adapter.eval(); text_adapter.eval(); val_losses=[]; val_ious=[]
