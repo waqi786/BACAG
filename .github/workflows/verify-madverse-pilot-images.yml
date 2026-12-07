@@ -46,6 +46,7 @@ jobs:
           --output-csv artifacts/madverse_archive_audit/image_manifest.csv
           --output-extra artifacts/madverse_archive_audit/archive_without_metadata.txt
       - name: Upload audit reports only (no source images or archive)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: madverse-full-advert-gallery-audit
@@ -53,4 +54,4 @@ jobs:
             artifacts/verification/
             artifacts/madverse_archive_audit/
           retention-days: 14
-          if-no-files-found: error
+          if-no-files-found: ignore
