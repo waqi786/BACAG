@@ -133,3 +133,36 @@ Set `BACAG_SEMANTIC_LAYOUT_CHECKPOINT` to the resulting
 Use separate seeds/output directories for multi-seed planner experiments.
 The planner script is implemented but has not been run on a GPU in this
 session; no layout IoU result is claimed.
+
+
+## Held-out-brand few-shot protocol (important distinction)
+
+For base-brand validation/test queries, reference images are drawn only from
+`train`. For a genuinely unseen brand, this is impossible by definition:
+the model has no training images for that identity. Such queries therefore use
+a separately curated `support` split containing the explicitly supplied
+few-shot brand/product references. These support images are conditioning inputs
+only; they must never enter gradient-based training or model selection.
+
+Example manifest rows for a held-out brand use:
+- `support`: few-shot references supplied at evaluation time;
+- `heldout_brand`: target queries, with distinct image paths and split groups.
+
+Generate those triplets with:
+```bash
+python scripts/build_reference_triplets.py --manifest data/curated_manifest.csv --image-root data --target-split heldout_brand --output data/heldout_triplets.csv --seed 2026
+```
+
+Before generating any triplets, run:
+```bash
+python scripts/audit_dataset_manifest.py --manifest data/curated_manifest.csv --image-root data --output reports/dataset_manifest_audit.json
+```
+
+The audit checks missing files, exact duplicate image hashes, split-group
+leakage, and held-out brand contamination. It separately reports same-product
+overlap across train/evaluation because reference-conditioned product identity
+may intentionally require a product view. That overlap must not be described as
+product-disjoint evaluation. Report the exact product-disjoint protocol
+separately, with disjoint support/query product IDs and a clearly stated
+conditioning task. Do not conflate image-disjoint reference conditioning with
+product-identity-disjoint evaluation.
