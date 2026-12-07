@@ -35,7 +35,8 @@ sources:
   vintagered:
     role: project_specific_brand_ads
     status: tracked_source_images_present
-    tracked_image_count: 50
+    tracked_file_count: 51
+    unique_content_count: 50
     note: 'Tracked images exist in Original Paper Datasets/VintageRed; verify provenance and rights before use.'
   pinkvector:
     role: project_specific_brand_ads
