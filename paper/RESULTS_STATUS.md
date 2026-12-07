@@ -85,3 +85,27 @@ These changes are code/protocol improvements. They have not produced new
 GPU metrics. The latest CI runs before this final target-free conditioning
 patch passed; CI must be rerun on the current head before treating the patch as
 validated.
+
+
+## Latest engineering checkpoint (current branch head)
+
+- Held-out-brand queries now use an explicit `support` reference pool; base-brand
+  validation/test queries use `train` references.
+- Brand-style reference images are selected from a different product ID than
+  the query. The separate product-reference image intentionally matches the
+  query product ID but is a different image and split group.
+- The semantic planner and renderer use human-curated scene-prompt embeddings,
+  not the target advertisement image, as scene conditioning. The target image
+  remains only a supervised renderer target and annotation source.
+- Notebook static validation now checks the target-free conditioning contract.
+- The paper task formulation and protocol text were updated to describe these
+  distinct reference roles and avoid calling the entire input set
+  product-identity-disjoint.
+
+Validation caveat: a previous CI run passed 24 tests on commit
+`e0c5bbc`, before the target-free conditioning and latest protocol edits.
+A subsequent push-triggered run on commit `beba842` ended in
+`startup_failure` without creating a test job. The current head
+`abd83a7` has not yet received a successful CI run. Do not claim the latest
+patches are CI-verified until a fresh run passes. No GPU training, renderer
+smoke test, or quantitative result has been produced.
