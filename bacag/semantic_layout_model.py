@@ -38,7 +38,8 @@ def masked_layout_loss(predicted,target,mask):
     if not mask.any(): raise ValueError("batch has no annotated semantic regions")
     px,py,pw,ph=predicted.unbind(-1); tx,ty,tw,th=target.unbind(-1)
     ix1,iy1=torch.maximum(px,tx),torch.maximum(py,ty)
-    ix2,iy2=torch.minimum(px+pw,tx+tw)
+    ix2=torch.minimum(px+pw,tx+tw)
+    iy2=torch.minimum(py+ph,ty+th)
     inter=(ix2-ix1).clamp_min(0)*(iy2-iy1).clamp_min(0)
     union=pw*ph+tw*th-inter
     iou=inter/union.clamp_min(1e-8)
