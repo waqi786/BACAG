@@ -43,7 +43,7 @@ def load_ad_manifest(path: str | Path, image_root: str | Path | None = None) -> 
             values = {key: (row.get(key) or "").strip() for key in required}
             if not all(values.values()):
                 raise ValueError(f"blank required value at CSV line {line}")
-            if values["split"] not in {"train", "validation", "test", "heldout_brand"}:
+            if values["split"] not in {"train", "validation", "test", "heldout_brand", "support"}:
                 raise ValueError(f"invalid split at CSV line {line}: {values['split']}")
             if values["image_path"] in seen:
                 raise ValueError(f"duplicate image_path: {values['image_path']}")
@@ -76,19 +76,22 @@ def build_reference_triplets(
     target_split: str = "train",
     seed: int = 2026,
 ) -> list[ReferenceTriplet]:
-    """Build independent references with strict train-only reference pools.
+    """Build independent references with strict, declared reference pools.
 
-    Brand reference: different image, same brand, train split, different
-    split_group from target.
-    Product reference: different image, same brand and product, train split,
-    different split_group from target. If not available, the target is skipped;
+    Base-brand validation/test queries use train references. Held-out-brand
+    queries use the separately declared support split as few-shot conditioning;
+    support records are never gradient-training data. Brand reference: different
+    image, same brand, selected reference split, different split_group from target.
+    Product reference: different image, same brand and product, selected reference
+    split, different split_group from target. If unavailable, target is skipped;
     there is no same-image fallback.
     """
-    train = [r for r in records if r.split == "train"]
+    reference_split = "support" if target_split == "heldout_brand" else "train"
+    reference_pool = [r for r in records if r.split == reference_split]
     targets = [r for r in records if r.split == target_split]
     by_brand: dict[str, list[AdRecord]] = defaultdict(list)
     by_product: dict[tuple[str, str], list[AdRecord]] = defaultdict(list)
-    for row in train:
+    for row in reference_pool:
         by_brand[row.brand_id].append(row)
         by_product[(row.brand_id, row.product_id)].append(row)
 
@@ -108,8 +111,8 @@ def build_reference_triplets(
         product_ref = _stable_rng(seed, target.image_path, "product").choice(product_pool)
         if brand_ref.image_path == target.image_path or product_ref.image_path == target.image_path:
             raise AssertionError("reference image equals target image")
-        if brand_ref.split != "train" or product_ref.split != "train":
-            raise AssertionError("non-training reference entered conditioning pool")
+        if brand_ref.split != reference_split or product_ref.split != reference_split:
+            raise AssertionError("reference entered an undeclared conditioning pool")
         triplets.append(ReferenceTriplet(target, brand_ref, product_ref))
     return triplets
 
