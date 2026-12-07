@@ -1,6 +1,6 @@
 import unittest
 import torch
-from bacag.semantic_layout_model import SemanticLayoutPlanner, masked_layout_loss
+from bacag.semantic_layout_model import SemanticLayoutPlanner, masked_layout_loss, masked_presence_loss
 
 
 class SemanticLayoutModelTests(unittest.TestCase):
@@ -10,6 +10,24 @@ class SemanticLayoutModelTests(unittest.TestCase):
         out=model(x,x,x,x)
         self.assertEqual(tuple(out.shape),(2,7,4))
         self.assertTrue(torch.all(out>=0).item() and torch.all(out<=1).item())
+
+
+    def test_presence_head_and_masked_bce(self):
+        model=SemanticLayoutPlanner(embed_dim=32,num_heads=4,num_layers=1,num_classes=7)
+        x=torch.randn(2,32)
+        boxes,logits=model(x,x,x,x,return_presence=True)
+        self.assertEqual(tuple(boxes.shape),(2,7,4))
+        self.assertEqual(tuple(logits.shape),(2,7))
+        targets=torch.tensor([[1.,0.],[0.,1.]])
+        mask=torch.tensor([[True,True],[True,False]])
+        loss=masked_presence_loss(logits[:,:2],targets,mask)
+        self.assertTrue(torch.isfinite(loss).item())
+        loss.backward()
+        self.assertIsNotNone(model.presence_head[-1].weight.grad)
+
+    def test_presence_loss_rejects_unreviewed_batch(self):
+        with self.assertRaises(ValueError):
+            masked_presence_loss(torch.zeros(1,7),torch.zeros(1,7),torch.zeros(1,7,dtype=torch.bool))
 
     def test_masked_loss_ignores_unannotated_slots(self):
         pred=torch.tensor([[[.1,.1,.2,.2],[.8,.8,.1,.1]]],requires_grad=True)
