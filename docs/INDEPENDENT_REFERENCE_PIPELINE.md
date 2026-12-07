@@ -224,3 +224,42 @@ product-identity and brand-identity losses. Each objective must produce finite,
 non-zero gradients to trainable renderer parameters before the one-batch update
 and checkpoint/inference checks proceed. This audit is implemented but still
 requires execution on an authorized CUDA GPU.
+
+
+## Multi-seed execution commands
+
+First freeze the image identities and split audit:
+
+```bash
+python scripts/audit_dataset_manifest.py --manifest data/curated_manifest.csv --image-root data --output reports/dataset_audit.json
+```
+
+For planner experiments, create matching 3-shot train/validation manifests and reuse them byte-for-byte for all seeds:
+
+```bash
+python scripts/run_planner_seeds.py \
+  --train-annotations data/annotations_train.jsonl \
+  --val-annotations data/annotations_val.jsonl \
+  --train-triplets data/train_3shot.csv \
+  --val-triplets data/val_3shot.csv \
+  --image-root data --dataset-audit reports/dataset_audit.json \
+  --output runs/planner_3shot --seeds 17 42 2026
+```
+
+For renderer runs, the same k-shot manifest and semantic planner checkpoint are
+held fixed while the experiment seed and isolated checkpoint directory change:
+
+```bash
+python scripts/run_renderer_seeds.py \
+  --notebook BACAG_End_to_End.ipynb \
+  --triplets data/train_3shot.csv \
+  --planner-checkpoint runs/planner_3shot/seed_17/best_semantic_layout_planner.pt \
+  --dataset-audit reports/dataset_audit.json \
+  --output runs/renderer_3shot --seeds 17 42 2026
+```
+
+Repeat the planner and renderer orchestration for 1-shot and 5-shot manifests.
+The renderer runner enables the gated GPU smoke test at the end of each
+notebook execution. It requires Jupyter/nbconvert, the curated dataset, the
+semantic checkpoint, and a working authorized CUDA environment. These
+orchestration scripts are not evidence that any seed has already completed.
