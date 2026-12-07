@@ -21,3 +21,11 @@ jobs:
       - run: python -m compileall -q scripts bacag
       - run: python scripts/validate_notebook.py
       - run: python -m unittest discover -s tests -v
+      - name: Audit tracked BACAG source images
+        run: python scripts/audit_dataset.py --root "Original Paper Datasets" --output artifacts/dataset_audit/image_manifest.csv --source-dataset bacag_repo_assets --license-status unknown
+      - name: Upload dataset audit artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bacag-dataset-audit
+          path: artifacts/dataset_audit/
+          if-no-files-found: error
