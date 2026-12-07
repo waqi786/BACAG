@@ -55,11 +55,16 @@ The evaluation distinguishes:
 
 ### 4.1 Reference encoding
 
-A brand encoder maps the support set to a brand representation $z_b$. A product encoder maps the product reference to $z_p$. Encoders used as evaluation metrics must be independent of the trainable encoders wherever possible.
+A brand encoder maps one or more product-disjoint brand-style support images to
+a brand representation $z_b$. A product encoder maps the separate same-product
+reference image to $z_p$. A scene-text encoder maps the human-curated scene prompt
+and required ad copy to separate embeddings. Neither encoder receives the target
+advertisement image as a conditioning input. Encoders used as evaluation metrics must be independent of the trainable encoders wherever possible.
 
 ### 4.2 Semantic layout representation
 
-Represent each region as a class label and normalized box $(x_1,y_1,x_2,y_2)$. The planner predicts class-specific regions conditioned on the brand, product, and creative brief. Layout labels must come from verified semantic annotation, not saliency heuristics or unverified OCR-box size rules.
+Represent each region as a class label and normalized box $(x_1,y_1,x_2,y_2)$. The planner predicts class-specific regions conditioned on the brand, product,
+required text, and human-curated scene prompt; it never receives the target image. Layout labels must come from verified semantic annotation, not saliency heuristics or unverified OCR-box size rules.
 
 ### 4.3 Conditioning and rendering
 
@@ -85,7 +90,13 @@ Describe each source dataset, license, filtering, duplicate handling, brand/prod
 
 ### 5.2 Splits
 
-Publish immutable split manifests. Keep all images of the same product and near-duplicate source group in one partition. For held-out-brand few-shot evaluation, exclude held-out brands from base training and hyperparameter selection; sample support references separately from query examples.
+Publish immutable split manifests. Keep near-duplicate source groups in one partition. Enforce product-disjoint
+brand-style support/query identities, while documenting the separate
+same-product reference channel as intentional query conditioning. For held-out-
+brand few-shot evaluation, exclude held-out brands from base training and
+hyperparameter selection; sample support references separately from query
+examples. Publish separate counts for brand-style support images and
+query-specific product references.
 
 ### 5.3 Baselines
 
