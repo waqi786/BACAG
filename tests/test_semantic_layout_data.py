@@ -30,6 +30,23 @@ class VerifiedSemanticLayoutTests(unittest.TestCase):
             self.assertTrue(presence_mask[1]); self.assertEqual(float(presence[1]),0.0)
             self.assertFalse(presence_mask[4])
 
+    def test_other_region_is_explicitly_excluded_from_planner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); p=self._write(root)
+            row=json.loads(p.read_text())
+            row["regions"].append({"region_id":"r2","class":"other","bbox_xyxy_norm":[0.2,0.2,0.4,0.4],"text":None})
+            p.write_text(json.dumps(row)+"\n")
+            ds=VerifiedSemanticLayoutDataset(p,root)
+            self.assertEqual(int(ds.rows[0][3].sum()),1)
+
+    def test_duplicate_complete_class_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); p=self._write(root)
+            row=json.loads(p.read_text()); row["complete_classes"]=["logo","logo"]
+            p.write_text(json.dumps(row)+"\n")
+            with self.assertRaises(ValueError):
+                VerifiedSemanticLayoutDataset(p,root)
+
     def test_single_annotator_is_not_accepted_as_verified(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); p=self._write(root,"single_annotator")
