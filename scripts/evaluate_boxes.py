@@ -73,15 +73,16 @@ def evaluate(records, bootstrap=2000, seed=2026, threshold=0.5, iou_threshold=0.
         for row in rows: by_image[row["image_id"]].append(row)
         samples={k:[] for k in ("precision","recall","f1","mean_iou_on_gt","mean_center_error_on_gt")}
         available=sorted(by_image)
-        for _ in range(bootstrap):
-            picked=[rng.choice(available) for _ in range(len(available))]
-            sample_rows=[r for image_id in picked for r in by_image[image_id]]
-            m=_metrics(sample_rows,threshold,iou_threshold)
-            for key in samples:
-                if m[key] is not None: samples[key].append(m[key])
+        if len(available) >= 2:
+            for _ in range(bootstrap):
+                picked=[rng.choice(available) for _ in range(len(available))]
+                sample_rows=[r for image_id in picked for r in by_image[image_id]]
+                m=_metrics(sample_rows,threshold,iou_threshold)
+                for key in samples:
+                    if m[key] is not None: samples[key].append(m[key])
         intervals={}
         for key,values in samples.items():
-            if not values: intervals[key]=None; continue
+            if len(available) < 2 or not values: intervals[key]=None; continue
             values.sort()
             lo=values[int(0.025*(len(values)-1))]
             hi=values[int(0.975*(len(values)-1))]
