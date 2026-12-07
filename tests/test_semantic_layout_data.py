@@ -10,7 +10,7 @@ class VerifiedSemanticLayoutTests(unittest.TestCase):
         row = {
             "schema_version":"1.0", "image_id":"ad1", "image_path":"ad.png",
             "image_width":100, "image_height":80, "annotator_id":"a+b",
-            "verification":verification,
+            "verification":verification, "complete_classes":["product","logo","headline"],
             "regions":[
                 {"region_id":"r1","class":"product","bbox_xyxy_norm":[0.1,0.2,0.7,0.8],"text":None}
             ]
@@ -21,11 +21,14 @@ class VerifiedSemanticLayoutTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); p=self._write(root)
             ds=VerifiedSemanticLayoutDataset(p,root)
-            image,boxes,mask,image_id=ds[0]
+            image,boxes,mask,presence,presence_mask,image_id=ds[0]
             self.assertEqual(image_id,"ad1")
             self.assertEqual(boxes.shape,(len(SEMANTIC_CLASSES),4))
             self.assertTrue(mask[0]); self.assertEqual(int(mask.sum()),1)
             self.assertAlmostEqual(float(boxes[0,2]),0.6,places=5)
+            self.assertTrue(presence_mask[0]); self.assertEqual(float(presence[0]),1.0)
+            self.assertTrue(presence_mask[1]); self.assertEqual(float(presence[1]),0.0)
+            self.assertFalse(presence_mask[4])
 
     def test_single_annotator_is_not_accepted_as_verified(self):
         with tempfile.TemporaryDirectory() as tmp:
