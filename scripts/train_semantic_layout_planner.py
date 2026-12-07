@@ -129,11 +129,19 @@ def main():
         with torch.no_grad():
             return clip.get_text_features(**tokens)
 
+    def brand_set_features(reference_sets):
+        flat=[image for refs in reference_sets for image in refs]
+        features=image_features(flat)
+        pooled=[]; offset=0
+        for refs in reference_sets:
+            count=len(refs); pooled.append(features[offset:offset+count].mean(dim=0)); offset+=count
+        return torch.stack(pooled)
+
     for epoch in range(args.epochs):
         model.train(); brand_adapter.train(); product_adapter.train(); scene_adapter.train(); text_adapter.train(); train_losses=[]
         for targets,brands,products,boxes,mask,presence,presence_mask,texts,scene_prompts in train_loader:
             target_raw=text_features(scene_prompts)
-            brand_raw=torch.stack([image_features(refs).mean(dim=0) for refs in brands])
+            brand_raw=brand_set_features(brands)
             product_raw=image_features(products)
             text_raw=text_features(texts)
             scene_feat=scene_adapter(target_raw)
