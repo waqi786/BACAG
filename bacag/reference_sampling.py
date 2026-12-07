@@ -20,6 +20,7 @@ class AdRecord:
     product_id: str
     split: str
     split_group: str
+    scene_prompt: str = ""
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,7 @@ def load_ad_manifest(path: str | Path, image_root: str | Path | None = None) -> 
             seen.add(values["image_path"])
             if root is not None and not (root / values["image_path"]).is_file():
                 raise ValueError(f"missing image: {root / values['image_path']}")
+            values["scene_prompt"] = (row.get("scene_prompt") or "").strip()
             records.append(AdRecord(**values))
     if not records:
         raise ValueError("empty manifest")
@@ -123,7 +125,7 @@ def write_triplets(triplets: list[ReferenceTriplet], output: str | Path) -> None
         "brand_reference_image", "brand_reference_brand_id", "brand_reference_product_id",
         "brand_reference_split", "brand_reference_split_group",
         "product_reference_image", "product_reference_brand_id", "product_reference_product_id",
-        "product_reference_split", "product_reference_split_group",
+        "product_reference_split", "product_reference_split_group", "scene_prompt",
     ]
     with Path(output).open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields)
@@ -145,4 +147,5 @@ def write_triplets(triplets: list[ReferenceTriplet], output: str | Path) -> None
                 "product_reference_product_id": t.product_reference.product_id,
                 "product_reference_split": t.product_reference.split,
                 "product_reference_split_group": t.product_reference.split_group,
+                "scene_prompt": t.target.scene_prompt,
             })
