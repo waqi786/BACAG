@@ -94,12 +94,16 @@ def main():
     ap.add_argument("--presence-weight",type=float,default=0.25)
     args=ap.parse_args()
     random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
+    if torch.cuda.is_available(): torch.cuda.manual_seed_all(args.seed)
+    torch.backends.cudnn.deterministic=True
+    torch.backends.cudnn.benchmark=False
     if not torch.cuda.is_available():
         raise SystemExit("CUDA GPU required for planner training; no CPU fallback is used.")
     device=torch.device("cuda")
     train=TripletLayoutDataset(args.train_annotations,args.train_triplets,args.image_root,"train")
     val=TripletLayoutDataset(args.val_annotations,args.val_triplets,args.image_root,"validation")
-    train_loader=DataLoader(train,batch_size=args.batch_size,shuffle=True,collate_fn=collate)
+    loader_generator=torch.Generator().manual_seed(args.seed)
+    train_loader=DataLoader(train,batch_size=args.batch_size,shuffle=True,collate_fn=collate,generator=loader_generator)
     val_loader=DataLoader(val,batch_size=args.batch_size,shuffle=False,collate_fn=collate)
     clip=CLIPModel.from_pretrained(args.clip_model).to(device).eval()
     processor=CLIPProcessor.from_pretrained(args.clip_model)
@@ -189,6 +193,7 @@ def main():
                         "adapters":{"brand":brand_adapter.state_dict(),"product":product_adapter.state_dict(),
                                     "scene":scene_adapter.state_dict(),"text":text_adapter.state_dict()},
                         "optimizer":optimizer.state_dict(),"epoch":epoch+1,"seed":args.seed,
+                        "presence_weight":args.presence_weight,"loader_generator_state":loader_generator.get_state(),
                         "classes":list(SEMANTIC_CLASSES),"clip_model":args.clip_model,
                         "history":history},output/"best_semantic_layout_planner.pt")
     (output/"history.json").write_text(json.dumps(history,indent=2),encoding="utf-8")
