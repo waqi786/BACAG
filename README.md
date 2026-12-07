@@ -101,3 +101,19 @@ Accordingly, do not claim semantic-layout accuracy, product-disjoint generalizat
 ## License
 
 The code repository is licensed under the terms in [LICENSE](LICENSE). Dataset and model assets may have separate terms; verify their provenance and licenses independently before redistribution or publication.
+
+
+## Dataset governance and acquisition
+
+The canonical dataset workflow and research governance documents are maintained on `main`:
+
+- [Dataset source registry](docs/DATASET_SOURCES.md)
+- [Semantic annotation guidelines](docs/ANNOTATION_GUIDELINES.md)
+- [Research blueprint](docs/RESEARCH_BLUEPRINT.md)
+- [Implementation gap audit](docs/IMPLEMENTATION_GAP_AUDIT.md)
+- [Machine-readable source registry](configs/dataset_sources.yaml)
+- [Bounded public dataset acquisition](scripts/download_public_datasets.py)
+- [Manifest integrity validator](scripts/validate_manifest.py)
+- [Brand-disjoint split builder](scripts/make_brand_disjoint_splits.py)
+
+Tracked PinkVector/VintageRed images and MAdVerse pilot metadata are candidate research assets, not automatically verified benchmark data. Check source provenance, licensing, duplicate groups, brand/product identity, and semantic annotations before using them for training or evaluation. Third-party raw images must not be redistributed unless their applicable terms permit it.
