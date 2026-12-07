@@ -171,3 +171,18 @@ product-disjoint evaluation. Report the exact product-disjoint protocol
 separately, with disjoint support/query product IDs and a clearly stated
 conditioning task. Do not conflate image-disjoint reference conditioning with
 product-identity-disjoint evaluation.
+
+### Two distinct reference roles
+
+The sampler enforces two different roles for each target:
+- **Brand-style reference:** same brand, different product ID, different image,
+  and different split group. This prevents the brand-style reference from
+  leaking the query product identity.
+- **Product reference:** same brand and same product ID, but a different image
+  and split group. This is a separate query-specific conditioning input, not
+  one of the brand-style few-shot support examples.
+
+Consequently, report two axes separately: product-disjoint brand support, and
+same-product reference-image conditioning. Do not describe the complete input
+set as product-identity-disjoint because the product-reference side channel
+intentionally shares the query product ID.
