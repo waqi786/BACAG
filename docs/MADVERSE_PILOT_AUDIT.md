@@ -28,3 +28,14 @@ This pilot is useful as a metadata/OCR/layout-proposal audit only. It is not a v
 The official [MAdVerse Zenodo record](https://zenodo.org/records/10657763) provides separate metadata JSON files and image archives. Its [official repository](https://github.com/Amruth-sagar/MAdVerse) documents the annotation/image releases. The acquisition script `scripts/acquire_madverse_metadata.py` downloads metadata first and verifies Zenodo checksums. Large image archives require an explicit confirmation flag; do not download the multi-GB full collection by default.
 
 MAdVerse annotations are declared CC BY-NC 4.0, but the consortium does not own the underlying ad-image copyrights. Original source-site terms apply. Keep third-party images out of Git unless redistribution rights are explicit.
+
+
+## Exact-source image recovery utility
+
+After downloading an authorized MAdVerse archive outside Git and extracting it locally, run:
+
+```bash
+python scripts/reconcile_madverse_pilot.py --image-root /path/to/extracted/MAdVerse --output artifacts/dataset_audit/madverse_pilot_reconciliation.csv
+```
+
+The utility matches the 28 legacy paths by exact basename, hashes unique candidates, records image dimensions, and refuses to choose ambiguous collisions. A unique filename match is still provisional: it does not prove brand/product identity, source provenance, or image-use rights. Only after manual confirmation should these images enter the curated manifest.
