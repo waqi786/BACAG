@@ -1,0 +1,42 @@
+"""Semantic layout planner model with one query per verified class."""
+import torch
+from torch import nn
+import torch.nn.functional as F
+
+
+class SemanticLayoutPlanner(nn.Module):
+    def __init__(self, embed_dim=512, num_heads=8, num_layers=4, num_classes=7):
+        super().__init__()
+        self.token_type_embed = nn.Embedding(4, embed_dim)
+        layer = nn.TransformerEncoderLayer(d_model=embed_dim, nhead=num_heads, batch_first=True)
+        self.encoder = nn.TransformerEncoder(layer, num_layers=num_layers)
+        self.class_queries = nn.Parameter(torch.randn(num_classes, embed_dim) * 0.02)
+        self.box_head = nn.Sequential(
+            nn.Linear(embed_dim, embed_dim // 2), nn.GELU(),
+            nn.Linear(embed_dim // 2, 4), nn.Sigmoid()
+        )
+
+    def forward(self, brand_ref, product_ref, text, target_scene):
+        tokens = torch.stack([brand_ref, product_ref, text, target_scene], dim=1)
+        type_ids = torch.arange(4, device=tokens.device).unsqueeze(0).expand(tokens.size(0), -1)
+        tokens = tokens + self.token_type_embed(type_ids)
+        queries = self.class_queries.unsqueeze(0).expand(tokens.size(0), -1, -1)
+        encoded = self.encoder(torch.cat([tokens, queries], dim=1))
+        return self.box_head(encoded[:, 4:, :])
+
+
+def masked_layout_loss(predicted, target, mask):
+    mask = mask.bool()
+    if not mask.any():
+        raise ValueError("batch has no annotated semantic regions")
+    px, py, pw, ph = predicted.unbind(-1)
+    tx, ty, tw, th = target.unbind(-1)
+    ix1, iy1 = torch.maximum(px, tx), torch.maximum(py, ty)
+    ix2, iy2 = torch.minimum(px + pw, tx + tw), torch.minimum(py + ph, ty + th)
+    inter = (ix2 - ix1).clamp_min(0) * (iy2 - iy1).clamp_min(0)
+    union = pw * ph + tw * th - inter
+    iou = inter / union.clamp_min(1e-8)
+    l1 = F.l1_loss(predicted, target, reduction="none").mean(-1)
+    weights = mask.to(predicted.dtype)
+    denom = weights.sum().clamp_min(1)
+    return (((1 - iou) * weights).sum() + (l1 * weights).sum()) / denom, iou
