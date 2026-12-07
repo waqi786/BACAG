@@ -40,7 +40,7 @@ def main():
             for row in by_brand[brand]:
                 row["split"] = assignment[brand]
                 out.write(json.dumps(row, ensure_ascii=False) + "\n")
-    print(f"Brands: {len(brands)}; train={sum(v == chr(116)+chr(114)+chr(97)+chr(105)+chr(110) for v in assignment.values())}; validation={len(val)}; test={len(test)}")
+    print(f"Brands: {len(brands)}; train={sum(v == "train" for v in assignment.values())}; validation={len(val)}; test={len(test)}")
     print(f"Wrote {a.output}. Inspect class/category balance before training; do not tune on test brands.")
 
 if __name__ == "__main__": main()
