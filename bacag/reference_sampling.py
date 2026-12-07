@@ -117,8 +117,10 @@ def build_reference_triplets(
 def write_triplets(triplets: list[ReferenceTriplet], output: str | Path) -> None:
     fields = [
         "target_image", "brand_id", "product_id", "target_split", "target_split_group",
-        "brand_reference_image", "brand_reference_split", "brand_reference_split_group",
-        "product_reference_image", "product_reference_split", "product_reference_split_group",
+        "brand_reference_image", "brand_reference_brand_id", "brand_reference_product_id",
+        "brand_reference_split", "brand_reference_split_group",
+        "product_reference_image", "product_reference_brand_id", "product_reference_product_id",
+        "product_reference_split", "product_reference_split_group",
     ]
     with Path(output).open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields)
@@ -131,9 +133,13 @@ def write_triplets(triplets: list[ReferenceTriplet], output: str | Path) -> None
                 "target_split": t.target.split,
                 "target_split_group": t.target.split_group,
                 "brand_reference_image": t.brand_reference.image_path,
+                "brand_reference_brand_id": t.brand_reference.brand_id,
+                "brand_reference_product_id": t.brand_reference.product_id,
                 "brand_reference_split": t.brand_reference.split,
                 "brand_reference_split_group": t.brand_reference.split_group,
                 "product_reference_image": t.product_reference.image_path,
+                "product_reference_brand_id": t.product_reference.brand_id,
+                "product_reference_product_id": t.product_reference.product_id,
                 "product_reference_split": t.product_reference.split,
                 "product_reference_split_group": t.product_reference.split_group,
             })
