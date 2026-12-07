@@ -65,7 +65,7 @@ class ReferenceSamplingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path, rows = self._manifest(root)
-            rows = [r for r in rows if not (r["brand_id"] == "A" and r["product_id"] == "p3")]
+            rows = [r for r in rows if not (r["brand_id"] == "A" and r["product_id"] == "p3" and r["image_path"].endswith("_2.jpg"))]
             with path.open("w", newline="", encoding="utf-8") as stream:
                 writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
                 writer.writeheader()
