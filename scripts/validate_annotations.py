@@ -82,11 +82,18 @@ def main():
             cls = region.get("class")
             if cls not in CLASSES:
                 errors.append({"line": line_no, "region": ri, "error": "invalid_class"})
+            elif cls != "other" and cls not in complete:
+                errors.append({"line": line_no, "region": ri, "error": f"region_class_not_marked_complete:{cls}"})
             elif cls in seen_classes:
                 errors.append({"line": line_no, "region": ri, "error": f"multiple_instances_for_single_box_planner:{cls}"})
             seen_classes.add(cls)
             if region.get("verification") not in REGION_VERIFICATION:
                 errors.append({"line": line_no, "region": ri, "error": "invalid_region_verification"})
+            if region.get("text_source") not in (None, "human", "ocr_unverified", "not_applicable"):
+                errors.append({"line": line_no, "region": ri, "error": "invalid_text_source"})
+            confidence = region.get("confidence")
+            if confidence is not None and (not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1):
+                errors.append({"line": line_no, "region": ri, "error": "confidence_must_be_in_0_1"})
             box = region.get("bbox_xyxy_norm")
             if not isinstance(box, list) or len(box) != 4 or any(not isinstance(v, (int, float)) for v in box):
                 errors.append({"line": line_no, "region": ri, "error": "bbox_must_be_four_numbers"})
