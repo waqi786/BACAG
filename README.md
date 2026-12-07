@@ -122,6 +122,7 @@ The canonical dataset workflow and research governance documents are maintained 
 - [Full MAdVerse Advert Gallery audit](docs/MADVERSE_FULL_ARCHIVE_AUDIT.md)
 - [MAdVerse taxonomy review queue builder](scripts/build_madverse_taxonomy_review.py)
 - [MAdVerse few-shot capacity audit](scripts/audit_madverse_fewshot_capacity.py)
+- [MAdVerse image identity review sheet](scripts/build_madverse_identity_review.py)
 - [Semantic annotation guidelines](docs/ANNOTATION_GUIDELINES.md)
 - [Independent annotation review schema](schemas/annotation_review.schema.json)
 - [Inter-annotator agreement validator](scripts/validate_annotation_reviews.py)
