@@ -101,21 +101,23 @@ def main():
     output=Path(args.output); output.mkdir(parents=True,exist_ok=True)
     best=float("inf"); history=[]
 
-    def embeddings(images, texts):
+    def image_features(images):
         inputs=processor(images=images,return_tensors="pt").to(device)
+        with torch.no_grad():
+            return clip.get_image_features(**inputs)
+
+    def text_features(texts):
         tokens=processor(text=texts,padding=True,truncation=True,return_tensors="pt").to(device)
         with torch.no_grad():
-            image_features=clip.get_image_features(**inputs)
-            text_features=clip.get_text_features(**tokens)
-        return image_features, text_features
+            return clip.get_text_features(**tokens)
 
     for epoch in range(args.epochs):
         model.train(); brand_adapter.train(); product_adapter.train(); scene_adapter.train(); text_adapter.train(); train_losses=[]
         for targets,brands,products,boxes,mask,texts,scene_prompts in train_loader:
-            _,target_raw=embeddings(targets,scene_prompts)
-            brand_raw,_=embeddings(brands,texts)
-            product_raw,_=embeddings(products,texts)
-            _,text_raw=embeddings(targets,texts)
+            target_raw=text_features(scene_prompts)
+            brand_raw=image_features(brands)
+            product_raw=image_features(products)
+            text_raw=text_features(texts)
             scene_feat=scene_adapter(target_raw)
             brand_feat=brand_adapter(brand_raw)
             product_feat=product_adapter(product_raw)
