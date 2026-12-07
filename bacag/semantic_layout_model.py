@@ -24,13 +24,19 @@ class SemanticLayoutPlanner(nn.Module):
         self.class_queries=nn.Parameter(torch.randn(num_classes,embed_dim)*0.02)
         self.box_head=nn.Sequential(nn.Linear(embed_dim,embed_dim//2),nn.GELU(),
                                     nn.Linear(embed_dim//2,4),nn.Sigmoid())
-    def forward(self,brand_ref,product_ref,text,scene_prompt_embed):
+        self.presence_head=nn.Sequential(nn.Linear(embed_dim,embed_dim//2),nn.GELU(),
+                                         nn.Linear(embed_dim//2,1))
+    def forward(self,brand_ref,product_ref,text,scene_prompt_embed,return_presence=False):
         tokens=torch.stack([brand_ref,product_ref,text,scene_prompt_embed],dim=1)
         type_ids=torch.arange(4,device=tokens.device).unsqueeze(0).expand(tokens.size(0),-1)
         tokens=tokens+self.token_type_embed(type_ids)
         queries=self.class_queries.unsqueeze(0).expand(tokens.size(0),-1,-1)
         encoded=self.encoder(torch.cat([tokens,queries],dim=1))
-        return self.box_head(encoded[:,4:,:])
+        class_features=encoded[:,4:,:]
+        boxes=self.box_head(class_features)
+        if return_presence:
+            return boxes,self.presence_head(class_features).squeeze(-1)
+        return boxes
 
 
 def masked_layout_loss(predicted,target,mask):
@@ -46,3 +52,11 @@ def masked_layout_loss(predicted,target,mask):
     l1=F.l1_loss(predicted,target,reduction="none").mean(-1)
     weights=mask.to(predicted.dtype); denom=weights.sum().clamp_min(1)
     return (((1-iou)*weights).sum()+(l1*weights).sum())/denom,iou
+
+
+def masked_presence_loss(logits, targets, mask):
+    mask = mask.bool()
+    if not mask.any():
+        raise ValueError("batch has no reviewed class-presence labels")
+    losses = F.binary_cross_entropy_with_logits(logits, targets.to(logits.dtype), reduction="none")
+    return (losses * mask.to(losses.dtype)).sum() / mask.sum().clamp_min(1)
