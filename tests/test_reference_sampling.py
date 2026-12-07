@@ -86,6 +86,28 @@ class ReferenceSamplingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_ad_manifest(path)
 
+
+    def test_heldout_brand_uses_explicit_support_not_base_training(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rows = []
+            for product in ("p1", "p2"):
+                rows.extend([
+                    {"image_path":f"base/{product}_train.jpg","brand_id":"BASE","product_id":product,"split":"train","split_group":f"base-{product}-train"},
+                    {"image_path":f"held/{product}_support.jpg","brand_id":"HELD","product_id":product,"split":"support","split_group":f"held-{product}-support"},
+                    {"image_path":f"held/{product}_query.jpg","brand_id":"HELD","product_id":product,"split":"heldout_brand","split_group":f"held-{product}-query"},
+                ])
+            path=root/"manifest.csv"
+            with path.open("w",newline="",encoding="utf-8") as stream:
+                writer=csv.DictWriter(stream,fieldnames=rows[0].keys()); writer.writeheader(); writer.writerows(rows)
+            trips=build_reference_triplets(load_ad_manifest(path),"heldout_brand",31)
+            self.assertEqual(len(trips),2)
+            for trip in trips:
+                self.assertEqual(trip.brand_reference.split,"support")
+                self.assertEqual(trip.product_reference.split,"support")
+                self.assertEqual(trip.brand_reference.brand_id,"HELD")
+                self.assertEqual(trip.product_reference.product_id,trip.target.product_id)
+
     def test_writes_triplet_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
