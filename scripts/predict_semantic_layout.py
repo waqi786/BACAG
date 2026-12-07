@@ -9,6 +9,10 @@ from PIL import Image
 from bacag.semantic_layout_data import VerifiedSemanticLayoutDataset,SEMANTIC_CLASSES
 from bacag.semantic_layout_model import SemanticLayoutPlanner,FeatureAdapter
 
+def load_rgb(path):
+    with Image.open(path) as image:
+        return image.convert("RGB")
+
 def xywh_to_xyxy(box):
     x,y,w,h=[float(v) for v in box]
     return [x,y,x+w,y+h]
@@ -25,7 +29,7 @@ def main():
     ap.add_argument("--checkpoint",required=True)
     ap.add_argument("--output",required=True)
     ap.add_argument("--clip-model",default="openai/clip-vit-base-patch32")
-    ap.add_argument("--batch-size",type=int,default=1)
+    ap.add_argument("--expected-target-split",choices=["validation","test","heldout_brand"],default="test")
     args=ap.parse_args()
     if not torch.cuda.is_available(): raise SystemExit("CUDA GPU required for planner prediction.")
     device=torch.device("cuda")
@@ -37,7 +41,7 @@ def main():
             item=json.loads(line); annotation_json[item["image_id"]]=item
     with open(args.triplets,newline="",encoding="utf-8") as stream:
         triplets={row["target_image"]:row for row in csv.DictReader(stream)}
-    checkpoint=torch.load(args.checkpoint,map_location=device)
+    checkpoint=torch.load(args.checkpoint,map_location=device,weights_only=False)
     if checkpoint.get("classes")!=list(SEMANTIC_CLASSES): raise ValueError("Checkpoint class schema mismatch")
     clip=CLIPModel.from_pretrained(args.clip_model).to(device).eval()
     processor=CLIPProcessor.from_pretrained(args.clip_model)
@@ -55,6 +59,8 @@ def main():
         with torch.no_grad(): return clip.get_text_features(**inputs)
     output=[]
     for target_path,row in sorted(triplets.items()):
+        if row.get("target_split") != args.expected_target_split:
+            raise ValueError(f"Expected {args.expected_target_split} targets, found {row.get('target_split')}")
         expected_pool="support" if row.get("target_split")=="heldout_brand" else "train"
         ref_splits=json.loads(row["brand_reference_splits"])
         ref_brands=json.loads(row["brand_reference_brand_ids"])
@@ -77,8 +83,8 @@ def main():
         if image_id is None: raise ValueError(f"No verified annotation for target {target_path}")
         ann=annotation_json[image_id]; dsrow=annotations[image_id]
         _,_,gt_boxes,gt_mask,presence,presence_mask=dsrow
-        refs=[Image.open(Path(args.image_root)/p).convert("RGB") for p in json.loads(row["brand_reference_images"])]
-        product=Image.open(Path(args.image_root)/row["product_reference_image"]).convert("RGB")
+        refs=[load_rgb(Path(args.image_root)/p) for p in ref_paths]
+        product=load_rgb(Path(args.image_root)/row["product_reference_image"])
         brand_raw=image_features(refs).mean(dim=0,keepdim=True)
         product_raw=image_features([product])
         scene_raw=text_features([row["scene_prompt"]])
