@@ -133,10 +133,10 @@ def main():
         model.eval(); brand_adapter.eval(); product_adapter.eval(); scene_adapter.eval(); text_adapter.eval(); val_losses=[]; val_ious=[]
         with torch.no_grad():
             for targets,brands,products,boxes,mask,texts,scene_prompts in val_loader:
-                _,target_raw=embeddings(targets,scene_prompts)
-                brand_raw,_=embeddings(brands,texts)
-                product_raw,_=embeddings(products,texts)
-                _,text_raw=embeddings(targets,texts)
+                target_raw=text_features(scene_prompts)
+                brand_raw=image_features(brands)
+                product_raw=image_features(products)
+                text_raw=text_features(texts)
                 target_feat=scene_adapter(target_raw)
                 brand_feat=brand_adapter(brand_raw)
                 product_feat=product_adapter(product_raw)
