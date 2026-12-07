@@ -7,6 +7,7 @@ on:
     paths:
       - "scripts/verify_madverse_pilot_images.py"
       - "scripts/audit_madverse_archive.py"
+      - "scripts/build_madverse_taxonomy_review.py"
       - ".github/workflows/verify-madverse-pilot-images.yml"
 
 permissions:
@@ -45,6 +46,12 @@ jobs:
           --output-json artifacts/madverse_archive_audit/summary.json
           --output-csv artifacts/madverse_archive_audit/image_manifest.csv
           --output-extra artifacts/madverse_archive_audit/archive_without_metadata.txt
+      - name: Build human-review queue for source hierarchy labels
+        run: >-
+          python scripts/build_madverse_taxonomy_review.py
+          --manifest artifacts/madverse_archive_audit/image_manifest.csv
+          --output artifacts/madverse_archive_audit/taxonomy_review.csv
+          --summary artifacts/madverse_archive_audit/taxonomy_review_summary.json
       - name: Upload audit reports only (no source images or archive)
         if: always()
         uses: actions/upload-artifact@v4
