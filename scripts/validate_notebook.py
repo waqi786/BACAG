@@ -33,6 +33,10 @@ required = [
     "def audit_renderer_component_gradients(trainer, batch):",
     '"rng_state": {',
     'EXPERIMENT_SEED = int(os.environ.get("BACAG_EXPERIMENT_SEED", "2026"))',
+    "class SeededEpochSampler(torch.utils.data.Sampler):",
+    '"checkpoint_schema": 3',
+    '"batch_in_epoch": int(getattr(self, "_checkpoint_batch", 0))',
+    "torch.set_rng_state(rng[\"torch\"])",
 ]
 for marker in required:
     if marker not in all_source:
