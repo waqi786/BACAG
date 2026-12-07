@@ -27,6 +27,10 @@ class TripletLayoutDataset(Dataset):
                 product_ref = (self.root / row["product_reference_image"]).resolve()
                 if row.get("brand_reference_split") != "train" or row.get("product_reference_split") != "train":
                     raise ValueError("Reference images must be from the training split")
+                if row.get("brand_reference_brand_id") != row.get("brand_id"):
+                    raise ValueError("Brand reference brand_id mismatch")
+                if row.get("product_reference_brand_id") != row.get("brand_id") or row.get("product_reference_product_id") != row.get("product_id"):
+                    raise ValueError("Product reference brand/product identity mismatch")
                 if len({target, brand_ref, product_ref}) != 3:
                     raise ValueError("Target, brand and product reference images must be distinct")
                 if str(target) not in annotation_by_path:
