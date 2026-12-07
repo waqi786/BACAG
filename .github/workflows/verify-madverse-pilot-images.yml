@@ -9,6 +9,7 @@ on:
       - "scripts/audit_madverse_archive.py"
       - "scripts/build_madverse_taxonomy_review.py"
       - "scripts/audit_madverse_fewshot_capacity.py"
+      - "scripts/build_madverse_identity_review.py"
       - ".github/workflows/verify-madverse-pilot-images.yml"
 
 permissions:
@@ -53,6 +54,11 @@ jobs:
           --manifest artifacts/madverse_archive_audit/image_manifest.csv
           --output artifacts/madverse_archive_audit/taxonomy_review.csv
           --summary artifacts/madverse_archive_audit/taxonomy_review_summary.json
+      - name: Build image-level brand/product identity review sheet
+        run: >-
+          python scripts/build_madverse_identity_review.py
+          --manifest artifacts/madverse_archive_audit/image_manifest.csv
+          --output artifacts/madverse_archive_audit/identity_review.csv
       - name: Audit arithmetic few-shot capacity without inventing product IDs
         run: >-
           python scripts/audit_madverse_fewshot_capacity.py
