@@ -211,3 +211,19 @@ A recursive Git-tree audit on commit `b7a9948` corrected the in-repository inven
 Added `docs/DATASET_DISCOVERY_2026-12-08.md` with a source-by-source acquisition assessment for PITA, CGL-Dataset v2, MAdVerse, RF1M, and conditional alternatives. These are acquisition candidates, not newly acquired training data or BACAG results. PITA is the closest product-centric ad/layout candidate; CGL is a layout-supervision candidate; MAdVerse is a potential brand-coverage source subject to source/product-ID recovery and non-commercial source terms; RF1M is a separate quality/reliability task.
 
 No external dataset archive was downloaded in this audit. No semantic labels were verified, no product-disjoint support/query set was created, and no GPU training or new quantitative result was produced. Keep all confirmatory metrics pending.
+
+
+## Legacy MAdVerse pilot audit (2026-12-08)
+
+A reproducible descriptive audit was added on the canonical `main` branch:
+- 28 records across 7 source brand groups.
+- 5,519 generic layout boxes and 1,954 OCR text regions.
+- OCR confidence mean 0.568, median 0.631; 820/1,954 (42.0%) below 0.5 and 1,251/1,954 (64.0%) below 0.8.
+- All 28 source image paths are missing from the current repository checkout.
+- The source JSON contains no stable product IDs and does not semantically classify generic layout boxes.
+
+The OCR confidence distribution is descriptive only; confidence is not calibrated transcription correctness. No semantic ground-truth region, product identity, or model performance is inferred from this pilot. See `docs/MADVERSE_PILOT_AUDIT.md` and regenerate using `python scripts/audit_madverse_pilot.py`.
+
+Added `scripts/acquire_madverse_metadata.py` to retrieve Zenodo annotation metadata with checksum verification. Metadata-only download is the default; multi-GB image archives require an explicit confirmation flag. This work does not claim that external archives have already been downloaded. Original ad-image copyrights remain with their respective sources; MAdVerse is non-commercial and original source-site terms apply.
+
+The pilot audit is included in GitHub Actions. CI success will validate the audit code and tests, not image rights, semantic labels, or any GPU result.
