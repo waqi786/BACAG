@@ -53,6 +53,6 @@ class ResearchPipelineTests(unittest.TestCase):
             af=td/"ann.jsonl"; af.write_text(json.dumps(ann)+"\n"); report=td/"report.json"
             p=subprocess.run([sys.executable,str(ROOT/"scripts/validate_annotations.py"),"--annotations",str(af),"--dataset-root",str(td),"--report",str(report)],capture_output=True,text=True)
             self.assertNotEqual(p.returncode,0)
-            self.assertIn("region_class_not_marked_complete",p.stdout+p.stderr)
+            self.assertIn("region_class_not_marked_complete",json.dumps(json.loads(report.read_text())["errors"]))
 
 if __name__=="__main__": unittest.main()
