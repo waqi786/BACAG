@@ -16,11 +16,18 @@ python scripts/validate_annotations.py --annotations bacag_workspace/data/annota
 ```
 
 ## Stage 3 — Leakage-safe splits
-Populate curated CSV columns `image_path,brand_id,product_id,split_group,source_dataset,license_status,annotation_status`. Product identity must be supported by source metadata. Build few-shot support/query manifests:
+Populate curated CSV columns `image_path,brand_id,product_id,split_group,source_dataset,license_status,annotation_status`. Product identity must be supported by source metadata. Build grouped seen-brand splits or reserve complete held-out brands before fitting:
 ```bash
-python scripts/build_fewshot_manifest.py --input bacag_workspace/data/curated_manifest.csv --output bacag_workspace/splits/fewshot.json --shots 1,3,5 --repeats 5
+# Seen-brand evaluation with product/duplicate groups kept intact
+python scripts/build_grouped_splits.py --input bacag_workspace/data/curated_manifest.csv --output bacag_workspace/splits/seen_brand.json --protocol seen_brand_grouped
+
+# Or reserve complete brands before model fitting (replace IDs with curated IDs)
+python scripts/build_grouped_splits.py --input bacag_workspace/data/curated_manifest.csv --output bacag_workspace/splits/unseen_brand.json --protocol unseen_brand --heldout-brands BRAND_A,BRAND_B
+
+# For each held-out brand, create product-disjoint 1/3/5-shot support/query partitions
+python scripts/build_fewshot_manifest.py --input bacag_workspace/data/heldout_brand_manifest.csv --output bacag_workspace/splits/fewshot.json --shots 1,3,5 --repeats 5 --image-root bacag_workspace/data/raw
 ```
-This creates per-brand product-disjoint support/query partitions. For unseen-brand claims, additionally reserve complete brands before any fitting/tuning; the current few-shot script alone does not create that outer held-out-brand partition. Fail closed if group IDs are missing.
+The grouped split script keeps split_group units intact and checks that a product does not span groups. The few-shot script rejects missing product IDs and guarantees disjoint product IDs between support and query for each brand/repeat. The unseen-brand outer split must be frozen before training, validation, or hyperparameter selection. Fail closed if group IDs are missing.
 
 ## Stage 4 — Training and inference
 The notebook remains the current model implementation. Run only after stages 0–3 pass and inspect every model's training/inference conditioning parity. Save config, split manifest, code commit, checkpoint hashes, logs, and generated images. Validate gradient flow, optimizer membership, checkpoint resume, single-image inference, batch inference, and OOM/failure handling before long training.
