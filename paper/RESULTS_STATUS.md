@@ -202,3 +202,12 @@ Added `docs/ADVANCED_EXPERIMENT_MATRIX.md` with:
 - Per-run artifact requirements and paper-eligibility rules.
 
 This is an experimental protocol, not experimental evidence. No GPU run, generation output, trained confirmatory checkpoint, or new metric result is claimed by this documentation commit.
+
+
+## Verified Git-tree dataset discovery (2026-12-08)
+
+A recursive Git-tree audit on commit `b7a9948` corrected the in-repository inventory: 43 PinkVector PNGs and 51 VintageRed PNGs (94 tracked files, 93 unique byte contents; one exact duplicate pair). The 28-record MAdVerse-derived annotation JSON has seven groups, but all 28 recorded source image paths are absent from the current Git tree. This confirms that the existing MAdVerse annotation pilot is not currently paired with its source images.
+
+Added `docs/DATASET_DISCOVERY_2026-12-08.md` with a source-by-source acquisition assessment for PITA, CGL-Dataset v2, MAdVerse, RF1M, and conditional alternatives. These are acquisition candidates, not newly acquired training data or BACAG results. PITA is the closest product-centric ad/layout candidate; CGL is a layout-supervision candidate; MAdVerse is a potential brand-coverage source subject to source/product-ID recovery and non-commercial source terms; RF1M is a separate quality/reliability task.
+
+No external dataset archive was downloaded in this audit. No semantic labels were verified, no product-disjoint support/query set was created, and no GPU training or new quantitative result was produced. Keep all confirmatory metrics pending.
