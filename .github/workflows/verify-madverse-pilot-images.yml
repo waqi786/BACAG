@@ -1,0 +1,45 @@
+name: Verify MAdVerse pilot source images
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/verify_madverse_pilot_images.py"
+      - ".github/workflows/verify-madverse-pilot-images.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install acquisition and image verification dependencies
+        run: python -m pip install requests pillow
+      - name: Download official Advert Gallery archive and annotation metadata
+        run: >-
+          python scripts/acquire_madverse_metadata.py
+          --metadata adgal
+          --download-archives advert_gallery
+          --confirm-large-download
+          --output-dir artifacts/madverse
+      - name: Verify all 28 pilot image bytes and create checksummed manifest
+        run: >-
+          python scripts/verify_madverse_pilot_images.py
+          --archive artifacts/madverse/archives/Advert_Gallery.zip
+          --adgal-metadata artifacts/madverse/metadata/adgal_annot_j.json
+          --output-json artifacts/verification/madverse_pilot_image_verification.json
+          --output-csv artifacts/verification/madverse_pilot_image_verification.csv
+      - name: Upload verification report only (no source images or archive)
+        uses: actions/upload-artifact@v4
+        with:
+          name: madverse-pilot-image-verification
+          path: artifacts/verification/
+          retention-days: 14
+          if-no-files-found: error
