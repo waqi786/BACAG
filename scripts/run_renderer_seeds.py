@@ -40,6 +40,7 @@ def main():
         env["BACAG_EXPERIMENT_DIR"]=str(seed_dir/"artifacts")
         env["BACAG_REFERENCE_TRIPLETS_CSV"]=str(triplets)
         env["BACAG_SEMANTIC_LAYOUT_CHECKPOINT"]=str(planner)
+        env["BACAG_RUN_RENDERER_SMOKE_TEST"]="1"
         cmd=[sys.executable,"-m","jupyter","nbconvert","--to","notebook","--execute",
              str(notebook),"--output",output_name,"--output-dir",str(seed_dir),
              f"--ExecutePreprocessor.timeout={args.timeout}"]
