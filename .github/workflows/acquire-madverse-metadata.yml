@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "scripts/acquire_madverse_metadata.py"
+      - "scripts/audit_madverse_metadata.py"
       - ".github/workflows/acquire-madverse-metadata.yml"
 
 permissions:
@@ -26,10 +27,17 @@ jobs:
           python scripts/acquire_madverse_metadata.py
           --metadata web adgal
           --output-dir artifacts/madverse
-      - name: Upload metadata artifact (no ad images)
+      - name: Reconcile the legacy pilot against official metadata
+        run: >-
+          python scripts/audit_madverse_metadata.py
+          --web-metadata artifacts/madverse/metadata/web_annot_j.json
+          --adgal-metadata artifacts/madverse/metadata/adgal_annot_j.json
+          --output-json artifacts/madverse/audit/madverse_metadata_audit.json
+          --output-csv artifacts/madverse/audit/madverse_pilot_metadata_mapping.csv
+      - name: Upload metadata and reconciliation artifact (no ad images)
         uses: actions/upload-artifact@v4
         with:
-          name: madverse-annotation-metadata
+          name: madverse-annotation-metadata-and-pilot-audit
           path: artifacts/madverse/
           retention-days: 14
           if-no-files-found: error
