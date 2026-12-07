@@ -15,7 +15,7 @@ from bacag.semantic_layout_model import SemanticLayoutPlanner, FeatureAdapter, m
 
 
 class TripletLayoutDataset(Dataset):
-    def __init__(self, annotations_jsonl, triplets_csv, image_root):
+    def __init__(self, annotations_jsonl, triplets_csv, image_root, expected_target_split):
         self.root = Path(image_root)
         verified = VerifiedSemanticLayoutDataset(annotations_jsonl, image_root, require_verified=True)
         annotation_by_path = {str(row[0].resolve()): (row[2], row[3], row[1]) for row in verified.rows}
@@ -25,6 +25,8 @@ class TripletLayoutDataset(Dataset):
                 target = (self.root / row["target_image"]).resolve()
                 brand_ref = (self.root / row["brand_reference_image"]).resolve()
                 product_ref = (self.root / row["product_reference_image"]).resolve()
+                if row.get("target_split") != expected_target_split:
+                    raise ValueError(f"Expected target split {expected_target_split}, found {row.get('target_split')}")
                 if row.get("brand_reference_split") != "train" or row.get("product_reference_split") != "train":
                     raise ValueError("Reference images must be from the training split")
                 if row.get("brand_reference_brand_id") != row.get("brand_id"):
@@ -78,8 +80,8 @@ def main():
     if not torch.cuda.is_available():
         raise SystemExit("CUDA GPU required for planner training; no CPU fallback is used.")
     device=torch.device("cuda")
-    train=TripletLayoutDataset(args.train_annotations,args.train_triplets,args.image_root)
-    val=TripletLayoutDataset(args.val_annotations,args.val_triplets,args.image_root)
+    train=TripletLayoutDataset(args.train_annotations,args.train_triplets,args.image_root,"train")
+    val=TripletLayoutDataset(args.val_annotations,args.val_triplets,args.image_root,"validation")
     train_loader=DataLoader(train,batch_size=args.batch_size,shuffle=True,collate_fn=collate)
     val_loader=DataLoader(val,batch_size=args.batch_size,shuffle=False,collate_fn=collate)
     clip=CLIPModel.from_pretrained(args.clip_model).to(device).eval()
