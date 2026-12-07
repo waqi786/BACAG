@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waqi786.github.io/BACAG/schemas/semantic_annotations.schema.json",
+  "title": "BACAG semantic advertisement annotations",
+  "type": "object",
+  "required": ["schema_version", "image_id", "image_path", "image_width", "image_height", "annotator_id", "regions"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "image_id": {"type": "string", "minLength": 1},
+    "image_path": {"type": "string", "minLength": 1},
+    "brand_id": {"type": ["string", "null"]},
+    "product_id": {"type": ["string", "null"]},
+    "source_dataset": {"type": ["string", "null"]},
+    "source_image_id": {"type": ["string", "null"]},
+    "image_width": {"type": "integer", "minimum": 1},
+    "image_height": {"type": "integer", "minimum": 1},
+    "annotator_id": {"type": "string", "minLength": 1},
+    "adjudicated": {"type": "boolean", "default": false},
+    "regions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["region_id", "class", "bbox_xyxy_norm", "text", "verification"],
+        "properties": {
+          "region_id": {"type": "string", "minLength": 1},
+          "class": {"enum": ["product", "logo", "headline", "body_copy", "price", "call_to_action", "background", "other"]},
+          "bbox_xyxy_norm": {
+            "type": "array", "minItems": 4, "maxItems": 4,
+            "items": {"type": "number", "minimum": 0, "maximum": 1}
+          },
+          "text": {"type": ["string", "null"]},
+          "verification": {"enum": ["unverified", "single_annotator", "double_annotated", "adjudicated"]},
+          "visibility": {"enum": ["visible", "partially_occluded", "not_applicable"]}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
