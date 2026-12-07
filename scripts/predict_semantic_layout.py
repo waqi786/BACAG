@@ -77,8 +77,11 @@ def main():
             raise ValueError("Brand-style support is not product-disjoint")
         if row["product_reference_product_id"]!=row["product_id"]:
             raise ValueError("Product-reference side channel does not match query product")
-        if any(x==row["target_split_group"] for x in ref_groups) or row["product_reference_split_group"]==row["target_split_group"]:
-            raise ValueError("Split-group leakage in evaluation reference manifest")
+        if (any(x==row["target_split_group"] for x in ref_groups)
+            or row["product_reference_split_group"]==row["target_split_group"]
+            or len(set(ref_groups))!=len(ref_groups)
+            or row["product_reference_split_group"] in set(ref_groups)):
+            raise ValueError("Split-group leakage or overlap between evaluation reference roles")
         image_id=next((k for k,v in annotations.items() if str((Path(args.image_root)/annotation_json[k]["image_path"]).resolve())==str((Path(args.image_root)/target_path).resolve())),None)
         if image_id is None: raise ValueError(f"No verified annotation for target {target_path}")
         ann=annotation_json[image_id]; dsrow=annotations[image_id]
