@@ -67,8 +67,14 @@ def main():
         ref_products=json.loads(row["brand_reference_product_ids"])
         ref_groups=json.loads(row["brand_reference_split_groups"])
         ref_paths=json.loads(row["brand_reference_images"])
-        if len(ref_paths) not in (1,3,5) or not all(len(x)==len(ref_paths) for x in (ref_splits,ref_brands,ref_products,ref_groups)):
-            raise ValueError(f"Invalid k-shot reference metadata for {target_path}")
+        target_abs=(Path(args.image_root)/target_path).resolve()
+        product_abs=(Path(args.image_root)/row["product_reference_image"]).resolve()
+        brand_abs=[(Path(args.image_root)/p).resolve() for p in ref_paths]
+        if (len(ref_paths) not in (1,3,5) or len(set(brand_abs))!=len(brand_abs)
+            or target_abs in brand_abs or product_abs in brand_abs or target_abs==product_abs
+            or not all(p.is_file() for p in brand_abs+[target_abs,product_abs])
+            or not all(len(x)==len(ref_paths) for x in (ref_splits,ref_brands,ref_products,ref_groups))):
+            raise ValueError(f"Invalid k-shot paths or reference metadata for {target_path}")
         if any(x!=expected_pool for x in ref_splits) or row["product_reference_split"]!=expected_pool:
             raise ValueError(f"Evaluation references must come from {expected_pool} pool")
         if any(x!=row["brand_id"] for x in ref_brands) or row["product_reference_brand_id"]!=row["brand_id"]:
