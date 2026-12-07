@@ -3,7 +3,7 @@
   "$id": "https://waqi786.github.io/BACAG/schemas/semantic_annotations.schema.json",
   "title": "BACAG semantic advertisement annotations",
   "type": "object",
-  "required": ["schema_version", "image_id", "image_path", "image_width", "image_height", "annotator_id", "regions"],
+  "required": ["schema_version", "image_id", "image_path", "image_width", "image_height", "annotator_id", "verification", "regions"],
   "properties": {
     "schema_version": {"const": "1.0"},
     "image_id": {"type": "string", "minLength": 1},
@@ -15,6 +15,12 @@
     "image_width": {"type": "integer", "minimum": 1},
     "image_height": {"type": "integer", "minimum": 1},
     "annotator_id": {"type": "string", "minLength": 1},
+    "verification": {"enum": ["unverified", "single_annotator", "double_annotator_agreement", "adjudicated"]},
+    "complete_classes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"enum": ["product", "logo", "headline", "body_copy", "price", "call_to_action", "background"]}
+    },
     "adjudicated": {"type": "boolean", "default": false},
     "regions": {
       "type": "array",
@@ -29,7 +35,7 @@
             "items": {"type": "number", "minimum": 0, "maximum": 1}
           },
           "text": {"type": ["string", "null"]},
-          "verification": {"enum": ["unverified", "single_annotator", "double_annotated", "adjudicated"]},
+          "verification": {"enum": ["unverified", "single_annotator", "double_annotated", "double_annotator_agreement", "adjudicated"]},
           "visibility": {"enum": ["visible", "partially_occluded", "not_applicable"]}
         },
         "additionalProperties": false
