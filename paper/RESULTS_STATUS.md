@@ -59,3 +59,29 @@ The renderer training path now requires both:
 - `BACAG_REFERENCE_TRIPLETS_CSV`: a curated target/brand-reference/product-reference manifest.
 
 Neither a verified real-data semantic checkpoint nor a successful GPU renderer smoke run has been produced in this work session. The full GPU experiment and all numerical performance claims therefore remain pending.
+
+
+## Follow-up evaluation hardening
+
+The reference protocol now distinguishes base-brand and genuinely unseen-brand
+evaluation. Base-brand validation/test references come from the training split;
+unseen-brand targets use a separately declared `support` split. Support images
+are few-shot conditioning inputs only and are not gradient-training data.
+
+A manifest audit script now reports missing files, exact duplicate hashes,
+split-group leakage, held-out-brand contamination, and same-product overlap
+between training and evaluation. Same-product overlap is reported separately
+because it may be intentionally required for product-reference conditioning;
+it must not be mislabeled as product-disjoint evaluation.
+
+The semantic planner conditioning contract was tightened to use four independent
+inputs: brand reference, product reference, OCR/text content, and a human-curated
+scene prompt. The target advertisement is no longer a planner input. This
+addresses target-image leakage and aligns planner training with inference.
+Every planner training triplet must therefore contain a non-empty
+`scene_prompt`.
+
+These changes are code/protocol improvements. They have not produced new
+GPU metrics. The latest CI runs before this final target-free conditioning
+patch passed; CI must be rerun on the current head before treating the patch as
+validated.
