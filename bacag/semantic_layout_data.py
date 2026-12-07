@@ -15,9 +15,9 @@ ACCEPTED_VERIFICATION = {"adjudicated", "double_annotator_agreement"}
 class VerifiedSemanticLayoutDataset:
     """One fixed class slot per image; multiple same-class boxes are rejected.
 
-    The current planner predicts one box per semantic class. If the task needs
-    multiple instances per class, extend the query/target representation rather
-    than silently keeping only one region.
+    The schema permits an other region for annotation completeness, but it
+    is intentionally excluded from the seven-class planner target. Unknown
+    class names still fail closed.
     """
     def __init__(self, annotations_jsonl: str | Path, dataset_root: str | Path,
                  require_verified: bool = True, image_size: int | None = None):
@@ -45,13 +45,19 @@ class VerifiedSemanticLayoutDataset:
             presence = torch.zeros(len(SEMANTIC_CLASSES), dtype=torch.float32)
             presence_mask = torch.zeros(len(SEMANTIC_CLASSES), dtype=torch.bool)
             complete = item.get("complete_classes", [])
+            if not isinstance(complete, list):
+                raise ValueError(f"line {line_no}: complete_classes must be a list")
             unknown_complete = set(complete) - set(SEMANTIC_CLASSES)
             if unknown_complete:
                 raise ValueError(f"line {line_no}: unknown complete_classes {sorted(unknown_complete)}")
+            if len(complete) != len(set(complete)):
+                raise ValueError(f"line {line_no}: duplicate complete_classes entries")
             for cls in complete:
                 presence_mask[CLASS_TO_INDEX[cls]] = True
             for region in item.get("regions", []):
                 cls = region.get("class")
+                if cls == "other":
+                    continue
                 if cls not in CLASS_TO_INDEX:
                     raise ValueError(f"line {line_no}: unknown semantic class {cls!r}; update schema explicitly instead of silently dropping it")
                 idx = CLASS_TO_INDEX[cls]
@@ -60,7 +66,6 @@ class VerifiedSemanticLayoutDataset:
                 box = region["bbox_xyxy_norm"]
                 if len(box) != 4 or not (0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1):
                     raise ValueError(f"line {line_no}: invalid normalized box for {cls}")
-                # Store xywh to match the existing layout planner output.
                 boxes[idx] = torch.tensor([box[0], box[1], box[2]-box[0], box[3]-box[1]])
                 mask[idx] = True
                 presence[idx] = 1.0
