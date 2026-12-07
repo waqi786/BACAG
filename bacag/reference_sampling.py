@@ -83,9 +83,11 @@ def build_reference_triplets(
     Base-brand validation/test queries use train references. Held-out-brand
     queries use the separately declared support split as few-shot conditioning;
     support records are never gradient-training data. Brand reference: different
-    image, same brand, selected reference split, different split_group from target.
-    Product reference: different image, same brand and product, selected reference
-    split, different split_group from target. If unavailable, target is skipped;
+    image, same brand but a different product, selected reference split, and
+    different split_group from target. This makes brand-style support product-
+    disjoint from the query. Product reference is a separate side-channel input:
+    different image, same brand and product, selected reference split, and
+    different split_group from target. If unavailable, target is skipped;
     there is no same-image fallback.
     """
     reference_split = "support" if target_split == "heldout_brand" else "train"
