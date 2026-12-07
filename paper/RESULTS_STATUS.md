@@ -248,3 +248,27 @@ A successful acquisition/reconciliation workflow on main (run 47935364338) produ
 This verifies source-metadata reconciliation, not the actual image bytes. No stable product IDs are provided, so product-disjoint few-shot episodes remain invalid. The audit report and mapping CSV are in the [metadata acquisition workflow artifact](https://github.com/waqi786/BACAG/actions/runs/47935364338).
 
 A separate byte-level verification workflow (run 47935526714) is currently downloading the 925.8 MB official Advert Gallery archive to an ephemeral runner, matching the 28 files, and recording dimensions and SHA-256. It uploads only the verification manifest, never the copyrighted source images or archive. Do not treat image bytes as verified until that workflow succeeds.
+
+
+## Verified MAdVerse pilot source corpus (2026-12-08)
+
+The official Zenodo Advert Gallery archive (925,833,220 bytes; source file checksum verified during acquisition) was downloaded to an ephemeral GitHub Actions runner. The 28 legacy pilot records were each reconciled against a unique official annotation metadata record and a unique archive member. The stricter follow-up run also required the normalized full path below the `Advert_Gallery` root to agree; its pilot-verification step passed (run 47938280964, step 6). A prior end-to-end run completed all pilot verification and artifact upload successfully (run 47935526714).
+
+Verified pilot facts:
+- 28/28 source images decoded successfully.
+- 28/28 source paths matched their metadata and archive members.
+- 28/28 SHA-256 digests and image dimensions recorded.
+- 28/28 official hierarchy leaf labels agree with the legacy group key.
+- 7 source brand groups represented; no stable within-brand product IDs are present.
+
+The checksummed image manifest is uploaded as a workflow artifact; raw images and the source ZIP are not committed or uploaded. See [pilot verification run](https://github.com/waqi786/BACAG/actions/runs/47935526714) and [strict-path verification run](https://github.com/waqi786/BACAG/actions/runs/47938280964). This establishes source-image integrity and provenance for the pilot only. It does not verify semantic boxes, product identities, redistribution rights, or generation quality.
+
+## Annotation protocol and agreement tooling
+
+The semantic annotation guideline and schema are now aligned on normalized `xyxy` coordinates and the seven planner classes. The current planner is explicitly single-box-per-class; multiple distinct products or CTAs must not be merged artificially to satisfy that limitation. A separate independent-review schema and validator now preserve per-annotator passes and report class-presence agreement, box IoU when both annotators mark a class present, and exact text agreement. No inter-annotator agreement score is claimed until real independent annotations exist.
+
+Latest full research-tooling checks on commit `8a2cc00d70db7cc76e3a1e2bbf5f73f0964fb452` passed: compilation, notebook validation, all unit tests, tracked-image audit, and legacy pilot audit. See [CI run](https://github.com/waqi786/BACAG/actions/runs/47938741974).
+
+## Full Advert Gallery audit status
+
+A full-archive audit has been added to compute path-level metadata matching, image decode validity, dimensions, SHA-256, exact duplicate content, and brand/category distributions across the complete Advert Gallery archive. Its first attempt exposed an argparse output-name bug after pilot verification had already passed; the bug was fixed and a rerun is in progress. No full-corpus counts are reported until the rerun succeeds.
