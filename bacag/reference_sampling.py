@@ -113,6 +113,9 @@ def build_reference_triplets(
         if not brand_pool or not product_pool:
             continue
         brand_ref = _stable_rng(seed, target.image_path, "brand").choice(brand_pool)
+        product_pool = [r for r in product_pool if r.split_group != brand_ref.split_group]
+        if not product_pool:
+            continue
         product_ref = _stable_rng(seed, target.image_path, "product").choice(product_pool)
         if brand_ref.image_path == target.image_path or product_ref.image_path == target.image_path:
             raise AssertionError("reference image equals target image")
@@ -170,12 +173,20 @@ def build_reference_sets(
         chosen_products = sorted(by_distinct_product)
         rng.shuffle(chosen_products)
         selected = []
-        for product_id in chosen_products[:brand_shots]:
-            choices = by_distinct_product[product_id]
+        used_groups = {target.split_group}
+        for product_id in chosen_products:
+            choices = [r for r in by_distinct_product[product_id] if r.split_group not in used_groups]
+            if not choices:
+                continue
             selected.append(rng.choice(choices))
+            used_groups.add(selected[-1].split_group)
+            if len(selected) == brand_shots:
+                break
+        if len(selected) != brand_shots:
+            continue
         product_candidates = [
             r for r in by_product[(target.brand_id, target.product_id)]
-            if r.image_path != target.image_path and r.split_group != target.split_group
+            if r.image_path != target.image_path and r.split_group not in used_groups
         ]
         if not product_candidates:
             continue
@@ -184,6 +195,8 @@ def build_reference_sets(
             raise AssertionError("brand support product IDs are not unique")
         if any(r.product_id == target.product_id for r in selected):
             raise AssertionError("brand support overlaps query product ID")
+        if len({r.split_group for r in selected}) != brand_shots or product_ref.split_group in {r.split_group for r in selected}:
+            raise AssertionError("reference split groups are not mutually independent")
         results.append(ReferenceSet(target, tuple(selected), product_ref))
     return results
 
