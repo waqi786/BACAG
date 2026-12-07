@@ -125,3 +125,8 @@ From the 165 source leaf-label groups, the number with enough image records for 
 | 5-shot | 6 | 96 / 165 |
 
 These are arithmetic upper bounds only. They are **not** valid product-disjoint episodes: the metadata does not identify distinct products, and some leaf labels are product models rather than corporate brands. The workflow now generates `fewshot_capacity.json` and explicitly marks product-disjoint evaluation invalid until product IDs are curated. See `scripts/audit_madverse_fewshot_capacity.py`.
+
+
+## Image-level identity review sheet
+
+The workflow now also creates `identity_review.csv`, one row per source image. It prepopulates only stable image IDs, source path, SHA-256, source hierarchy labels, and exact-duplicate group IDs. Corporate brand ID, product ID, campaign/near-duplicate group, split group, rights review, and reviewer evidence remain blank/pending. This is the required human curation input before any product-disjoint split can be generated.
