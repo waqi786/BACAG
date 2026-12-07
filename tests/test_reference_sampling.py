@@ -37,6 +37,7 @@ class ReferenceSamplingTests(unittest.TestCase):
                 self.assertNotEqual(triplet.target.image_path, triplet.brand_reference.image_path)
                 self.assertNotEqual(triplet.target.image_path, triplet.product_reference.image_path)
                 self.assertEqual(triplet.brand_reference.brand_id, triplet.target.brand_id)
+                self.assertNotEqual(triplet.brand_reference.product_id, triplet.target.product_id)
                 self.assertEqual(triplet.product_reference.product_id, triplet.target.product_id)
                 self.assertEqual(triplet.brand_reference.split, "train")
                 self.assertEqual(triplet.product_reference.split, "train")
@@ -106,6 +107,7 @@ class ReferenceSamplingTests(unittest.TestCase):
                 self.assertEqual(trip.brand_reference.split,"support")
                 self.assertEqual(trip.product_reference.split,"support")
                 self.assertEqual(trip.brand_reference.brand_id,"HELD")
+                self.assertNotEqual(trip.brand_reference.product_id,trip.target.product_id)
                 self.assertEqual(trip.product_reference.product_id,trip.target.product_id)
 
     def test_writes_triplet_manifest(self):
