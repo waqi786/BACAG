@@ -55,6 +55,24 @@ def main():
         with torch.no_grad(): return clip.get_text_features(**inputs)
     output=[]
     for target_path,row in sorted(triplets.items()):
+        expected_pool="support" if row.get("target_split")=="heldout_brand" else "train"
+        ref_splits=json.loads(row["brand_reference_splits"])
+        ref_brands=json.loads(row["brand_reference_brand_ids"])
+        ref_products=json.loads(row["brand_reference_product_ids"])
+        ref_groups=json.loads(row["brand_reference_split_groups"])
+        ref_paths=json.loads(row["brand_reference_images"])
+        if len(ref_paths) not in (1,3,5) or not all(len(x)==len(ref_paths) for x in (ref_splits,ref_brands,ref_products,ref_groups)):
+            raise ValueError(f"Invalid k-shot reference metadata for {target_path}")
+        if any(x!=expected_pool for x in ref_splits) or row["product_reference_split"]!=expected_pool:
+            raise ValueError(f"Evaluation references must come from {expected_pool} pool")
+        if any(x!=row["brand_id"] for x in ref_brands) or row["product_reference_brand_id"]!=row["brand_id"]:
+            raise ValueError("Reference brand identity mismatch")
+        if any(x==row["product_id"] for x in ref_products) or len(set(ref_products))!=len(ref_products):
+            raise ValueError("Brand-style support is not product-disjoint")
+        if row["product_reference_product_id"]!=row["product_id"]:
+            raise ValueError("Product-reference side channel does not match query product")
+        if any(x==row["target_split_group"] for x in ref_groups) or row["product_reference_split_group"]==row["target_split_group"]:
+            raise ValueError("Split-group leakage in evaluation reference manifest")
         image_id=next((k for k,v in annotations.items() if str((Path(args.image_root)/annotation_json[k]["image_path"]).resolve())==str((Path(args.image_root)/target_path).resolve())),None)
         if image_id is None: raise ValueError(f"No verified annotation for target {target_path}")
         ann=annotation_json[image_id]; dsrow=annotations[image_id]
