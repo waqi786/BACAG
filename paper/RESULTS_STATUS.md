@@ -146,3 +146,14 @@ Important validation boundary:
 No new quantitative result is claimed. The next empirical gate is a fresh CI
 pass, then a single authorized-GPU smoke run with a verified k-shot manifest
 and semantic planner checkpoint, followed by the predeclared seed runs.
+
+
+The k-shot implementation now includes exact per-query pooling, distinct source
+groups across all references, a class-presence head with explicit unknown-label
+masking, prediction export, image-cluster bootstrap intervals, and fixed-split
+seed runners. Renderer checkpoint schema v3 stores epoch/batch cursor and RNG
+states; the deterministic sampler can resume from the recorded batch position.
+A gated notebook smoke path independently checks all three renderer objectives
+and performs a fresh-optimizer reload plus independent-reference inference.
+Current-head CI and GPU execution remain required before these paths can be
+called validated.
