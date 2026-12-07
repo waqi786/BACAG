@@ -53,7 +53,7 @@ class VerifiedSemanticLayoutDataset:
             for region in item.get("regions", []):
                 cls = region.get("class")
                 if cls not in CLASS_TO_INDEX:
-                    continue
+                    raise ValueError(f"line {line_no}: unknown semantic class {cls!r}; update schema explicitly instead of silently dropping it")
                 idx = CLASS_TO_INDEX[cls]
                 if mask[idx]:
                     raise ValueError(f"line {line_no}: multiple {cls} boxes; planner supports one box/class")
