@@ -1,7 +1,8 @@
 import csv, tempfile, unittest
 from pathlib import Path
 
-from bacag.reference_sampling import build_reference_triplets, load_ad_manifest, write_triplets
+from bacag.reference_sampling import (build_reference_triplets, load_ad_manifest, write_triplets,
+    build_reference_sets, write_reference_sets)
 
 
 class ReferenceSamplingTests(unittest.TestCase):
@@ -10,7 +11,7 @@ class ReferenceSamplingTests(unittest.TestCase):
         # Each product has two distinct views/groups; all refs can be selected
         # independently while group-level split isolation is maintained.
         for brand in ("A", "B"):
-            for product in ("p1", "p2", "p3"):
+            for product in ("p1", "p2", "p3", "p4", "p5", "p6", "p7"):
                 for view in (1, 2):
                     rows.append({
                         "image_path": f"{brand}/{product}_{view}.jpg",
@@ -109,6 +110,33 @@ class ReferenceSamplingTests(unittest.TestCase):
                 self.assertEqual(trip.brand_reference.brand_id,"HELD")
                 self.assertNotEqual(trip.brand_reference.product_id,trip.target.product_id)
                 self.assertEqual(trip.product_reference.product_id,trip.target.product_id)
+
+
+    def test_one_three_five_shot_sets_are_product_disjoint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); path,_=self._manifest(root); records=load_ad_manifest(path)
+            for shots in (1,3,5):
+                sets=build_reference_sets(records,"train",shots,seed=44)
+                self.assertTrue(sets)
+                for item in sets:
+                    self.assertEqual(len(item.brand_references),shots)
+                    self.assertEqual(len({r.product_id for r in item.brand_references}),shots)
+                    self.assertTrue(all(r.brand_id==item.target.brand_id for r in item.brand_references))
+                    self.assertTrue(all(r.product_id!=item.target.product_id for r in item.brand_references))
+                    self.assertEqual(item.product_reference.product_id,item.target.product_id)
+                    self.assertNotEqual(item.product_reference.image_path,item.target.image_path)
+
+    def test_kshot_manifest_keeps_reference_roles_separate(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); path,_=self._manifest(root); records=load_ad_manifest(path)
+            sets=build_reference_sets(records,"train",3,seed=12)
+            out=root/"sets.csv"; write_reference_sets(sets,out)
+            with out.open(encoding="utf-8",newline="") as stream:
+                row=next(csv.DictReader(stream))
+            self.assertEqual(len(json.loads(row["brand_reference_images"])),3)
+            self.assertEqual(row["product_reference_product_id"],row["product_id"])
+            self.assertNotIn(row["product_id"],json.loads(row["brand_reference_product_ids"]))
 
     def test_writes_triplet_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
