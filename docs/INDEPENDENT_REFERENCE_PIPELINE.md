@@ -120,7 +120,12 @@ python scripts/train_semantic_layout_planner.py \
   --image-root data --output runs/layout_seed_2026 --seed 2026
 ```
 
-The planner predicts one box for each of the seven schema classes. The dataset
+The planner predicts one box for each of the seven schema classes. It receives
+brand-reference, product-reference, OCR/text-content and human-curated scene-prompt
+embeddings. The target advertisement image is used only as the supervised renderer
+target / annotation source, never as a planner conditioning input. This removes
+target-image leakage and makes planner training consistent with generation-time
+conditioning. The dataset
 reader rejects unverified annotations and multiple boxes of the same class;
 extend the model's query representation if multi-instance classes are needed.
 The training script jointly fits the planner and four CLIP feature adapters,
