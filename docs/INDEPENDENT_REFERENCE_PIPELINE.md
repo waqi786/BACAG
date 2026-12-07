@@ -5,7 +5,7 @@
 The previous renderer path used the target advertisement as its own brand and
 product reference. That is reconstruction/self-conditioning, not independent
 reference-conditioned generation. The research branch now disables that
-training path and requires a curated triplet CSV through
+training path and requires a curated k-shot reference-set CSV through
 `BACAG_REFERENCE_TRIPLETS_CSV`.
 
 ## Required curated image manifest
@@ -22,7 +22,7 @@ Do not infer `brand_id` or `product_id` from filenames. A human/source audit
 must establish identity. Product images must be distinct views/files; duplicate
 views or crops of the same source image do not count as independent references.
 
-## Build triplets
+## Build 1/3/5-shot reference sets
 
 From the repository root:
 
@@ -38,12 +38,15 @@ python scripts/build_reference_triplets.py \
 Set the environment variable before running the notebook:
 
 ```bash
-export BACAG_REFERENCE_TRIPLETS_CSV=data/train_triplets.csv
+export BACAG_REFERENCE_TRIPLETS_CSV=data/train_1shot.csv
 ```
 
-The triplet builder chooses a different same-brand training image for brand
-conditioning and a different same-brand/same-product training image for
-product conditioning. It skips targets with no independent product view.
+The reference-set builder selects exactly 1, 3, or 5 brand-style images from
+distinct product IDs of the same brand, excluding the query product. It also
+selects one separate, different image of the same query product for the product
+identity side channel. It skips targets without enough distinct brand products
+or without an independent product view. Brand references are stored as JSON
+arrays in their own manifest columns; product references have separate columns.
 For validation/test targets, both references are selected from the training
 partition. It never falls back to the target image itself.
 
@@ -186,3 +189,38 @@ Consequently, report two axes separately: product-disjoint brand support, and
 same-product reference-image conditioning. Do not describe the complete input
 set as product-identity-disjoint because the product-reference side channel
 intentionally shares the query product ID.
+
+
+## Presence annotation contract and class-wise evaluation
+
+Every semantic annotation may include `complete_classes`, the list of classes
+that the annotator explicitly checked for presence or absence. A class with a
+box is a positive presence label automatically. A class listed in
+`complete_classes` but without a box is a verified negative. A class absent
+from both is unknown and excluded from presence loss and precision/recall.
+This distinction prevents missing annotation from being mislabeled as a
+negative example.
+
+Train the planner with a k-shot manifest (use matching train/validation shot
+counts), then export predictions and calculate image-cluster bootstrap metrics:
+
+```bash
+python scripts/build_reference_triplets.py --manifest data/curated_manifest.csv --image-root data --target-split validation --brand-shots 3 --output data/val_3shot.csv --seed 2026
+python scripts/train_semantic_layout_planner.py --train-annotations data/annotations_train.jsonl --val-annotations data/annotations_val.jsonl --train-triplets data/train_3shot.csv --val-triplets data/val_3shot.csv --image-root data --output runs/planner_3shot_seed_2026 --seed 2026
+python scripts/build_reference_triplets.py --manifest data/curated_manifest.csv --image-root data --target-split test --brand-shots 3 --output data/test_3shot.csv --seed 2026
+python scripts/predict_semantic_layout.py --annotations data/annotations_test.jsonl --triplets data/test_3shot.csv --image-root data --checkpoint runs/planner_3shot_seed_2026/best_semantic_layout_planner.pt --output reports/test_3shot_predictions.jsonl
+python scripts/evaluate_boxes.py --predictions reports/test_3shot_predictions.jsonl --output reports/test_3shot_metrics.json --bootstrap 2000 --seed 2026
+```
+
+For fixed-split planner multi-seed runs, use `scripts/run_planner_seeds.py`.
+For the full renderer notebook, `scripts/run_renderer_seeds.py` executes each
+seed with identical reference-manifest and planner-checkpoint hashes and an
+isolated checkpoint/output directory. The notebook's split generation remains
+fixed at seed 42; the experiment seed controls model and sampling randomness.
+Do not change the split seed between runs.
+
+The renderer smoke test now includes independent gradient audits for diffusion,
+product-identity and brand-identity losses. Each objective must produce finite,
+non-zero gradients to trainable renderer parameters before the one-batch update
+and checkpoint/inference checks proceed. This audit is implemented but still
+requires execution on an authorized CUDA GPU.
