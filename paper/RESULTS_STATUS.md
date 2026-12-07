@@ -234,3 +234,17 @@ The pilot audit is included in GitHub Actions. CI success will validate the audi
 The metadata-only GitHub Actions workflow completed successfully on main (run 47935060003). It downloaded the official `web_annot_j.json` and `adgal_annot_j.json` files from Zenodo and verified their published checksums. The compressed artifact is available at [GitHub Actions run 47935060003](https://github.com/waqi786/BACAG/actions/runs/47935060003) under the artifact name `madverse-annotation-metadata` (14-day retention).
 
 This is a real metadata acquisition milestone, not yet image recovery or a curated BACAG dataset. No image archive was downloaded, no exact source-image match was established, and no product IDs or semantic region labels were verified. Next step: inspect the acquired metadata schema, match source image IDs/paths to the legacy 28 records, then selectively acquire only the required image source archive after rights and compute review.
+
+
+## Official MAdVerse metadata reconciliation result (2026-12-08)
+
+A successful acquisition/reconciliation workflow on main (run 47935364338) produced a checksum-verified artifact containing the two official annotation JSON files and the pilot mapping report:
+- 22,428 web metadata records and 1,947 Advert Gallery metadata records (24,375 combined).
+- 578 distinct leaf-label strings in web metadata and 165 in Advert Gallery metadata; these strings are not assumed to equal the paper's 524-brand taxonomy without normalization.
+- All 28 legacy pilot records match exactly one Advert Gallery metadata row by basename; 0 ambiguous and 0 missing metadata matches.
+- All 28 leaf labels agree with the legacy group names; all 28 are English/newspaper-source metadata, with 27 `product` and 1 `brand` ad types.
+- The combined metadata contains 14 basename-collision groups globally; the 28 pilot names are not among ambiguous matches.
+
+This verifies source-metadata reconciliation, not the actual image bytes. No stable product IDs are provided, so product-disjoint few-shot episodes remain invalid. The audit report and mapping CSV are in the [metadata acquisition workflow artifact](https://github.com/waqi786/BACAG/actions/runs/47935364338).
+
+A separate byte-level verification workflow (run 47935526714) is currently downloading the 925.8 MB official Advert Gallery archive to an ephemeral runner, matching the 28 files, and recording dimensions and SHA-256. It uploads only the verification manifest, never the copyrighted source images or archive. Do not treat image bytes as verified until that workflow succeeds.
