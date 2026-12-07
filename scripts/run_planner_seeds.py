@@ -19,12 +19,15 @@ def main():
     ap.add_argument("--epochs",type=int,default=30)
     ap.add_argument("--batch-size",type=int,default=8)
     ap.add_argument("--lr",type=float,default=2e-4)
+    ap.add_argument("--dataset-audit",default=None,help="Optional audit JSON containing per-image SHA256 hashes")
     args=ap.parse_args()
     if len(set(args.seeds))!=len(args.seeds): raise SystemExit("Seeds must be unique.")
     out=Path(args.output); out.mkdir(parents=True,exist_ok=True)
     fixed_inputs={k:getattr(args,k.replace("-","_")) for k in
         ("train-annotations","val-annotations","train-triplets","val-triplets")}
     input_hashes={k:digest(v) for k,v in fixed_inputs.items()}
+    if args.dataset_audit:
+        input_hashes["dataset-audit"]=digest(args.dataset_audit)
     manifest={"created_utc":datetime.now(timezone.utc).isoformat(),"seeds":args.seeds,
               "fixed_input_sha256":input_hashes,"fixed_image_root":str(Path(args.image_root).resolve()),
               "epochs":args.epochs,"batch_size":args.batch_size,"learning_rate":args.lr,
