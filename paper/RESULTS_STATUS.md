@@ -40,3 +40,22 @@ A complete empirical paper is not ready until:
 8. Human evaluation is completed if claims include perceived quality or preference.
 
 Do not fill pending cells with estimates, expected values, or synthetic numbers.
+
+
+## Engineering status (2026-12-07)
+
+The `research-rebuild-v2` branch now includes:
+- strict independent brand/product reference triplet generation and identity/split checks;
+- a renderer notebook dataset that fails closed if independent reference triplets are not supplied;
+- a seven-class semantic layout planner, verified-annotation dataset reader, and CUDA training script;
+- a notebook checkpoint contract that loads the planner and its exact four feature-adapter weights;
+- independent-reference renderer losses and an explicit one-batch/checkpoint-reload/inference smoke-test function;
+- annotation agreement and unit-test tooling.
+
+These are implementation artifacts, not experimental results. GitHub Actions CPU CI validates Python compilation, notebook syntax, and unit tests. It does not load SDXL/ControlNet, run a GPU batch, validate real annotations, or establish image quality.
+
+The renderer training path now requires both:
+- `BACAG_SEMANTIC_LAYOUT_CHECKPOINT`: a checkpoint trained on adjudicated semantic annotations;
+- `BACAG_REFERENCE_TRIPLETS_CSV`: a curated target/brand-reference/product-reference manifest.
+
+Neither a verified real-data semantic checkpoint nor a successful GPU renderer smoke run has been produced in this work session. The full GPU experiment and all numerical performance claims therefore remain pending.
