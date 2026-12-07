@@ -56,8 +56,12 @@ The evaluation distinguishes:
 
 ### 4.1 Reference encoding
 
-A brand encoder maps one or more product-disjoint brand-style support images to
-a brand representation $z_b$. A product encoder maps the separate same-product
+The intended protocol evaluates $k \\in \\{1,3,5\\}$ product-disjoint
+brand-style support images, aggregated into a brand representation $z_b$.
+**Implementation caveat:** the current triplet sampler and renderer notebook
+still consume one brand-style reference per query; multi-reference aggregation
+and the $k=3,5$ renderer path must be implemented and tested before reporting
+those conditions. A product encoder maps the separate same-product
 reference image to $z_p$. A scene-text encoder maps the human-curated scene prompt
 and required ad copy to separate embeddings. Neither encoder receives the target
 advertisement image as a conditioning input. Encoders used as evaluation metrics must be independent of the trainable encoders wherever possible.
