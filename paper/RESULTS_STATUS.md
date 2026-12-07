@@ -284,3 +284,8 @@ Verified full-corpus counts:
 The source hierarchy labels are not a normalized corporate-brand taxonomy: some leaves are product lines/models. The corpus is English-dominant and imbalanced (median seven images per leaf group; 22 singleton groups; 61 groups with fewer than five images). Exact duplicate pairs are listed in [docs/MADVERSE_FULL_ARCHIVE_AUDIT.md](../docs/MADVERSE_FULL_ARCHIVE_AUDIT.md). Near-duplicate variants have not yet been assessed.
 
 The full 1,947-row SHA-256/dimension manifest, pilot manifest, and summary are attached to the workflow artifact. No raw images or archive were committed or uploaded. This is a data integrity/source-mapping result, not semantic annotation quality, product identity, or model performance.
+
+
+### Few-shot feasibility ceiling from full archive counts
+
+An image-count-only audit finds that 143/165 source leaf groups have at least two images (nominal 1-shot + query), 115/165 have at least four (3-shot + query), and 96/165 have at least six (5-shot + query). This is not product-disjoint few-shot feasibility: product IDs are absent and the leaf labels are not normalized corporate brands. The workflow emits `fewshot_capacity.json` with this limitation explicitly recorded.
