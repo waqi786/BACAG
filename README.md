@@ -120,6 +120,8 @@ The canonical dataset workflow and research governance documents are maintained 
 
 - [Dataset source registry](docs/DATASET_SOURCES.md)
 - [Semantic annotation guidelines](docs/ANNOTATION_GUIDELINES.md)
+- [Independent annotation review schema](schemas/annotation_review.schema.json)
+- [Inter-annotator agreement validator](scripts/validate_annotation_reviews.py)
 - [Research blueprint](docs/RESEARCH_BLUEPRINT.md)
 - [Implementation gap audit](docs/IMPLEMENTATION_GAP_AUDIT.md)
 - [Machine-readable source registry](configs/dataset_sources.yaml)
