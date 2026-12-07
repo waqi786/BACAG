@@ -11,7 +11,7 @@ from torch.utils.data import Dataset, DataLoader
 from transformers import CLIPModel, CLIPProcessor
 
 from bacag.semantic_layout_data import VerifiedSemanticLayoutDataset, SEMANTIC_CLASSES
-from bacag.semantic_layout_model import SemanticLayoutPlanner, masked_layout_loss
+from bacag.semantic_layout_model import SemanticLayoutPlanner, FeatureAdapter, masked_layout_loss
 
 
 class TripletLayoutDataset(Dataset):
@@ -81,8 +81,14 @@ def main():
     clip=CLIPModel.from_pretrained(args.clip_model).to(device).eval()
     processor=CLIPProcessor.from_pretrained(args.clip_model)
     for p in clip.parameters(): p.requires_grad_(False)
-    model=SemanticLayoutPlanner(embed_dim=clip.config.projection_dim,num_classes=len(SEMANTIC_CLASSES)).to(device)
-    optimizer=torch.optim.AdamW(model.parameters(),lr=args.lr)
+    embed_dim=clip.config.projection_dim
+    brand_adapter=FeatureAdapter(embed_dim,embed_dim).to(device)
+    product_adapter=FeatureAdapter(embed_dim,embed_dim).to(device)
+    scene_adapter=FeatureAdapter(embed_dim,embed_dim).to(device)
+    text_adapter=FeatureAdapter(embed_dim,embed_dim).to(device)
+    model=SemanticLayoutPlanner(embed_dim=embed_dim,num_classes=len(SEMANTIC_CLASSES)).to(device)
+    trainable=list(model.parameters())+list(brand_adapter.parameters())+list(product_adapter.parameters())+list(scene_adapter.parameters())+list(text_adapter.parameters())
+    optimizer=torch.optim.AdamW(trainable,lr=args.lr)
     output=Path(args.output); output.mkdir(parents=True,exist_ok=True)
     best=float("inf"); history=[]
 
@@ -97,10 +103,14 @@ def main():
     for epoch in range(args.epochs):
         model.train(); train_losses=[]
         for targets,brands,products,boxes,mask,texts in train_loader:
-            target_feat,_=embeddings(targets,texts)
-            brand_feat,_=embeddings(brands,texts)
-            product_feat,_=embeddings(products,texts)
-            _,text_feat=embeddings(targets,texts)
+            target_raw,_=embeddings(targets,texts)
+            brand_raw,_=embeddings(brands,texts)
+            product_raw,_=embeddings(products,texts)
+            _,text_raw=embeddings(targets,texts)
+            target_feat=scene_adapter(target_raw)
+            brand_feat=brand_adapter(brand_raw)
+            product_feat=product_adapter(product_raw)
+            text_feat=text_adapter(text_raw)
             boxes=boxes.to(device); mask=mask.to(device)
             if not mask.any(): continue
             pred=model(brand_feat,product_feat,text_feat,target_feat)
@@ -109,13 +119,17 @@ def main():
             torch.nn.utils.clip_grad_norm_(model.parameters(),1.0)
             optimizer.step(); train_losses.append(float(loss.detach().cpu()))
 
-        model.eval(); val_losses=[]; val_ious=[]
+        model.eval(); brand_adapter.eval(); product_adapter.eval(); scene_adapter.eval(); text_adapter.eval(); val_losses=[]; val_ious=[]
         with torch.no_grad():
             for targets,brands,products,boxes,mask,texts in val_loader:
-                target_feat,_=embeddings(targets,texts)
-                brand_feat,_=embeddings(brands,texts)
-                product_feat,_=embeddings(products,texts)
-                _,text_feat=embeddings(targets,texts)
+                target_raw,_=embeddings(targets,texts)
+                brand_raw,_=embeddings(brands,texts)
+                product_raw,_=embeddings(products,texts)
+                _,text_raw=embeddings(targets,texts)
+                target_feat=scene_adapter(target_raw)
+                brand_feat=brand_adapter(brand_raw)
+                product_feat=product_adapter(product_raw)
+                text_feat=text_adapter(text_raw)
                 boxes=boxes.to(device); mask=mask.to(device)
                 if not mask.any(): continue
                 pred=model(brand_feat,product_feat,text_feat,target_feat)
@@ -131,9 +145,12 @@ def main():
         history.append(record); print(json.dumps(record))
         if record["val_loss"] < best:
             best=record["val_loss"]
-            torch.save({"model":model.state_dict(),"optimizer":optimizer.state_dict(),
-                        "epoch":epoch+1,"seed":args.seed,"classes":list(SEMANTIC_CLASSES),
-                        "clip_model":args.clip_model,"history":history},output/"best_semantic_layout_planner.pt")
+            torch.save({"model":model.state_dict(),
+                        "adapters":{"brand":brand_adapter.state_dict(),"product":product_adapter.state_dict(),
+                                    "scene":scene_adapter.state_dict(),"text":text_adapter.state_dict()},
+                        "optimizer":optimizer.state_dict(),"epoch":epoch+1,"seed":args.seed,
+                        "classes":list(SEMANTIC_CLASSES),"clip_model":args.clip_model,
+                        "history":history},output/"best_semantic_layout_planner.pt")
     (output/"history.json").write_text(json.dumps(history,indent=2),encoding="utf-8")
     print(f"Best validation loss: {best:.6f}; checkpoint: {output/'best_semantic_layout_planner.pt'}")
 
