@@ -150,3 +150,19 @@ Brand-aware ad generation pipeline for creative and marketing visuals. Builds da
 <div align="center">
   <img src="assests/thank_you_banner.png">
 </div>
+
+## Research status and claim boundaries
+
+This repository is an active research prototype, not a validated production or state-of-the-art system. The current assets include design collections and a small annotation pilot; folder names do not establish commercial brand identity. Existing generic layout boxes and OCR regions are not verified product/logo/headline/CTA ground truth. Do not report semantic-layout accuracy, product-disjoint generalization, or unseen-brand few-shot performance until curated metadata, verified annotations, splits, and experiments exist.
+
+The notebook has received static implementation fixes, but it has not been freshly trained end-to-end after those changes. Historical notebook outputs are exploratory and must not be treated as confirmatory results.
+
+## Reproducible research workflow
+
+See docs/PIPELINE_RUNBOOK.md, docs/DATASET_AUDIT.md, docs/EXPERIMENT_PROTOCOL.md, and paper/RESULTS_STATUS.md.
+
+Start by creating an image inventory. This does not infer brands or licenses:
+
+    python scripts/audit_dataset.py --root "Original Paper Datasets" --output bacag_workspace/data/audit/image_manifest.csv --source-dataset repository_assets --license-status unknown
+
+Curate brand/product/provenance metadata from source records, independently annotate semantic regions, then run annotation validation and fail-closed preflight before training. GPU training, published-baseline parity, and human evaluation require separate executed experiments; no result is claimed by the presence of scripts alone.
