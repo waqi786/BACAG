@@ -102,6 +102,7 @@ def build_reference_triplets(
         brand_pool = [
             r for r in by_brand[target.brand_id]
             if r.image_path != target.image_path and r.split_group != target.split_group
+            and r.product_id != target.product_id
         ]
         product_pool = [
             r for r in by_product[(target.brand_id, target.product_id)]
