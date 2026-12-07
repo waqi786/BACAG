@@ -23,18 +23,30 @@ class TripletLayoutDataset(Dataset):
         with open(triplets_csv, newline="", encoding="utf-8") as stream:
             for row in csv.DictReader(stream):
                 target = (self.root / row["target_image"]).resolve()
-                brand_ref = (self.root / row["brand_reference_image"]).resolve()
+                brand_refs = [(self.root / p).resolve() for p in json.loads(row["brand_reference_images"])]
                 product_ref = (self.root / row["product_reference_image"]).resolve()
+                if len(brand_refs) not in (1, 3, 5) or len(set(brand_refs)) != len(brand_refs):
+                    raise ValueError("Planner requires 1, 3, or 5 distinct brand reference images")
                 if row.get("target_split") != expected_target_split:
                     raise ValueError(f"Expected target split {expected_target_split}, found {row.get('target_split')}")
-                if row.get("brand_reference_split") != "train" or row.get("product_reference_split") != "train":
-                    raise ValueError("Reference images must be from the training split")
-                if row.get("brand_reference_brand_id") != row.get("brand_id"):
+                brand_splits=json.loads(row["brand_reference_splits"])
+                brand_ids=json.loads(row["brand_reference_brand_ids"])
+                brand_products=json.loads(row["brand_reference_product_ids"])
+                brand_groups=json.loads(row["brand_reference_split_groups"])
+                if len(brand_splits)!=len(brand_refs) or len(brand_ids)!=len(brand_refs) or len(brand_products)!=len(brand_refs) or len(brand_groups)!=len(brand_refs):
+                    raise ValueError("Brand reference metadata lengths do not match reference images")
+                if any(v!="train" for v in brand_splits) or row.get("product_reference_split")!="train":
+                    raise ValueError("Planner references must come from training split")
+                if any(v!=row.get("brand_id") for v in brand_ids):
                     raise ValueError("Brand reference brand_id mismatch")
+                if any(v==row.get("product_id") for v in brand_products) or len(set(brand_products))!=len(brand_products):
+                    raise ValueError("Brand references must be product-disjoint and use distinct products")
                 if row.get("product_reference_brand_id") != row.get("brand_id") or row.get("product_reference_product_id") != row.get("product_id"):
                     raise ValueError("Product reference brand/product identity mismatch")
-                if len({target, brand_ref, product_ref}) != 3:
-                    raise ValueError("Target, brand and product reference images must be distinct")
+                if target in brand_refs or product_ref in brand_refs or target==product_ref or not all(p.is_file() for p in brand_refs+[target,product_ref]):
+                    raise ValueError("Target and all independent references must be distinct existing files")
+                if any(g==row.get("target_split_group") for g in brand_groups) or row.get("product_reference_split_group")==row.get("target_split_group"):
+                    raise ValueError("Reference split-group leakage detected")
                 if str(target) not in annotation_by_path:
                     raise ValueError(f"No verified semantic annotation for target: {target}")
                 boxes, mask, presence, presence_mask, image_id = annotation_by_path[str(target)]
@@ -48,21 +60,21 @@ class TripletLayoutDataset(Dataset):
                 scene_prompt=(row.get("scene_prompt") or "").strip()
                 if not scene_prompt:
                     raise ValueError(f"Missing human-curated scene_prompt for target {target}")
-                self.rows.append((target, brand_ref, product_ref, boxes, mask, presence, presence_mask, " ".join(texts) or "advertisement", scene_prompt))
+                self.rows.append((target, tuple(brand_refs), product_ref, boxes, mask, presence, presence_mask, " ".join(texts) or "advertisement", scene_prompt))
         if not self.rows:
             raise ValueError("No matched verified annotation/reference triplets")
 
     def __len__(self): return len(self.rows)
 
     def __getitem__(self, index):
-        target, brand, product, boxes, mask, presence, presence_mask, text, scene_prompt = self.rows[index]
-        return (Image.open(target).convert("RGB"), Image.open(brand).convert("RGB"),
+        target, brands, product, boxes, mask, presence, presence_mask, text, scene_prompt = self.rows[index]
+        return (Image.open(target).convert("RGB"), [Image.open(p).convert("RGB") for p in brands],
                 Image.open(product).convert("RGB"), boxes, mask, presence, presence_mask, text, scene_prompt)
 
 
 def collate(batch):
-    target, brand, product, boxes, masks, presence, presence_masks, texts, scene_prompts = zip(*batch)
-    return (list(target), list(brand), list(product), torch.stack(boxes), torch.stack(masks),
+    target, brand_sets, product, boxes, masks, presence, presence_masks, texts, scene_prompts = zip(*batch)
+    return (list(target), list(brand_sets), list(product), torch.stack(boxes), torch.stack(masks),
             torch.stack(presence), torch.stack(presence_masks), list(texts), list(scene_prompts))
 
 
@@ -117,7 +129,7 @@ def main():
         model.train(); brand_adapter.train(); product_adapter.train(); scene_adapter.train(); text_adapter.train(); train_losses=[]
         for targets,brands,products,boxes,mask,presence,presence_mask,texts,scene_prompts in train_loader:
             target_raw=text_features(scene_prompts)
-            brand_raw=image_features(brands)
+            brand_raw=torch.stack([image_features(refs).mean(dim=0) for refs in brands])
             product_raw=image_features(products)
             text_raw=text_features(texts)
             scene_feat=scene_adapter(target_raw)
@@ -139,7 +151,7 @@ def main():
         with torch.no_grad():
             for targets,brands,products,boxes,mask,presence,presence_mask,texts,scene_prompts in val_loader:
                 target_raw=text_features(scene_prompts)
-                brand_raw=image_features(brands)
+                brand_raw=torch.stack([image_features(refs).mean(dim=0) for refs in brands])
                 product_raw=image_features(products)
                 text_raw=text_features(texts)
                 target_feat=scene_adapter(target_raw)
