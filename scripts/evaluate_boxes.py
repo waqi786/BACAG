@@ -40,12 +40,13 @@ def _metrics(rows, threshold, iou_threshold):
     tp=fp=fn=0; matched_ious=[]; center_errors=[]
     for row in rows:
         gt=row["gt"]
-        predicted=row["pred"] if row["presence_score"]>=threshold else None
-        overlap=iou(gt,predicted)
-        if gt is not None and predicted is not None and overlap>=iou_threshold:
-            tp+=1; matched_ious.append(overlap); center_errors.append(center_error(gt,predicted))
+        predicted_present=row["presence_score"]>=threshold
+        predicted_box=row["pred"] if predicted_present else None
+        overlap=iou(gt,predicted_box)
+        if gt is not None and predicted_present and predicted_box is not None and overlap>=iou_threshold:
+            tp+=1; matched_ious.append(overlap); center_errors.append(center_error(gt,predicted_box))
         else:
-            if predicted is not None: fp+=1
+            if predicted_present: fp+=1
             if gt is not None:
                 fn+=1; matched_ious.append(0.0); center_errors.append(center_error(gt,None))
     precision=tp/(tp+fp) if tp+fp else 0.0
@@ -58,8 +59,12 @@ def _metrics(rows, threshold, iou_threshold):
 
 def evaluate(records, bootstrap=2000, seed=2026, threshold=0.5, iou_threshold=0.5):
     if bootstrap<100: raise ValueError("Use at least 100 bootstrap replicates for interval estimation")
+    if not 0<=threshold<=1 or not 0<=iou_threshold<=1:
+        raise ValueError("presence and IoU thresholds must be in [0,1]")
     by_class=defaultdict(list); seen=set()
     for row in records:
+        if row["class"] not in DEFAULT_CLASSES:
+            raise ValueError(f"unknown semantic class: {row['class']}")
         key=(row["image_id"],row["class"])
         if key in seen: raise ValueError(f"duplicate image/class record: {key}")
         seen.add(key); by_class[row["class"]].append(row)
