@@ -11,14 +11,14 @@ from torch.utils.data import Dataset, DataLoader
 from transformers import CLIPModel, CLIPProcessor
 
 from bacag.semantic_layout_data import VerifiedSemanticLayoutDataset, SEMANTIC_CLASSES
-from bacag.semantic_layout_model import SemanticLayoutPlanner, FeatureAdapter, masked_layout_loss
+from bacag.semantic_layout_model import SemanticLayoutPlanner, FeatureAdapter, masked_layout_loss, masked_presence_loss
 
 
 class TripletLayoutDataset(Dataset):
     def __init__(self, annotations_jsonl, triplets_csv, image_root, expected_target_split):
         self.root = Path(image_root)
         verified = VerifiedSemanticLayoutDataset(annotations_jsonl, image_root, require_verified=True)
-        annotation_by_path = {str(row[0].resolve()): (row[2], row[3], row[1]) for row in verified.rows}
+        annotation_by_path = {str(row[0].resolve()): (row[2], row[3], row[4], row[5], row[1]) for row in verified.rows}
         self.rows = []
         with open(triplets_csv, newline="", encoding="utf-8") as stream:
             for row in csv.DictReader(stream):
@@ -37,7 +37,7 @@ class TripletLayoutDataset(Dataset):
                     raise ValueError("Target, brand and product reference images must be distinct")
                 if str(target) not in annotation_by_path:
                     raise ValueError(f"No verified semantic annotation for target: {target}")
-                boxes, mask, image_id = annotation_by_path[str(target)]
+                boxes, mask, presence, presence_mask, image_id = annotation_by_path[str(target)]
                 texts = []
                 for line in Path(annotations_jsonl).read_text(encoding="utf-8").splitlines():
                     if not line.strip(): continue
@@ -48,21 +48,22 @@ class TripletLayoutDataset(Dataset):
                 scene_prompt=(row.get("scene_prompt") or "").strip()
                 if not scene_prompt:
                     raise ValueError(f"Missing human-curated scene_prompt for target {target}")
-                self.rows.append((target, brand_ref, product_ref, boxes, mask, " ".join(texts) or "advertisement", scene_prompt))
+                self.rows.append((target, brand_ref, product_ref, boxes, mask, presence, presence_mask, " ".join(texts) or "advertisement", scene_prompt))
         if not self.rows:
             raise ValueError("No matched verified annotation/reference triplets")
 
     def __len__(self): return len(self.rows)
 
     def __getitem__(self, index):
-        target, brand, product, boxes, mask, text, scene_prompt = self.rows[index]
+        target, brand, product, boxes, mask, presence, presence_mask, text, scene_prompt = self.rows[index]
         return (Image.open(target).convert("RGB"), Image.open(brand).convert("RGB"),
-                Image.open(product).convert("RGB"), boxes, mask, text, scene_prompt)
+                Image.open(product).convert("RGB"), boxes, mask, presence, presence_mask, text, scene_prompt)
 
 
 def collate(batch):
-    target, brand, product, boxes, masks, texts, scene_prompts = zip(*batch)
-    return list(target), list(brand), list(product), torch.stack(boxes), torch.stack(masks), list(texts), list(scene_prompts)
+    target, brand, product, boxes, masks, presence, presence_masks, texts, scene_prompts = zip(*batch)
+    return (list(target), list(brand), list(product), torch.stack(boxes), torch.stack(masks),
+            torch.stack(presence), torch.stack(presence_masks), list(texts), list(scene_prompts))
 
 
 def main():
@@ -78,6 +79,7 @@ def main():
     ap.add_argument("--lr",type=float,default=2e-4)
     ap.add_argument("--seed",type=int,default=2026)
     ap.add_argument("--clip-model",default="openai/clip-vit-base-patch32")
+    ap.add_argument("--presence-weight",type=float,default=0.25)
     args=ap.parse_args()
     random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
     if not torch.cuda.is_available():
@@ -113,7 +115,7 @@ def main():
 
     for epoch in range(args.epochs):
         model.train(); brand_adapter.train(); product_adapter.train(); scene_adapter.train(); text_adapter.train(); train_losses=[]
-        for targets,brands,products,boxes,mask,texts,scene_prompts in train_loader:
+        for targets,brands,products,boxes,mask,presence,presence_mask,texts,scene_prompts in train_loader:
             target_raw=text_features(scene_prompts)
             brand_raw=image_features(brands)
             product_raw=image_features(products)
@@ -123,16 +125,19 @@ def main():
             product_feat=product_adapter(product_raw)
             text_feat=text_adapter(text_raw)
             boxes=boxes.to(device); mask=mask.to(device)
-            if not mask.any(): continue
-            pred=model(brand_feat,product_feat,text_feat,scene_feat)
-            loss,_=masked_layout_loss(pred,boxes,mask)
+            presence=presence.to(device); presence_mask=presence_mask.to(device)
+            if not mask.any() and not presence_mask.any(): continue
+            pred,presence_logits=model(brand_feat,product_feat,text_feat,scene_feat,return_presence=True)
+            layout_loss,_=masked_layout_loss(pred,boxes,mask) if mask.any() else (torch.zeros((),device=device),None)
+            presence_loss=masked_presence_loss(presence_logits,presence,presence_mask) if presence_mask.any() else torch.zeros((),device=device)
+            loss=layout_loss+args.presence_weight*presence_loss
             optimizer.zero_grad(set_to_none=True); loss.backward()
             torch.nn.utils.clip_grad_norm_(trainable,1.0)
             optimizer.step(); train_losses.append(float(loss.detach().cpu()))
 
-        model.eval(); brand_adapter.eval(); product_adapter.eval(); scene_adapter.eval(); text_adapter.eval(); val_losses=[]; val_ious=[]
+        model.eval(); brand_adapter.eval(); product_adapter.eval(); scene_adapter.eval(); text_adapter.eval(); val_losses=[]; val_ious=[]; presence_correct=[]; presence_tp=presence_fp=presence_fn=0
         with torch.no_grad():
-            for targets,brands,products,boxes,mask,texts,scene_prompts in val_loader:
+            for targets,brands,products,boxes,mask,presence,presence_mask,texts,scene_prompts in val_loader:
                 target_raw=text_features(scene_prompts)
                 brand_raw=image_features(brands)
                 product_raw=image_features(products)
@@ -142,16 +147,28 @@ def main():
                 product_feat=product_adapter(product_raw)
                 text_feat=text_adapter(text_raw)
                 boxes=boxes.to(device); mask=mask.to(device)
-                if not mask.any(): continue
-                pred=model(brand_feat,product_feat,text_feat,target_feat)
-                loss,ious=masked_layout_loss(pred,boxes,mask)
-                val_losses.append(float(loss.cpu()))
-                val_ious.extend(ious[mask].cpu().tolist())
+                presence=presence.to(device); presence_mask=presence_mask.to(device)
+                pred,presence_logits=model(brand_feat,product_feat,text_feat,target_feat,return_presence=True)
+                layout_loss,ious=masked_layout_loss(pred,boxes,mask) if mask.any() else (torch.zeros((),device=device),None)
+                presence_loss=masked_presence_loss(presence_logits,presence,presence_mask) if presence_mask.any() else torch.zeros((),device=device)
+                val_losses.append(float((layout_loss+args.presence_weight*presence_loss).cpu()))
+                if ious is not None: val_ious.extend(ious[mask].cpu().tolist())
+                known=presence_mask
+                if known.any():
+                    predicted_present=presence_logits.sigmoid() >= 0.5
+                    true_present=presence >= 0.5
+                    presence_correct.extend((predicted_present[known] == true_present[known]).cpu().tolist())
+                    presence_tp += int((predicted_present[known] & true_present[known]).sum().item())
+                    presence_fp += int((predicted_present[known] & ~true_present[known]).sum().item())
+                    presence_fn += int((~predicted_present[known] & true_present[known]).sum().item())
         if not train_losses or not val_losses:
             raise RuntimeError("No valid annotated boxes in train or validation batches.")
         record={"epoch":epoch+1,"train_loss":float(np.mean(train_losses)),
                 "val_loss":float(np.mean(val_losses)),
                 "val_mean_iou":float(np.mean(val_ious)) if val_ious else None,
+                "presence_accuracy":float(np.mean(presence_correct)) if presence_correct else None,
+                "presence_precision":presence_tp/max(presence_tp+presence_fp,1),
+                "presence_recall":presence_tp/max(presence_tp+presence_fn,1),
                 "n_train_batches":len(train_losses),"n_val_batches":len(val_losses)}
         history.append(record); print(json.dumps(record))
         if record["val_loss"] < best:
