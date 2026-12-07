@@ -50,3 +50,14 @@ Each region has a stable `region_id`, one supported `class`, normalized xyxy box
 ## MAdVerse pilot status
 
 The 28 pilot source images have been matched to official MAdVerse Advert Gallery metadata and byte-verified with SHA-256. Their existing OCR/layout boxes remain unverified proposals. The source hierarchy supplies a brand-level label but not stable within-brand product IDs. The pilot is therefore useful for pipeline development and annotation protocol testing, not for confirmatory product-disjoint few-shot or broad unseen-brand claims.
+
+
+## Independent annotator review records
+
+Store independent passes using `schemas/annotation_review.schema.json`, one JSONL record per image and annotator. Each pass must have a unique `review_id`, annotator ID, explicit `complete_classes`, and independently drawn regions. Keep these raw passes immutable. Generate agreement summaries with:
+
+```bash
+python scripts/validate_annotation_reviews.py --reviews bacag_workspace/data/annotations/independent_reviews.jsonl --output bacag_workspace/data/annotations/annotation_agreement.json --require-double
+```
+
+The report separates class-presence agreement, bounding-box IoU when both annotators mark the class present, and exact text agreement. It does not adjudicate labels. Create the canonical training JSONL only after human adjudication, and record the final verification state there. Do not claim inter-annotator agreement until real independent review records exist.
