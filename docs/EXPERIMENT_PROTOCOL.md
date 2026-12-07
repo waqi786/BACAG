@@ -31,10 +31,10 @@ Two annotators independently label a subset. Report per-class box agreement (IoU
 
 ## 3. Splits and few-shot protocol
 
-Use two complementary protocols and report them separately:
+Use two complementary protocols and report them separately. The current notebook implements only a provisional within-brand image split; the unseen-brand protocol below remains future work:
 
 ### A. Seen-brand composition
-Split by source image/product group, never by random individual image when near-duplicates or multiple views of the same product exist. All variants of a product stay in one split. Report train/validation/test counts by brand and class.
+The current notebook uses a deterministic within-brand image-level split so every represented brand has training and test examples. This is only a provisional image-level protocol: product IDs and near-duplicate groups are not available, so product leakage cannot be ruled out. Before confirmatory results, add product/source grouping metadata and split by those groups. Do not call this an unseen-brand or product-disjoint evaluation.
 
 ### B. Unseen-brand few-shot adaptation
 Hold out complete brands from all model fitting and hyperparameter selection. For each held-out brand, sample exactly 1, 3, or 5 reference images as adaptation support; evaluate on disjoint query images from that brand. Repeat support sampling with at least five fixed seeds where data volume permits. The support images must never appear in the query set. If a brand lacks enough query images, mark that condition as not evaluable rather than reusing support images.
