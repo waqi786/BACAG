@@ -31,7 +31,10 @@ def digest_file(path, algorithm):
 
 
 def download(session, item, output):
-    url = item.get("links", {}).get("self")
+    links = item.get("links", {})
+    url = links.get("content") or links.get("download") or links.get("self")
+    if url and "/api/records/" in url and not url.endswith("/content"):
+        url = url.rstrip("/") + "/content"
     if not url:
         raise RuntimeError(f"No download URL for {item['key']}")
     output.parent.mkdir(parents=True, exist_ok=True)
