@@ -102,3 +102,8 @@ MAdVerse annotation metadata terms do not transfer copyright in the underlying a
 - Curate product identity only where source evidence or human review supports it.
 - Annotate semantic regions with independent annotator passes and adjudication.
 - Freeze brand-disjoint and product-disjoint evaluation only after these identity labels exist.
+
+
+## Taxonomy normalization queue
+
+The archive workflow also generates `taxonomy_review.csv` with one row per source leaf label, image counts, distinct SHA-256 counts, and blank fields for candidate parent brand, entity type, normalized brand ID, evidence, reviewer, and notes. It deliberately assigns no corporate-brand mappings. This review queue is a prerequisite to defensible brand-disjoint splits; do not fill `normalized_brand_id` from filename-prefix guesses alone.
