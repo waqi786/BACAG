@@ -1,43 +1,52 @@
-# BACAG semantic annotation guidelines v1
+# BACAG semantic annotation guidelines v1.1
 
-## Classes
+This protocol is aligned with `schemas/semantic_annotations.schema.json` and `scripts/validate_annotations.py`. The target is one canonical region per semantic class per advertisement; the current planner is not a multi-instance detector.
 
-- product: focal product or package whose identity must be preserved.
-- headline: main promotional headline or slogan.
-- body_text: supporting descriptive or legal copy.
-- logo: explicit brand mark or wordmark, not every brand-name mention.
-- cta: action-oriented call to action such as button, URL, phone, QR prompt, or action phrase.
-- decoration: non-semantic shapes, badges, frames, and ornaments.
-- background: background region when explicitly annotated.
+## Semantic classes
 
-Use one primary class per region. Use ambiguous with an explanation when uncertain.
+- `product`: primary product/package being promoted. If several products appear, annotate the visually dominant promoted product; mark ambiguity when no primary product can be established.
+- `logo`: explicit graphical brand mark or wordmark. Do not box every ordinary brand-name mention.
+- `headline`: primary headline or slogan, not all text in the design.
+- `body_copy`: supporting explanatory, descriptive, disclaimer, or legal text. This class replaces the older `body_text` label.
+- `price`: explicit price, discount amount, or offer value when visibly presented as a price.
+- `call_to_action`: action-oriented button, URL, phone number, QR prompt, or explicit action phrase.
+- `background`: the main background region only when the annotation task explicitly includes it.
+- `other`: a visible semantic element outside the supported classes; exclude it from the seven-class planner target.
 
-## Coordinates
+One canonical box per class is supported by the current planner. For multiple text fragments that form one semantic block, use a single enclosing box. Do not merge unrelated product instances or separate CTAs merely to satisfy the schema; mark the image as requiring adjudication or exclude it from single-box planner evaluation.
 
-Store normalized xywh coordinates in [0,1]. x and width are divided by image width; y and height by image height. Require finite values, positive width/height, and x+w <= 1 and y+h <= 1. Preserve original pixel dimensions.
+## Coordinates and geometry
+
+Use normalized `bbox_xyxy_norm = [x1, y1, x2, y2]` coordinates in the range [0,1], with the origin at the top-left. Require finite values and strict geometry: `0 <= x1 < x2 <= 1` and `0 <= y1 < y2 <= 1`. Preserve original pixel width and height. Do not mix xywh and xyxy formats.
 
 ## Image-level fields
 
-sample_id, source_dataset, source_record_id, source_url, source_version, image_sha256, width, height, brand_id (nullable), brand_name (nullable), product_category, subcategory, language, rights_review_status, split, annotation_status.
+The canonical JSONL schema uses `image_id`, `image_path`, `image_width`, `image_height`, `annotator_id`, `verification`, `regions`, and optional `brand_id`, `product_id`, `source_dataset`, and `source_image_id`. Keep the source-to-image mapping and SHA-256 in the separate provenance manifest. Leave product IDs blank unless supported by source evidence or documented human review.
 
-## Element-level fields
+## Region-level fields
 
-element_id, class, bbox_xywh_norm, text (nullable), text_source (human / ocr_unverified / not_applicable), visibility (visible / partial / absent / uncertain), annotator_id, review_status, confidence (optional).
+Each region has a stable `region_id`, one supported `class`, normalized xyxy box, optional visible text, and its own verification state. OCR-derived text must not be labelled human-verified. The region's `verification` field must distinguish `unverified`, `single_annotator`, `double_annotated`, `double_annotator_agreement`, and `adjudicated`.
 
-## Workflow
+## Annotation and review workflow
 
-1. Preserve OCR, saliency, and detector outputs as noisy proposals with provenance.
-2. Annotators independently label semantic regions without seeing each other's work.
-3. Double-annotate at least 20% of the train/validation pool and 100% of the final held-out evaluation subset.
-4. Adjudicate disagreements and preserve both original annotations plus the reason.
-5. Report class-wise box IoU agreement and text agreement separately.
-6. Record missing, occluded, overlapping, and ambiguous elements explicitly.
-7. Keep unreviewed, proposal, verified, and adjudicated states distinct.
+1. Preserve OCR, saliency, and detector outputs as noisy proposals with source and model provenance.
+2. Annotators inspect the original full-resolution image and independently verify each proposed region; proposals are not ground truth.
+3. Store independent annotator passes separately, with annotator ID, before adjudication. Do not overwrite disagreements.
+4. Double-annotate at least 20% of train/validation images and 100% of the final held-out evaluation images.
+5. Adjudicate disagreements and retain the original annotations plus a reasoned resolution.
+6. Record which classes were completely reviewed in `complete_classes`. A missing region is not evidence of absence unless that class was explicitly reviewed.
+7. Report class-wise box agreement and text agreement separately. Report annotator counts and adjudication rates.
 
-## Quality control
+## Quality control and split safety
 
-Validate box geometry; require evidence for brand identity; do not conflate logo and product; distinguish headline and CTA by meaning; group exact/near duplicates before splitting; and prevent test-brand data from influencing training, feature banks, prompts, or checkpoint selection.
+- Verify image dimensions and SHA-256 against the source manifest.
+- Require evidence for brand identity; do not infer it from a folder name alone.
+- Do not conflate logo with product packaging or ordinary text.
+- Distinguish headline and CTA by meaning, not OCR confidence or text size alone.
+- Resolve exact and near duplicates before splitting; keep derivatives of the same source image in one split group.
+- Do not use held-out test brands in training, validation, reference banks, prompts, threshold selection, or checkpoint selection.
+- Human semantic annotation and image integrity are separate validation dimensions.
 
-## Pilot warning
+## MAdVerse pilot status
 
-The existing MAdVerse JSON contains OCR text regions and numerous layout boxes. Do not assume these are semantic product/headline/logo/CTA boxes. The 28-image / 7-brand pilot remains exploratory until manually inspected under this protocol.
+The 28 pilot source images have been matched to official MAdVerse Advert Gallery metadata and byte-verified with SHA-256. Their existing OCR/layout boxes remain unverified proposals. The source hierarchy supplies a brand-level label but not stable within-brand product IDs. The pilot is therefore useful for pipeline development and annotation protocol testing, not for confirmatory product-disjoint few-shot or broad unseen-brand claims.
