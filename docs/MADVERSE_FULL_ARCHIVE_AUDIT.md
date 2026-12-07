@@ -1,0 +1,104 @@
+# MAdVerse Advert Gallery: full archive integrity audit
+
+**Audit date:** 2026-12-08  
+**Source:** MAdVerse Zenodo record [10657763](https://zenodo.org/records/10657763)  
+**Archive:** `Advert_Gallery.zip`, 925,833,220 bytes  
+**Archive checksum reported by Zenodo:** `md5:35a199c4af815a9d8810cb3e3e0f575f`  
+**Workflow:** [successful full archive audit](https://github.com/waqi786/BACAG/actions/runs/47938742081)
+
+## 1. Integrity and reconciliation
+
+| Check | Result |
+|---|---:|
+| Official annotation metadata records | 1,947 |
+| Unique metadata paths | 1,947 |
+| Image members in archive | 1,947 |
+| Unique archive paths | 1,947 |
+| Images decoded and verified | 1,947 |
+| Missing archive paths | 0 |
+| Ambiguous metadata paths | 0 |
+| Ambiguous archive paths | 0 |
+| Corrupt images | 0 |
+| Archive images without metadata | 0 |
+| Unique SHA-256 image contents | 1,940 |
+| Exact duplicate content groups | 7 |
+| Duplicate files beyond first copy | 7 |
+
+The metadata path and archive member were compared using the normalized path below the `Advert_Gallery` root. Every one of the 1,947 rows has one unique metadata record and one unique archive member. Every image decoded successfully and has a recorded SHA-256, width, height, format, and mode.
+
+## 2. Source hierarchy and composition
+
+These counts describe the official source hierarchy labels, not a manually normalized taxonomy of real-world brands or products.
+
+- 165 distinct leaf-label groups.
+- 11 top-level categories.
+- 36 subcategories.
+- 1,947 total image records.
+- Median images per leaf-label group: 7.
+- 22 groups have only one image.
+- 61 groups have fewer than five images.
+- Largest group size: 36 images.
+
+| Top-level category | Images |
+|---|---:|
+| Electronics | 464 |
+| Vehicles | 458 |
+| Body wear | 413 |
+| Travel | 187 |
+| Food | 169 |
+| Financial institutions | 159 |
+| Cosmetics | 39 |
+| Drinks | 25 |
+| Home essentials | 27 |
+| Baby products | 2 |
+| Sports | 4 |
+
+| Source metadata field | Distribution |
+|---|---:|
+| English | 1,921 |
+| Hindi | 21 |
+| Gujarati | 4 |
+| Telugu | 1 |
+| Product-type ads | 1,755 |
+| Brand-type ads | 192 |
+| Newspaper source | 1,947 |
+
+The corpus is strongly English-dominant (98.66%) and concentrated in electronics, vehicles, and body wear. The source hierarchy has 165 leaf labels, but some leaves describe specific product lines/models rather than corporate brands. Do not call all 165 labels independent brands without taxonomy normalization.
+
+## 3. Exact duplicate content groups
+
+SHA-256 identified seven pairs of byte-identical image files:
+
+| Source group | Duplicate filenames |
+|---|---|
+| Dabur Red toothpaste | `428`, `431` |
+| Ford cars | `430`, `431` |
+| Intel laptops and computers | `405`, `406` |
+| Samsung mobiles | `416`, `417` |
+| Swiggy | `401`, `402` |
+| Tanishq jewellery | `424`, `431` |
+| Voltas air conditioners | `400`, `401` |
+
+The full filenames and SHA-256 values are in the workflow's `image_manifest.csv`. Remove or group duplicate content before constructing train/validation/test splits. Near-duplicates are not covered by exact SHA-256 and require a separate perceptual/visual audit.
+
+## 4. Research implications
+
+1. The Advert Gallery archive is now integrity-verified end-to-end: 1,947/1,947 metadata records have a corresponding valid image.
+2. After exact-duplicate grouping, there are 1,940 unique byte contents. This is not the same as 1,940 distinct ads or products; near-duplicates and campaign variants remain to be audited.
+3. The 165 source leaf-label groups are highly imbalanced and cannot be treated as product IDs. Product identity remains unannotated.
+4. The corpus is suitable for a source-grounded data-curation stage, but not yet a confirmatory semantic-layout benchmark. Product/logo/headline/body-copy/price/CTA labels still require human review.
+5. The current 28-image pilot is a subset of this archive and has independently passed byte-level source verification.
+
+## 5. Reproducibility and rights
+
+The full 1,947-row image manifest, pilot checksum manifest, and summary JSON are attached to the [GitHub Actions run](https://github.com/waqi786/BACAG/actions/runs/47938742081). The workflow uploads metadata/checksum reports only. The source archive and original ad images were processed on an ephemeral runner and were not committed or uploaded.
+
+MAdVerse annotation metadata terms do not transfer copyright in the underlying advertisement images. Source-image terms remain applicable. Do not redistribute the images or include them in a public release unless the relevant rights permit it.
+
+## 6. Next data gates
+
+- Normalize source hierarchy leaves into corporate brand vs product-line/model vs category labels.
+- Detect near-duplicate campaign variants and create immutable duplicate groups.
+- Curate product identity only where source evidence or human review supports it.
+- Annotate semantic regions with independent annotator passes and adjudication.
+- Freeze brand-disjoint and product-disjoint evaluation only after these identity labels exist.
