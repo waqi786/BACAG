@@ -27,7 +27,18 @@ def sha256(payload):
     return hashlib.sha256(payload).hexdigest()
 
 
-def audit_archive(archive_path, metadata_rows):
+def difference_hash(payload):
+    with Image.open(io.BytesIO(payload)) as image:
+        gray = image.convert("L").resize((9, 8), Image.Resampling.LANCZOS)
+        pixels = list(gray.getdata())
+    bits = 0
+    for y in range(8):
+        for x in range(8):
+            bits = (bits << 1) | int(pixels[y * 9 + x] > pixels[y * 9 + x + 1])
+    return f"{bits:016x}"
+
+
+def audit_archive(archive_path, metadata_rows, near_duplicate_threshold=4):
     metadata_index = defaultdict(list)
     for row in metadata_rows:
         metadata_index[relative_gallery_path(row.get("img_path"))].append(row)
@@ -69,6 +80,7 @@ def audit_archive(archive_path, metadata_rows):
                 "archive_members_for_path": len(candidates),
                 "status": status,
                 "sha256": "",
+                "dhash64": "",
                 "width": "",
                 "height": "",
                 "format": "",
@@ -79,6 +91,13 @@ def audit_archive(archive_path, metadata_rows):
                 payload = archive.read(candidates[0])
                 row["sha256"] = sha256(payload)
                 try:
+                    row["dhash64"] = difference_hash(payload)
+                except Exception as exc:
+                    row["status"] = "corrupt_image"
+                    row["error"] = f"{type(exc).__name__}: {exc}"
+                try:
+                    if row["status"] != "verified":
+                        raise ValueError("image decode failed during perceptual-hash extraction")
                     with Image.open(io.BytesIO(payload)) as im:
                         im.verify()
                     with Image.open(io.BytesIO(payload)) as im:
@@ -98,6 +117,22 @@ def audit_archive(archive_path, metadata_rows):
                 duplicate_hashes[row["sha256"]].append(row["relative_path"])
         duplicate_groups = {h: paths for h, paths in duplicate_hashes.items() if len(paths) > 1}
         verified = [r for r in rows if r["status"] == "verified"]
+        near_pairs = []
+        for i, left in enumerate(verified):
+            left_hash = int(left["dhash64"], 16)
+            for right in verified[i + 1:]:
+                if left["sha256"] == right["sha256"]:
+                    continue
+                distance = (left_hash ^ int(right["dhash64"], 16)).bit_count()
+                if distance <= near_duplicate_threshold:
+                    near_pairs.append({
+                        "image_a": left["relative_path"],
+                        "image_b": right["relative_path"],
+                        "sha256_a": left["sha256"],
+                        "sha256_b": right["sha256"],
+                        "dhash_hamming_distance": distance,
+                        "review_status": "candidate_requires_human_visual_review",
+                    })
         summary = {
             "audit": "MAdVerse Advert Gallery full archive",
             "metadata_records": len(metadata_rows),
@@ -114,6 +149,8 @@ def audit_archive(archive_path, metadata_rows):
             "unique_sha256_contents": len(duplicate_hashes),
             "exact_duplicate_content_groups": len(duplicate_groups),
             "exact_duplicate_files_beyond_first": sum(len(v) - 1 for v in duplicate_groups.values()),
+            "near_duplicate_hamming_threshold": near_duplicate_threshold,
+            "near_duplicate_candidate_pairs_excluding_exact_duplicates": len(near_pairs),
             "duplicate_content_groups": duplicate_groups,
             "brand_record_counts": dict(Counter(r["brand"] for r in rows)),
             "category_record_counts": dict(Counter(r["category"] for r in rows)),
@@ -135,7 +172,7 @@ def audit_archive(archive_path, metadata_rows):
                 "near-duplicate images are not detected by exact SHA-256 matching",
             ],
         }
-        return summary, rows, extra_archive
+        return summary, rows, extra_archive, near_pairs
 
 
 def main():
@@ -145,9 +182,11 @@ def main():
     ap.add_argument("--output-json", default="artifacts/madverse_archive_audit/summary.json")
     ap.add_argument("--output-csv", default="artifacts/madverse_archive_audit/image_manifest.csv")
     ap.add_argument("--output-extra", default="artifacts/madverse_archive_audit/archive_without_metadata.txt")
+    ap.add_argument("--output-near-duplicates", default="artifacts/madverse_archive_audit/near_duplicate_candidates.csv")
+    ap.add_argument("--near-duplicate-hamming-threshold", type=int, default=4)
     args = ap.parse_args()
     metadata = json.loads(Path(args.metadata).read_text(encoding="utf-8"))
-    summary, rows, extra = audit_archive(args.archive, metadata)
+    summary, rows, extra, near_pairs = audit_archive(args.archive, metadata, args.near_duplicate_hamming_threshold)
     for target, content in (
         (args.output_json, json.dumps(summary, indent=2)),
         (args.output_extra, "\n".join(extra) + ("\n" if extra else "")),
@@ -157,6 +196,10 @@ def main():
     with csv_path.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]) if rows else ["status"])
         writer.writeheader(); writer.writerows(rows)
+    near_path = Path(args.output_near_duplicates); near_path.parent.mkdir(parents=True, exist_ok=True)
+    with near_path.open("w", newline="", encoding="utf-8") as stream:
+        fields = list(near_pairs[0]) if near_pairs else ["image_a", "image_b", "sha256_a", "sha256_b", "dhash_hamming_distance", "review_status"]
+        writer = csv.DictWriter(stream, fieldnames=fields); writer.writeheader(); writer.writerows(near_pairs)
     print(json.dumps(summary, indent=2))
     if any(r["status"] != "verified" for r in rows) or extra:
         raise SystemExit(2)
