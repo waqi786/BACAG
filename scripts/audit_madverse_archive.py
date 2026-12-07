@@ -169,7 +169,7 @@ def audit_archive(archive_path, metadata_rows, near_duplicate_threshold=4):
                 "brand labels are inherited from the official three-level source hierarchy",
                 "no stable within-brand product IDs are inferred",
                 "image checksums do not grant redistribution rights",
-                "near-duplicate images are not detected by exact SHA-256 matching",
+                "dHash near-duplicate candidates are heuristic and require human visual review",
             ],
         }
         return summary, rows, extra_archive, near_pairs
@@ -185,6 +185,8 @@ def main():
     ap.add_argument("--output-near-duplicates", default="artifacts/madverse_archive_audit/near_duplicate_candidates.csv")
     ap.add_argument("--near-duplicate-hamming-threshold", type=int, default=4)
     args = ap.parse_args()
+    if not 0 <= args.near_duplicate_hamming_threshold <= 64:
+        ap.error("--near-duplicate-hamming-threshold must be between 0 and 64")
     metadata = json.loads(Path(args.metadata).read_text(encoding="utf-8"))
     summary, rows, extra, near_pairs = audit_archive(args.archive, metadata, args.near_duplicate_hamming_threshold)
     for target, content in (
