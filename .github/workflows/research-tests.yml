@@ -1,7 +1,7 @@
 name: BACAG research tooling checks
 on:
   push:
-    branches: [research-rebuild-v2]
+    branches: [main, research-rebuild-v2]
   pull_request:
     branches: [main]
   workflow_dispatch:
