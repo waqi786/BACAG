@@ -122,6 +122,106 @@ def build_reference_triplets(
     return triplets
 
 
+@dataclass(frozen=True)
+class ReferenceSet:
+    target: AdRecord
+    brand_references: tuple[AdRecord, ...]
+    product_reference: AdRecord
+
+
+def build_reference_sets(
+    records: list[AdRecord],
+    target_split: str = "train",
+    brand_shots: int = 1,
+    seed: int = 2026,
+) -> list[ReferenceSet]:
+    """Build k product-disjoint brand references plus one separate product view.
+
+    Brand-style references must share the target brand, have distinct product
+    IDs (including from the query product), and come from the declared reference
+    pool. The product reference is a different image of the exact query product.
+    """
+    if brand_shots not in (1, 3, 5):
+        raise ValueError("brand_shots must be one of 1, 3, or 5")
+    reference_split = "support" if target_split == "heldout_brand" else "train"
+    pool = [r for r in records if r.split == reference_split]
+    targets = [r for r in records if r.split == target_split]
+    by_brand: dict[str, list[AdRecord]] = defaultdict(list)
+    by_product: dict[tuple[str, str], list[AdRecord]] = defaultdict(list)
+    for row in pool:
+        by_brand[row.brand_id].append(row)
+        by_product[(row.brand_id, row.product_id)].append(row)
+    results = []
+    for target in targets:
+        candidates = [
+            r for r in by_brand[target.brand_id]
+            if r.product_id != target.product_id
+            and r.image_path != target.image_path
+            and r.split_group != target.split_group
+        ]
+        # One image per distinct product, preventing repeated views of one
+        # product from masquerading as multiple brand shots.
+        by_distinct_product = {}
+        for candidate in sorted(candidates, key=lambda x: (x.product_id, x.image_path)):
+            by_distinct_product.setdefault(candidate.product_id, []).append(candidate)
+        if len(by_distinct_product) < brand_shots:
+            continue
+        rng = _stable_rng(seed, target.image_path, f"brand-set-{brand_shots}")
+        chosen_products = sorted(by_distinct_product)
+        rng.shuffle(chosen_products)
+        selected = []
+        for product_id in chosen_products[:brand_shots]:
+            choices = by_distinct_product[product_id]
+            selected.append(rng.choice(choices))
+        product_candidates = [
+            r for r in by_product[(target.brand_id, target.product_id)]
+            if r.image_path != target.image_path and r.split_group != target.split_group
+        ]
+        if not product_candidates:
+            continue
+        product_ref = _stable_rng(seed, target.image_path, "product").choice(product_candidates)
+        if len({r.product_id for r in selected}) != brand_shots:
+            raise AssertionError("brand support product IDs are not unique")
+        if any(r.product_id == target.product_id for r in selected):
+            raise AssertionError("brand support overlaps query product ID")
+        results.append(ReferenceSet(target, tuple(selected), product_ref))
+    return results
+
+
+def write_reference_sets(reference_sets: list[ReferenceSet], output: str | Path) -> None:
+    import json
+    fields = [
+        "target_image", "brand_id", "product_id", "target_split", "target_split_group",
+        "brand_reference_images", "brand_reference_brand_ids",
+        "brand_reference_product_ids", "brand_reference_splits",
+        "brand_reference_split_groups", "product_reference_image",
+        "product_reference_brand_id", "product_reference_product_id",
+        "product_reference_split", "product_reference_split_group", "scene_prompt",
+    ]
+    with Path(output).open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        for item in reference_sets:
+            refs = item.brand_references
+            writer.writerow({
+                "target_image": item.target.image_path,
+                "brand_id": item.target.brand_id,
+                "product_id": item.target.product_id,
+                "target_split": item.target.split,
+                "target_split_group": item.target.split_group,
+                "brand_reference_images": json.dumps([r.image_path for r in refs]),
+                "brand_reference_brand_ids": json.dumps([r.brand_id for r in refs]),
+                "brand_reference_product_ids": json.dumps([r.product_id for r in refs]),
+                "brand_reference_splits": json.dumps([r.split for r in refs]),
+                "brand_reference_split_groups": json.dumps([r.split_group for r in refs]),
+                "product_reference_image": item.product_reference.image_path,
+                "product_reference_brand_id": item.product_reference.brand_id,
+                "product_reference_product_id": item.product_reference.product_id,
+                "product_reference_split": item.product_reference.split,
+                "product_reference_split_group": item.product_reference.split_group,
+                "scene_prompt": item.target.scene_prompt,
+            })
+
 def write_triplets(triplets: list[ReferenceTriplet], output: str | Path) -> None:
     fields = [
         "target_image", "brand_id", "product_id", "target_split", "target_split_group",
