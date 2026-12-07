@@ -167,3 +167,24 @@ the full-history whitespace check and Python compilation. It predates the
 subsequent exact-resume, extra RNG verification, and final evaluator hardening
 commits. A fresh run on the current branch head is still required before those
 later changes are called CI-verified.
+
+
+## Fresh CI and annotation-contract repair (2026-12-08)
+
+A push-triggered GitHub Actions run passed on commit
+`c897f41770dcb7be167c9a30a092368760adf6c0` (run 115):
+- 35 notebook code cells passed static syntax and research-contract checks.
+- Python compilation passed for `scripts/` and `bacag/`.
+- `git diff --check` passed.
+- 34 unit tests passed.
+
+The run exposed a mismatch between the annotation reader and its schema/validator.
+The schema and validator now explicitly represent top-level verification and
+reviewed `complete_classes`; the semantic reader explicitly excludes the
+schema's `other` region from the seven-class planner target and rejects unknown
+classes. Regression tests cover these cases.
+
+This is CPU engineering validation only. It does not validate the actual
+semantic annotations, train the planner, load the diffusion renderer, or
+execute the GPU smoke test. The next CI run after the follow-up annotation
+reader/test commits is recorded separately; do not infer GPU readiness from CI.
