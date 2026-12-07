@@ -101,6 +101,19 @@ pip install -r requirements.txt
    - `bacag_workspace/tables/`
    - `bacag_workspace/logs/`
 
+## Research dataset workflow
+
+The audited source registry, acquisition scripts, annotation protocol, and brand-disjoint split tooling are maintained on the `research-rebuild` branch:
+
+- `docs/DATASET_SOURCES.md`
+- `configs/dataset_sources.yaml`
+- `docs/ANNOTATION_GUIDELINES.md`
+- `scripts/download_public_datasets.py`
+- `scripts/validate_manifest.py`
+- `scripts/make_brand_disjoint_splits.py`
+
+Raw third-party ad images are not committed to GitHub. Follow source-specific terms and record image provenance and rights status before training or redistribution.
+
 ## Data Notes
 
 This project expects the following data assets to be available in the repository workspace:
