@@ -19,6 +19,11 @@ class TripletLayoutDataset(Dataset):
         self.root = Path(image_root)
         verified = VerifiedSemanticLayoutDataset(annotations_jsonl, image_root, require_verified=True)
         annotation_by_path = {str(row[0].resolve()): (row[2], row[3], row[4], row[5], row[1]) for row in verified.rows}
+        annotation_items = {}
+        for line in Path(annotations_jsonl).read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                item = json.loads(line)
+                annotation_items[item["image_id"]] = item
         self.rows = []
         with open(triplets_csv, newline="", encoding="utf-8") as stream:
             for row in csv.DictReader(stream):
@@ -53,13 +58,8 @@ class TripletLayoutDataset(Dataset):
                 if str(target) not in annotation_by_path:
                     raise ValueError(f"No verified semantic annotation for target: {target}")
                 boxes, mask, presence, presence_mask, image_id = annotation_by_path[str(target)]
-                texts = []
-                for line in Path(annotations_jsonl).read_text(encoding="utf-8").splitlines():
-                    if not line.strip(): continue
-                    item = json.loads(line)
-                    if item["image_id"] == image_id:
-                        texts = [r.get("text") or "" for r in item.get("regions", []) if r.get("text")]
-                        break
+                annotation_item = annotation_items[image_id]
+                texts = [r.get("text") or "" for r in annotation_item.get("regions", []) if r.get("text")]
                 scene_prompt=(row.get("scene_prompt") or "").strip()
                 if not scene_prompt:
                     raise ValueError(f"Missing human-curated scene_prompt for target {target}")
