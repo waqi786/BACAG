@@ -88,6 +88,10 @@ The renderer notebook requires both `BACAG_SEMANTIC_LAYOUT_CHECKPOINT` and `BACA
 
 See [docs/ADVANCED_EXPERIMENT_MATRIX.md](docs/ADVANCED_EXPERIMENT_MATRIX.md) for the full baseline/ablation/statistical matrix, [docs/PIPELINE_RUNBOOK.md](docs/PIPELINE_RUNBOOK.md) for the executable workflow, and [paper/RESULTS_STATUS.md](paper/RESULTS_STATUS.md) for the evidence ledger.
 
+## Dataset discovery and claim limitations
+
+The verified Git-tree inventory and external dataset acquisition strategy are documented in [docs/DATASET_DISCOVERY_2026-12-08.md](docs/DATASET_DISCOVERY_2026-12-08.md). The current tracked assets are 43 PinkVector and 51 VintageRed PNG files (94 files, 93 unique contents after one exact duplicate). The 28 MAdVerse-derived annotation records reference source images that are not present at their recorded paths in this repository.
+
 ## Current dataset and claim limitations
 
 The repository snapshot contains 43 PinkVector files and 50 VintageRed files, including a duplicate-named VintageRed copy, plus a MAdVerse-derived annotation file with generic layout/OCR records. These are not 93 verified semantic advertisements. Stable product IDs, semantic region classes, verified absence labels, and complete provenance are not established by the existing annotations.
