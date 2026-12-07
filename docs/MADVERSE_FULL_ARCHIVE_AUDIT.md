@@ -112,3 +112,16 @@ The archive workflow also generates `taxonomy_review.csv` with one row per sourc
 ## Perceptual near-duplicate screening
 
 The archive audit now also computes a 64-bit difference hash (dHash) and emits candidate image pairs at Hamming distance <= 4, excluding exact SHA-256 duplicates. This is a candidate-generation heuristic only: visually similar ad templates, repeated typography, or similar backgrounds can produce false positives. Every candidate must receive human visual review before duplicate grouping or exclusion. The next full archive workflow run will produce `near_duplicate_candidates.csv`; no near-duplicate count is claimed from the earlier exact-hash-only audit.
+
+
+## Few-shot capacity upper bound (image counts only)
+
+From the 165 source leaf-label groups, the number with enough image records for a nominal k-shot support set plus one query is:
+
+| Nominal support size | Minimum images per group | Groups with enough images |
+|---|---:|---:|
+| 1-shot | 2 | 143 / 165 |
+| 3-shot | 4 | 115 / 165 |
+| 5-shot | 6 | 96 / 165 |
+
+These are arithmetic upper bounds only. They are **not** valid product-disjoint episodes: the metadata does not identify distinct products, and some leaf labels are product models rather than corporate brands. The workflow now generates `fewshot_capacity.json` and explicitly marks product-disjoint evaluation invalid until product IDs are curated. See `scripts/audit_madverse_fewshot_capacity.py`.
