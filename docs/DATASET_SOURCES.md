@@ -8,7 +8,7 @@ Reviewed: 2026-12-08. Public availability is not permission to redistribute sour
 | [CGL](https://huggingface.co/datasets/creative-graphic-design/CGL-Dataset) | 61,548 samples reported | Generic layout pretraining, not brand evaluation | Dataset card declares CC BY-NC-SA 4.0; verify upstream image terms. | Priority 2 |
 | [CGL v2](https://huggingface.co/datasets/creative-graphic-design/CGL-Dataset-v2) | 60,548 train + 1,035 test in default config | Richer text/layout pretraining | Loader metadata reports license unknown; primarily Chinese. | Blocked pending license review |
 | [CreatiDesign](https://huggingface.co/datasets/HuiZhang0812/CreatiDesign_dataset) | 393,738 samples; about 776 GB reported | Optional multi-condition design pretraining | Large download; verify dataset and model terms. | Optional; do not download full corpus by default |
-| VintageRed / PinkVector | Unknown | Project-specific brand ads | The repository tracks 43 PinkVector and 50 VintageRed PNG files. These are candidate source assets, not yet verified brand/product annotations; provenance and rights must be audited. | Blocked pending authorized files/links |
+| VintageRed / PinkVector | Unknown | Project-specific brand ads | The repository tracks 43 PinkVector and 51 VintageRed PNG files (94 files total; 93 unique contents after one exact duplicate). These are candidate source assets, not yet verified brand/product annotations; provenance and rights must be audited. | Blocked pending authorized files/links |
 
 ## Data separation
 
