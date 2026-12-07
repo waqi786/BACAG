@@ -27,6 +27,12 @@ required = [
     "self.scene_text_encoder.encode_scene_prompts(list(scene_prompts))",
     "self.scene_text_encoder.encode_scene_prompts([scene_prompt])",
     'expected_reference_split = "support" if row["target_split"] == "heldout_brand" else "train"',
+    "def encode_brand_sets(self, reference_sets):",
+    'json.loads(row["brand_reference_images"])',
+    "self.brand_encoder.encode_brand_sets(brand_reference_images)",
+    "def audit_renderer_component_gradients(trainer, batch):",
+    '"rng_state": {',
+    'EXPERIMENT_SEED = int(os.environ.get("BACAG_EXPERIMENT_SEED", "2026"))',
 ]
 for marker in required:
     if marker not in all_source:
@@ -37,4 +43,7 @@ if "self.scene_text_encoder.encode_scene(images)" in renderer_cell:
 generation_cell = "".join(notebook["cells"][30].get("source", []))
 if "def generate_one(self, target_image" in generation_cell:
     raise SystemExit("Inference API still accepts target_image as a planner condition.")
+dataset_cell = "".join(notebook["cells"][27].get("source", []))
+if 'row["brand_reference_image"]' in dataset_cell or 'row["brand_reference_split"]' in dataset_cell:
+    raise SystemExit("Renderer dataset still consumes legacy single-reference columns.")
 print(f"Notebook syntax and research contracts OK: {checked} code cells")
