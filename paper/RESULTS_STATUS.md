@@ -289,3 +289,15 @@ The full 1,947-row SHA-256/dimension manifest, pilot manifest, and summary are a
 ### Few-shot feasibility ceiling from full archive counts
 
 An image-count-only audit finds that 143/165 source leaf groups have at least two images (nominal 1-shot + query), 115/165 have at least four (3-shot + query), and 96/165 have at least six (5-shot + query). This is not product-disjoint few-shot feasibility: product IDs are absent and the leaf labels are not normalized corporate brands. The workflow emits `fewshot_capacity.json` with this limitation explicitly recorded.
+
+## Identity curation and deduplication tooling (2026-12-08)
+
+The main branch now includes two human-review exports:
+- `taxonomy_review.csv`: one row per 165 source leaf-label groups, with blank normalized corporate-brand mapping and evidence fields.
+- `identity_review.csv`: one row per 1,947 images, with stable image IDs, source path, SHA-256, and exact-duplicate group IDs; normalized brand, product, campaign, split-group, and rights fields remain pending.
+
+The arithmetic few-shot capacity script reports 143/165 leaf groups with at least two images, 115/165 with at least four, and 96/165 with at least six. These are upper bounds only and cannot establish product-disjoint support/query because product IDs are absent.
+
+A 64-bit dHash candidate pass has been added to the full-archive audit (Hamming distance <= 4, excluding exact SHA duplicates). Every candidate is labelled for human visual review; it is not automatically deduplicated. A fresh full archive workflow run with dHash, taxonomy, identity, and few-shot reports is currently in progress. Do not report its candidate count until its artifact is available.
+
+The latest research-tooling CI on commit `961b627a87f25263a8ef2cd06d26ff1d2a5c3eb0` passed: Python compilation, notebook validation, unit tests, tracked-asset audit, and legacy-pilot audit. See [CI run](https://github.com/waqi786/BACAG/actions/runs/47940981265).
