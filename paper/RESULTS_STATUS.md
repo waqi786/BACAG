@@ -157,3 +157,13 @@ A gated notebook smoke path independently checks all three renderer objectives
 and performs a fresh-optimizer reload plus independent-reference inference.
 Current-head CI and GPU execution remain required before these paths can be
 called validated.
+
+
+## CI checkpoint
+
+GitHub Actions passed on commit `b88d32d`: notebook static validation
+reported 35 code cells, and 32 unit tests passed. That successful run includes
+the full-history whitespace check and Python compilation. It predates the
+subsequent exact-resume, extra RNG verification, and final evaluator hardening
+commits. A fresh run on the current branch head is still required before those
+later changes are called CI-verified.
