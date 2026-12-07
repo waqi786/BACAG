@@ -1,0 +1,100 @@
+import csv, tempfile, unittest
+from pathlib import Path
+
+from bacag.reference_sampling import build_reference_triplets, load_ad_manifest, write_triplets
+
+
+class ReferenceSamplingTests(unittest.TestCase):
+    def _manifest(self, root):
+        rows = []
+        # Each product has two distinct views/groups; all refs can be selected
+        # independently while group-level split isolation is maintained.
+        for brand in ("A", "B"):
+            for product in ("p1", "p2", "p3"):
+                for view in (1, 2):
+                    rows.append({
+                        "image_path": f"{brand}/{product}_{view}.jpg",
+                        "brand_id": brand,
+                        "product_id": product,
+                        "split": "train",
+                        "split_group": f"{brand}-{product}-view{view}",
+                    })
+        path = root / "manifest.csv"
+        with path.open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+            writer.writeheader()
+            writer.writerows(rows)
+        return path, rows
+
+    def test_refs_are_independent_and_train_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path, rows = self._manifest(root)
+            records = load_ad_manifest(path)
+            triplets = build_reference_triplets(records, "train", 19)
+            self.assertEqual(len(triplets), len(rows))
+            for triplet in triplets:
+                self.assertNotEqual(triplet.target.image_path, triplet.brand_reference.image_path)
+                self.assertNotEqual(triplet.target.image_path, triplet.product_reference.image_path)
+                self.assertEqual(triplet.brand_reference.brand_id, triplet.target.brand_id)
+                self.assertEqual(triplet.product_reference.product_id, triplet.target.product_id)
+                self.assertEqual(triplet.brand_reference.split, "train")
+                self.assertEqual(triplet.product_reference.split, "train")
+
+    def test_test_targets_only_use_train_references(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path, rows = self._manifest(root)
+            rows.append({
+                "image_path": "A/p1_test.jpg", "brand_id": "A", "product_id": "p1",
+                "split": "test", "split_group": "A-p1-test",
+            })
+            with path.open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+                writer.writeheader()
+                writer.writerows(rows)
+            triplets = build_reference_triplets(load_ad_manifest(path), "test", 5)
+            self.assertEqual(len(triplets), 1)
+            self.assertEqual(triplets[0].target.split, "test")
+            self.assertEqual(triplets[0].brand_reference.split, "train")
+            self.assertEqual(triplets[0].product_reference.split, "train")
+
+    def test_skips_targets_without_second_product_view(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path, rows = self._manifest(root)
+            rows = [r for r in rows if not (r["brand_id"] == "A" and r["product_id"] == "p3")]
+            with path.open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+                writer.writeheader()
+                writer.writerows(rows)
+            trips = build_reference_triplets(load_ad_manifest(path), "train", 1)
+            self.assertTrue(all(t.target.product_id != "p3" for t in trips if t.target.brand_id == "A"))
+
+    def test_rejects_group_cross_split_leakage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path, rows = self._manifest(root)
+            rows.append({
+                "image_path": "A/leak.jpg", "brand_id": "A", "product_id": "p1",
+                "split": "test", "split_group": "A-p1-view1",
+            })
+            with path.open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+                writer.writeheader()
+                writer.writerows(rows)
+            with self.assertRaises(ValueError):
+                load_ad_manifest(path)
+
+    def test_writes_triplet_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path, _ = self._manifest(root)
+            trips = build_reference_triplets(load_ad_manifest(path), "train", 2)
+            out = root / "triplets.csv"
+            write_triplets(trips, out)
+            self.assertEqual(len(out.read_text().splitlines()), len(trips) + 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
