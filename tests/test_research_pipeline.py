@@ -50,7 +50,7 @@ class ResearchPipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             td=Path(td); Image.new("RGB",(20,10)).save(td/"im.png")
             ann={"schema_version":"1.0","image_id":"x","image_path":"im.png","image_width":20,"image_height":10,"annotator_id":"a","verification":"single_annotator","complete_classes":["logo"],"regions":[{"region_id":"r1","class":"product","bbox_xyxy_norm":[0.1,0.1,0.8,0.8],"text":None,"verification":"single_annotator"}]}
-            af=td/"ann.jsonl"; af.write_text(json.dumps(ann)+"\\n"); report=td/"report.json"
+            af=td/"ann.jsonl"; af.write_text(json.dumps(ann)+"\n"); report=td/"report.json"
             p=subprocess.run([sys.executable,str(ROOT/"scripts/validate_annotations.py"),"--annotations",str(af),"--dataset-root",str(td),"--report",str(report)],capture_output=True,text=True)
             self.assertNotEqual(p.returncode,0)
             self.assertIn("region_class_not_marked_complete",p.stdout+p.stderr)
