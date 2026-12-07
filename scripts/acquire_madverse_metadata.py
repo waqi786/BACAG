@@ -66,7 +66,7 @@ def main():
     if args.download_archives and not args.confirm_large_download:
         parser.error("Archive downloads require --confirm-large-download; archives are hundreds of MB to multiple GB.")
     session = requests.Session()
-    session.headers.update({"User-Agent": "BACAG-research-dataset-audit/1.0"})
+    session.headers.update({"User-Agent": "BACAG-research-dataset-audit/1.1"})
     response = session.get(RECORD_API, timeout=(30, 120))
     response.raise_for_status()
     record = response.json()
