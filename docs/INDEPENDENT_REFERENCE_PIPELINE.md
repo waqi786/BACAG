@@ -101,3 +101,35 @@ The smoke function is implemented but has not been run in this repository
 session. A successful CPU CI test is not evidence of SDXL/ControlNet GPU
 execution. Full multi-seed experiments must use frozen manifests, checkpoints,
 raw predictions, and predeclared metrics.
+
+
+## Verified semantic layout planner training
+
+The old four-slot CGL proxy planner is no longer accepted by the renderer
+notebook. Train the seven-class planner using adjudicated JSONL annotations
+and independent-reference triplets:
+
+```bash
+python scripts/build_reference_triplets.py --manifest data/curated_manifest.csv --image-root data --target-split train --output data/train_triplets.csv
+python scripts/build_reference_triplets.py --manifest data/curated_manifest.csv --image-root data --target-split validation --output data/val_triplets.csv
+python scripts/train_semantic_layout_planner.py \
+  --train-annotations data/annotations_train.jsonl \
+  --val-annotations data/annotations_val.jsonl \
+  --train-triplets data/train_triplets.csv \
+  --val-triplets data/val_triplets.csv \
+  --image-root data --output runs/layout_seed_2026 --seed 2026
+```
+
+The planner predicts one box for each of the seven schema classes. The dataset
+reader rejects unverified annotations and multiple boxes of the same class;
+extend the model's query representation if multi-instance classes are needed.
+The training script jointly fits the planner and four CLIP feature adapters,
+then saves all five modules in one checkpoint. The notebook loads those exact
+adapter weights into its brand/product/scene/text encoders, preserving feature
+parity between planner training and renderer training/inference.
+
+Set `BACAG_SEMANTIC_LAYOUT_CHECKPOINT` to the resulting
+`best_semantic_layout_planner.pt` before running the renderer notebook.
+Use separate seeds/output directories for multi-seed planner experiments.
+The planner script is implemented but has not been run on a GPU in this
+session; no layout IoU result is claimed.
