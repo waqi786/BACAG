@@ -119,6 +119,7 @@ The code repository is licensed under the terms in [LICENSE](LICENSE). Dataset a
 The canonical dataset workflow and research governance documents are maintained on `main`:
 
 - [Dataset source registry](docs/DATASET_SOURCES.md)
+- [Full MAdVerse Advert Gallery audit](docs/MADVERSE_FULL_ARCHIVE_AUDIT.md)
 - [Semantic annotation guidelines](docs/ANNOTATION_GUIDELINES.md)
 - [Independent annotation review schema](schemas/annotation_review.schema.json)
 - [Inter-annotator agreement validator](scripts/validate_annotation_reviews.py)
