@@ -40,16 +40,17 @@ Do not claim that BACAG is the first brand-aware or advertisement-generation fra
 ## 3. Task Formulation
 
 Let a training collection contain advertisements with images and verified semantic annotations. For a query campaign, the system receives:
-- a set of brand reference images $R_b$;
-- a product reference image or crop $I_p$;
+- a set of product-disjoint brand-style reference images $R_b$;
+- a separate product reference image or crop $I_p$ for the query product;
 - a creative brief $c$ containing campaign intent and required text;
+- a human-curated scene prompt $s$ describing the intended composition;
 - a semantic layout specification $L$ with target regions and optional constraints.
 
-The generator produces an image $\hat I = G(R_b, I_p, c, L)$. The desired output should preserve brand characteristics, retain the product's visual identity, satisfy semantic spatial constraints, and render required text accurately.
+The planner predicts layout from independent brand, product, text, and scene-prompt embeddings. The target advertisement image is used only as a supervision target and annotation source, never as a planner conditioning input. The generator produces an image $\\hat I = G(R_b, I_p, c, s, L)$. The desired output should preserve brand characteristics, retain the product's visual identity, satisfy semantic spatial constraints, and render required text accurately.
 
 The evaluation distinguishes:
-- **seen-brand composition:** test products/images are disjoint from training products/images;
-- **held-out-brand few-shot adaptation:** the brand is excluded from base training and receives only $k \in \{1,3,5\}$ support references; query images are disjoint from support.
+- **Base-brand reference-conditioned evaluation:** target images are held out from gradient training; brand-style references are from the base training pool and have product IDs different from the query. A separate product-reference side channel may intentionally contain another image of the same query product.
+- **Held-out-brand few-shot evaluation:** the brand is excluded from base-model training and model selection. Brand-style support images are drawn from a separately declared support pool and have product IDs disjoint from the query. A query-specific same-product reference, when available, is supplied as a separate side channel and is not counted among the $k \\in \\{1,3,5\\}$ brand-style shots. Support images never enter gradient-based training.
 
 ## 4. Method
 
