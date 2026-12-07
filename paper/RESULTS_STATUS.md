@@ -227,3 +227,10 @@ The OCR confidence distribution is descriptive only; confidence is not calibrate
 Added `scripts/acquire_madverse_metadata.py` to retrieve Zenodo annotation metadata with checksum verification. Metadata-only download is the default; multi-GB image archives require an explicit confirmation flag. This work does not claim that external archives have already been downloaded. Original ad-image copyrights remain with their respective sources; MAdVerse is non-commercial and original source-site terms apply.
 
 The pilot audit is included in GitHub Actions. CI success will validate the audit code and tests, not image rights, semantic labels, or any GPU result.
+
+
+## MAdVerse metadata acquisition completed (2026-12-08)
+
+The metadata-only GitHub Actions workflow completed successfully on main (run 47935060003). It downloaded the official `web_annot_j.json` and `adgal_annot_j.json` files from Zenodo and verified their published checksums. The compressed artifact is available at [GitHub Actions run 47935060003](https://github.com/waqi786/BACAG/actions/runs/47935060003) under the artifact name `madverse-annotation-metadata` (14-day retention).
+
+This is a real metadata acquisition milestone, not yet image recovery or a curated BACAG dataset. No image archive was downloaded, no exact source-image match was established, and no product IDs or semantic region labels were verified. Next step: inspect the acquired metadata schema, match source image IDs/paths to the legacy 28 records, then selectively acquire only the required image source archive after rights and compute review.
