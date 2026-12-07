@@ -1,0 +1,103 @@
+# Independent-reference renderer experiment
+
+## Why this change exists
+
+The previous renderer path used the target advertisement as its own brand and
+product reference. That is reconstruction/self-conditioning, not independent
+reference-conditioned generation. The research branch now disables that
+training path and requires a curated triplet CSV through
+`BACAG_REFERENCE_TRIPLETS_CSV`.
+
+## Required curated image manifest
+
+Create a CSV with these columns:
+
+- `image_path`: path relative to dataset root
+- `brand_id`: normalized source-supported brand identity
+- `product_id`: human-verified product identity
+- `split`: one of train, validation, test, heldout_brand
+- `split_group`: near-duplicate/source group; one group cannot cross splits
+
+Do not infer `brand_id` or `product_id` from filenames. A human/source audit
+must establish identity. Product images must be distinct views/files; duplicate
+views or crops of the same source image do not count as independent references.
+
+## Build triplets
+
+From the repository root:
+
+```bash
+python scripts/build_reference_triplets.py \
+  --manifest data/curated_manifest.csv \
+  --image-root data \
+  --target-split train \
+  --output data/train_triplets.csv \
+  --seed 2026
+```
+
+Set the environment variable before running the notebook:
+
+```bash
+export BACAG_REFERENCE_TRIPLETS_CSV=data/train_triplets.csv
+```
+
+The triplet builder chooses a different same-brand training image for brand
+conditioning and a different same-brand/same-product training image for
+product conditioning. It skips targets with no independent product view.
+For validation/test targets, both references are selected from the training
+partition. It never falls back to the target image itself.
+
+This protocol intentionally exposes a support product reference for a query
+of that same product. Report it as reference-conditioned product identity
+evaluation, not as a product-unseen generalization test. The separate
+brand-few-shot support/query protocol remains governed by
+`docs/EXPERIMENT_PROTOCOL.md`.
+
+## Notebook behavior
+
+The renderer notebook now:
+- requires `BACAG_REFERENCE_TRIPLETS_CSV` and fails closed if absent;
+- trains on distinct target, brand-reference, and product-reference images;
+- computes product identity against the independent product reference;
+- computes brand consistency against the independent brand reference;
+- uses the independent product reference for IP-Adapter;
+- exposes `GenerationRunner.generate_one` for explicit independent references;
+- saves a final checkpoint after training and supports bounded one-batch smoke
+  execution with checkpoint reload and independent-reference inference.
+
+The old target-as-own-reference dataset remains only as a diagnostic object;
+it is not used as the renderer training dataloader or generation gallery.
+
+## Annotation agreement
+
+Two annotators should independently annotate the same sampled images using
+the schema in `docs/EXPERIMENT_PROTOCOL.md`. Validate each file first, then
+run:
+
+```bash
+python scripts/audit_annotation_agreement.py \
+  --annotator-a data/annotations_a.jsonl \
+  --annotator-b data/annotations_b.jsonl \
+  --output reports/annotation_agreement.json
+```
+
+The report includes per-class matched IoU, unmatched regions, and exact text
+agreement among matched regions. It uses greedy IoU matching, so describe this
+matching procedure and adjudication process in the paper. Agreement does not
+replace adjudication: unresolved disagreements must be reviewed and corrected
+by an adjudicator before annotations are marked verified.
+
+## GPU smoke test and full runs
+
+After the curated manifest and verified annotations are ready, run the notebook
+from a clean kernel on an authorized GPU. Call
+`run_renderer_engineering_smoke(...)` with one batch from the independent
+reference dataloader and one explicit target/brand-reference/product-reference
+triple. The function checks finite one-batch loss, ControlNet checkpoint
+presence, loading into a fresh optimizer, and an output image from independent
+reference inference.
+
+The smoke function is implemented but has not been run in this repository
+session. A successful CPU CI test is not evidence of SDXL/ControlNet GPU
+execution. Full multi-seed experiments must use frozen manifests, checkpoints,
+raw predictions, and predeclared metrics.
