@@ -38,6 +38,18 @@ class MadverseImageVerificationTests(unittest.TestCase):
             self.assertEqual(rows[0]["status"], "ambiguous_archive")
             self.assertEqual(rows[0]["sha256"], "")
 
+    def test_same_basename_with_different_source_path_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / "ads.zip"
+            with zipfile.ZipFile(archive, "w") as z:
+                z.writestr("NewsPaperAds/Advert_Gallery/other/ad.png", png_bytes())
+            metadata = [{"img_path": "../NewsPaperAds/Advert_Gallery/brand_x/ad.png",
+                         "hier_annot": ["a", "b", "brand_x"]}]
+            pilot = {"brand_x": [{"path": "legacy/ad.png"}]}
+            rows = verify_archive(archive, metadata, pilot)
+            self.assertEqual(rows[0]["status"], "path_mismatch")
+            self.assertEqual(rows[0]["sha256"], "")
+
 
 if __name__ == "__main__":
     unittest.main()
