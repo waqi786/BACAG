@@ -8,6 +8,7 @@ on:
       - "scripts/verify_madverse_pilot_images.py"
       - "scripts/audit_madverse_archive.py"
       - "scripts/build_madverse_taxonomy_review.py"
+      - "scripts/audit_madverse_fewshot_capacity.py"
       - ".github/workflows/verify-madverse-pilot-images.yml"
 
 permissions:
@@ -52,6 +53,11 @@ jobs:
           --manifest artifacts/madverse_archive_audit/image_manifest.csv
           --output artifacts/madverse_archive_audit/taxonomy_review.csv
           --summary artifacts/madverse_archive_audit/taxonomy_review_summary.json
+      - name: Audit arithmetic few-shot capacity without inventing product IDs
+        run: >-
+          python scripts/audit_madverse_fewshot_capacity.py
+          --manifest artifacts/madverse_archive_audit/image_manifest.csv
+          --output artifacts/madverse_archive_audit/fewshot_capacity.json
       - name: Upload audit reports only (no source images or archive)
         if: always()
         uses: actions/upload-artifact@v4
