@@ -45,21 +45,24 @@ class TripletLayoutDataset(Dataset):
                     if item["image_id"] == image_id:
                         texts = [r.get("text") or "" for r in item.get("regions", []) if r.get("text")]
                         break
-                self.rows.append((target, brand_ref, product_ref, boxes, mask, " ".join(texts) or "advertisement"))
+                scene_prompt=(row.get("scene_prompt") or "").strip()
+                if not scene_prompt:
+                    raise ValueError(f"Missing human-curated scene_prompt for target {target}")
+                self.rows.append((target, brand_ref, product_ref, boxes, mask, " ".join(texts) or "advertisement", scene_prompt))
         if not self.rows:
             raise ValueError("No matched verified annotation/reference triplets")
 
     def __len__(self): return len(self.rows)
 
     def __getitem__(self, index):
-        target, brand, product, boxes, mask, text = self.rows[index]
+        target, brand, product, boxes, mask, text, scene_prompt = self.rows[index]
         return (Image.open(target).convert("RGB"), Image.open(brand).convert("RGB"),
-                Image.open(product).convert("RGB"), boxes, mask, text)
+                Image.open(product).convert("RGB"), boxes, mask, text, scene_prompt)
 
 
 def collate(batch):
-    target, brand, product, boxes, masks, texts = zip(*batch)
-    return list(target), list(brand), list(product), torch.stack(boxes), torch.stack(masks), list(texts)
+    target, brand, product, boxes, masks, texts, scene_prompts = zip(*batch)
+    return list(target), list(brand), list(product), torch.stack(boxes), torch.stack(masks), list(texts), list(scene_prompts)
 
 
 def main():
@@ -108,18 +111,18 @@ def main():
 
     for epoch in range(args.epochs):
         model.train(); brand_adapter.train(); product_adapter.train(); scene_adapter.train(); text_adapter.train(); train_losses=[]
-        for targets,brands,products,boxes,mask,texts in train_loader:
-            target_raw,_=embeddings(targets,texts)
+        for targets,brands,products,boxes,mask,texts,scene_prompts in train_loader:
+            _,target_raw=embeddings(targets,scene_prompts)
             brand_raw,_=embeddings(brands,texts)
             product_raw,_=embeddings(products,texts)
             _,text_raw=embeddings(targets,texts)
-            target_feat=scene_adapter(target_raw)
+            scene_feat=scene_adapter(target_raw)
             brand_feat=brand_adapter(brand_raw)
             product_feat=product_adapter(product_raw)
             text_feat=text_adapter(text_raw)
             boxes=boxes.to(device); mask=mask.to(device)
             if not mask.any(): continue
-            pred=model(brand_feat,product_feat,text_feat,target_feat)
+            pred=model(brand_feat,product_feat,text_feat,scene_feat)
             loss,_=masked_layout_loss(pred,boxes,mask)
             optimizer.zero_grad(set_to_none=True); loss.backward()
             torch.nn.utils.clip_grad_norm_(trainable,1.0)
@@ -127,8 +130,8 @@ def main():
 
         model.eval(); brand_adapter.eval(); product_adapter.eval(); scene_adapter.eval(); text_adapter.eval(); val_losses=[]; val_ious=[]
         with torch.no_grad():
-            for targets,brands,products,boxes,mask,texts in val_loader:
-                target_raw,_=embeddings(targets,texts)
+            for targets,brands,products,boxes,mask,texts,scene_prompts in val_loader:
+                _,target_raw=embeddings(targets,scene_prompts)
                 brand_raw,_=embeddings(brands,texts)
                 product_raw,_=embeddings(products,texts)
                 _,text_raw=embeddings(targets,texts)
