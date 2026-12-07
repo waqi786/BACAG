@@ -23,6 +23,8 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - name: Audit tracked BACAG source images
         run: python scripts/audit_dataset.py --root "Original Paper Datasets" --output artifacts/dataset_audit/image_manifest.csv --source-dataset bacag_repo_assets --license-status unknown
+      - name: Audit legacy MAdVerse annotation pilot
+        run: python scripts/audit_madverse_pilot.py --output artifacts/dataset_audit/madverse_pilot_audit.json
       - name: Upload dataset audit artifacts
         uses: actions/upload-artifact@v4
         with:
