@@ -1,0 +1,163 @@
+# BACAG manuscript draft (evidence-gated)
+
+> Status: research draft, not submission-ready. Bracketed fields are deliberately unresolved. Do not replace them with guessed values. The method description below is a target specification; it must be reconciled with the final implementation before submission.
+
+# Few-Shot Brand-Conditioned Advertisement Generation with Product Identity and Semantic Layout Constraints
+
+## Abstract
+
+Generating advertisement creatives from a small set of brand references requires more than matching visual style. A useful system must preserve the identity of a referenced product, respect brand-specific visual cues, place semantic elements such as logos and calls to action in appropriate regions, and render legible text. We study BACAG, a framework intended to combine few-shot brand references, product references, semantic layout constraints, and text conditioning for advertisement generation. We formulate evaluation around two settings: composition for brands represented during training and few-shot adaptation to held-out brands. We compare matched conditioning baselines and evaluate brand retrieval, product identity, class-specific layout adherence, text fidelity, human judgments, and inference cost. **[Insert only after confirmatory experiments: dataset scale, principal quantitative findings, uncertainty intervals, and measured contribution.]** The current draft makes no state-of-the-art or generalization claim until those experiments are complete.
+
+## 1. Introduction
+
+Advertisement generation is a constrained visual communication task. Unlike unconstrained text-to-image synthesis, an advertisement must communicate a product and message while preserving brand identity and arranging multiple semantic elements in a coherent hierarchy. A visually appealing image can still fail if it alters the product, omits a logo, places a call to action poorly, or renders incorrect text.
+
+This work investigates whether explicit conditioning on brand references, product references, and semantic layout improves these task-specific properties. We focus on few-shot settings because a new campaign or brand may provide only a small reference collection.
+
+The study is organized around three questions:
+
+1. Does brand-reference conditioning improve brand fidelity over prompt-only and product-only generation?
+2. Does explicit semantic layout conditioning improve class-specific placement compared with generation without layout constraints?
+3. Does combining brand, product, layout, and text conditions improve the joint fidelity of generated creatives, and what trade-offs does it introduce?
+
+The contributions will be stated narrowly and only after implementation and experiments verify them:
+- a reproducible formulation and evaluation protocol for few-shot brand-conditioned advertisement generation;
+- a semantic layout representation that distinguishes product, logo, headline, body copy, price, and call-to-action regions;
+- a controlled comparison of conditioning components under seen-brand and held-out-brand few-shot protocols;
+- an evaluation suite covering brand, product, layout, text, human preference, and efficiency.
+
+## 2. Related Work
+
+This section must be completed with a verified literature search and exact bibliographic metadata before submission. Organize the review around:
+1. text-to-image diffusion and parameter-efficient adaptation;
+2. reference-image and identity conditioning;
+3. controllable generation and spatial/layout conditioning;
+4. advertisement-specific datasets and generation systems;
+5. text rendering and OCR-based evaluation.
+
+Do not claim that BACAG is the first brand-aware or advertisement-generation framework. Explicitly compare the scope, inputs, outputs, training data, and evaluation protocol of the closest systems.
+
+## 3. Task Formulation
+
+Let a training collection contain advertisements with images and verified semantic annotations. For a query campaign, the system receives:
+- a set of product-disjoint brand-style reference images $R_b$;
+- a separate product reference image or crop $I_p$ for the query product;
+- a creative brief $c$ containing campaign intent and required text;
+- a human-curated scene prompt $s$ describing the intended composition;
+- a semantic layout specification $L$ with target regions and optional constraints.
+
+The planner predicts layout from independent brand, product, text, and scene-prompt embeddings. The target advertisement image is used only as a supervision target and annotation source, never as a planner conditioning input. The generator produces an image $\\hat I = G(R_b, I_p, c, s, L)$. The desired output should preserve brand characteristics, retain the product's visual identity, satisfy semantic spatial constraints, and render required text accurately.
+
+The evaluation distinguishes:
+- **Base-brand reference-conditioned evaluation:** target images are held out from gradient training; brand-style references are from the base training pool and have product IDs different from the query. A separate product-reference side channel may intentionally contain another image of the same query product.
+- **Held-out-brand few-shot evaluation:** the brand is excluded from base-model training and model selection. Brand-style support images are drawn from a separately declared support pool and have product IDs disjoint from the query. A query-specific same-product reference, when available, is supplied as a separate side channel and is not counted among the $k \\in \\{1,3,5\\}$ brand-style shots. Support images never enter gradient-based training.
+
+## 4. Method
+
+### 4.1 Reference encoding
+
+The protocol evaluates $k \\in \\{1,3,5\\}$ product-disjoint
+brand-style references per query and aggregates their frozen CLIP features
+within each query. The separate same-product reference is encoded independently.
+The $k$-shot code path is implemented; its empirical behavior remains unverified
+until GPU smoke tests and multi-seed runs complete. A product encoder maps the separate same-product
+reference image to $z_p$. A scene-text encoder maps the human-curated scene prompt
+and required ad copy to separate embeddings. Neither encoder receives the target
+advertisement image as a conditioning input. Encoders used as evaluation metrics must be independent of the trainable encoders wherever possible.
+
+### 4.2 Semantic layout representation
+
+Represent each region as a class label and normalized box $(x_1,y_1,x_2,y_2)$. The planner predicts one box and one presence logit per semantic class, conditioned on brand, product, required text, and human-curated scene prompt; it never receives the target image. The presence objective uses masked binary cross-entropy: boxed classes are positive, explicitly reviewed absent classes are negative, and unreviewed classes are ignored. Layout labels must come from verified semantic annotation, not saliency heuristics or unverified OCR-box size rules.
+
+### 4.3 Conditioning and rendering
+
+The renderer must receive the same semantic conditions during training and inference. The implementation must document exactly where brand, product, layout, and text representations enter the denoising network. All trainable modules claimed to be optimized must be included in the optimizer. The GPU smoke procedure independently measures gradients from diffusion, product-identity, and brand-identity objectives and rejects non-finite or zero gradient norms before proceeding.
+
+### 4.4 Training objectives
+
+A candidate objective is:
+\[
+\mathcal L = \lambda_{diff}\mathcal L_{diff}
++ \lambda_{brand}\mathcal L_{brand}
++ \lambda_{product}\mathcal L_{product}
++ \lambda_{layout}\mathcal L_{layout}
++ \lambda_{text}\mathcal L_{text}.
+\]
+Each term must be defined against a valid target and implemented with differentiable operations. We will not report an objective term as active if its gradient is detached or its module is absent from the optimizer.
+
+## 5. Experimental Setup
+
+### 5.1 Data and annotation
+
+Describe each source dataset, license, filtering, duplicate handling, brand/product counts, annotation process, and exclusion reasons. Report a table of counts by brand, products, images, and semantic classes. The currently available pilot annotations are not sufficient to support broad generalization claims.
+
+### 5.2 Splits
+
+Publish immutable split manifests. Keep near-duplicate source groups in one partition. Enforce product-disjoint
+brand-style support/query identities, while documenting the separate
+same-product reference channel as intentional query conditioning. For held-out-
+brand few-shot evaluation, exclude held-out brands from base training and
+hyperparameter selection; sample support references separately from query
+examples. Publish separate counts for brand-style support images and
+query-specific product references.
+
+### 5.3 Baselines
+
+Evaluate prompt-only, product-only, brand-only, brand+product, layout-only, and full BACAG under matched prompts, references, resolution, inference steps, and test items. Add relevant published baselines only when their official code and checkpoints can be run reproducibly.
+
+### 5.4 Metrics
+
+Report brand retrieval/consistency, product retrieval/identity, per-class layout IoU and center error, class-wise presence precision/recall/F1 at a predeclared presence threshold and IoU threshold, OCR exact match/CER/WER, blinded human judgments, latency, peak memory, and failure rate. Compute layout/presence 95% bootstrap intervals by resampling image IDs as clusters; unknown/unreviewed classes are excluded. Report every metric independently; avoid an arbitrary composite score.
+
+### 5.5 Statistical analysis
+
+Use paired comparisons on the same query items. Report sample counts, mean and standard deviation, and 95% confidence intervals. Resample at the brand or product-group level when observations are correlated. Pre-register primary outcomes and correct for multiple comparisons.
+
+## 6. Results
+
+**Not populated.** Insert results only from fresh confirmatory runs with raw predictions, logs, split manifests, and configs archived. Historical notebook outputs are exploratory and are not valid final results.
+
+### 6.1 Main comparison
+
+| Method | Brand metric | Product metric | Layout mIoU | OCR metric | Human preference | Latency |
+|---|---:|---:|---:|---:|---:|---:|
+| Prompt-only | pending | pending | pending | pending | pending | pending |
+| Product-only | pending | pending | pending | pending | pending | pending |
+| Brand-only | pending | pending | pending | pending | pending | pending |
+| Brand + product | pending | pending | pending | pending | pending | pending |
+| Layout-only | pending | pending | pending | pending | pending | pending |
+| Full BACAG | pending | pending | pending | pending | pending | pending |
+
+### 6.2 Few-shot results
+
+Report 1/3/5-shot performance per held-out brand and macro-average with confidence intervals. Mark unsupported conditions as not evaluable.
+
+### 6.3 Ablations
+
+Train each ablation from scratch under identical data splits and budgets. Do not replace disabled metrics with zero or average incomparable metrics.
+
+### 6.4 Qualitative analysis
+
+Show fixed test examples, all baseline outputs, and failure cases. Include product deformation, brand drift, incorrect text, missing elements, and layout violations rather than selecting only favorable samples.
+
+## 7. Limitations and Ethics
+
+Discuss dataset coverage, brand imbalance, copyright and trademark permissions, product representation, text-rendering failures, compute requirements, and the risk of misleading commercial creatives. Clarify that brand similarity does not establish legal authorization to use a trademark.
+
+## 8. Conclusion
+
+Write this section after confirmatory results. State only the findings supported by the experiments and describe the remaining limitations.
+
+## Reproducibility checklist
+
+- [ ] Dataset provenance and licenses documented
+- [ ] Semantic annotations checked by independent annotators
+- [ ] Product/near-duplicate leakage prevented
+- [ ] Seen-brand and held-out-brand splits frozen
+- [ ] Conditioning pathways verified in training and inference
+- [ ] Gradient-flow and optimizer-membership tests pass
+- [ ] All baselines run on identical test items
+- [ ] Raw predictions and generated outputs archived
+- [ ] Confidence intervals and paired tests reproduced
+- [ ] Human-evaluation protocol and anonymized results archived
+- [ ] Environment, commands, checkpoints, and seeds documented

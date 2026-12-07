@@ -1,0 +1,40 @@
+import unittest
+from scripts.evaluate_boxes import evaluate, iou
+
+
+class BoxEvaluationTests(unittest.TestCase):
+    def test_iou(self):
+        self.assertAlmostEqual(iou([0,0,1,1],[0,0,1,1]),1.0)
+        self.assertEqual(iou(None,[0,0,1,1]),0.0)
+
+    def test_presence_precision_recall_and_cluster_bootstrap(self):
+        rows=[]
+        # Two positives: one correct, one missed; one reviewed absent: one FP.
+        rows.extend([
+            {"image_id":"a","class":"logo","gt":[0,0,.2,.2],"pred":[0,0,.2,.2],"presence_score":.9},
+            {"image_id":"b","class":"logo","gt":[.1,.1,.3,.3],"pred":None,"presence_score":.1},
+            {"image_id":"c","class":"logo","gt":None,"pred":[.5,.5,.7,.7],"presence_score":.8},
+        ])
+        report=evaluate(rows,bootstrap=200,seed=7)
+        m=report["classes"]["logo"]
+        self.assertEqual(m["tp"],1)
+        self.assertEqual(m["fp"],1)
+        self.assertEqual(m["fn"],1)
+        self.assertAlmostEqual(m["precision"],.5)
+        self.assertAlmostEqual(m["recall"],.5)
+        self.assertIn("precision",m["bootstrap_95ci"])
+        self.assertEqual(report["n_images"],3)
+
+    def test_duplicate_image_class_is_rejected(self):
+        row={"image_id":"a","class":"product","gt":[0,0,.5,.5],"pred":[0,0,.5,.5],"presence_score":.9}
+        with self.assertRaises(ValueError):
+            evaluate([row,row],bootstrap=100)
+
+    def test_requires_multiple_images_for_cluster_bootstrap(self):
+        row={"image_id":"a","class":"product","gt":[0,0,.5,.5],"pred":[0,0,.5,.5],"presence_score":.9}
+        with self.assertRaises(ValueError):
+            evaluate([row],bootstrap=100)
+
+
+if __name__=="__main__":
+    unittest.main()

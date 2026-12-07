@@ -1,0 +1,213 @@
+# Paper evidence ledger
+
+This file prevents exploratory notebook outputs from being mistaken for confirmatory results.
+
+## Current evidence status
+
+The repository's saved notebook output reports:
+- 400 CGL layout samples extracted.
+- Layout pretraining resumed and ran to step 1,200.
+- Main encoder/layout training used 22 training and 6 held-out examples.
+- Saved held-out layout IoU: 0.0932 (SD 0.0679).
+- Saved held-out brand-embedding similarity: 0.9561 (SD 0.0264).
+- A saved paired Wilcoxon comparison reports p=0.0625.
+
+These are historical notebook outputs, not independently reproduced results. They must not be described as final performance because the current experimental design has unresolved validity issues: very small test set, random image-level split, brand-centroid construction that includes registry images outside the test fold, non-semantic layout targets, invalid ablation aggregation, and a renderer loading failure on the recorded CPU environment.
+
+## Confirmatory results table
+
+Populate only from fresh runs with archived predictions and configs.
+
+| Experiment | Dataset version | Split ID | Seed(s) | Metric | Result | 95% CI | Artifact |
+|---|---|---|---|---|---:|---|---|
+| Prompt-only | pending | pending | pending | pending | pending | pending | pending |
+| Product reference | pending | pending | pending | pending | pending | pending | pending |
+| Brand reference | pending | pending | pending | pending | pending | pending | pending |
+| Brand + product | pending | pending | pending | pending | pending | pending | pending |
+| Layout only | pending | pending | pending | pending | pending | pending | pending |
+| Full BACAG | pending | pending | pending | pending | pending | pending | pending |
+
+## Publication gate
+
+A complete empirical paper is not ready until:
+1. Dataset provenance and licenses are documented.
+2. Semantic annotations are independently checked.
+3. Leakage-safe splits are frozen and released.
+4. Renderer conditioning and gradient flow are verified.
+5. Every baseline is executed on the same test set.
+6. Raw per-example predictions and generated images are archived.
+7. Statistical intervals are computed at the independent unit.
+8. Human evaluation is completed if claims include perceived quality or preference.
+
+Do not fill pending cells with estimates, expected values, or synthetic numbers.
+
+
+## Engineering status (2026-12-07)
+
+The `research-rebuild-v2` branch now includes:
+- strict independent brand/product reference triplet generation and identity/split checks;
+- a renderer notebook dataset that fails closed if independent reference triplets are not supplied;
+- a seven-class semantic layout planner, verified-annotation dataset reader, and CUDA training script;
+- a notebook checkpoint contract that loads the planner and its exact four feature-adapter weights;
+- independent-reference renderer losses and an explicit one-batch/checkpoint-reload/inference smoke-test function;
+- annotation agreement and unit-test tooling.
+
+These are implementation artifacts, not experimental results. GitHub Actions CPU CI validates Python compilation, notebook syntax, and unit tests. It does not load SDXL/ControlNet, run a GPU batch, validate real annotations, or establish image quality.
+
+The renderer training path now requires both:
+- `BACAG_SEMANTIC_LAYOUT_CHECKPOINT`: a checkpoint trained on adjudicated semantic annotations;
+- `BACAG_REFERENCE_TRIPLETS_CSV`: a curated target/brand-reference/product-reference manifest.
+
+Neither a verified real-data semantic checkpoint nor a successful GPU renderer smoke run has been produced in this work session. The full GPU experiment and all numerical performance claims therefore remain pending.
+
+
+## Follow-up evaluation hardening
+
+The reference protocol now distinguishes base-brand and genuinely unseen-brand
+evaluation. Base-brand validation/test references come from the training split;
+unseen-brand targets use a separately declared `support` split. Support images
+are few-shot conditioning inputs only and are not gradient-training data.
+
+A manifest audit script now reports missing files, exact duplicate hashes,
+split-group leakage, held-out-brand contamination, and same-product overlap
+between training and evaluation. Same-product overlap is reported separately
+because it may be intentionally required for product-reference conditioning;
+it must not be mislabeled as product-disjoint evaluation.
+
+The semantic planner conditioning contract was tightened to use four independent
+inputs: brand reference, product reference, OCR/text content, and a human-curated
+scene prompt. The target advertisement is no longer a planner input. This
+addresses target-image leakage and aligns planner training with inference.
+Every planner training triplet must therefore contain a non-empty
+`scene_prompt`.
+
+These changes are code/protocol improvements. They have not produced new
+GPU metrics. The latest CI runs before this final target-free conditioning
+patch passed; CI must be rerun on the current head before treating the patch as
+validated.
+
+
+## Latest engineering checkpoint (current branch head)
+
+- Held-out-brand queries now use an explicit `support` reference pool; base-brand
+  validation/test queries use `train` references.
+- Brand-style reference images are selected from a different product ID than
+  the query. The separate product-reference image intentionally matches the
+  query product ID but is a different image and split group.
+- The semantic planner and renderer use human-curated scene-prompt embeddings,
+  not the target advertisement image, as scene conditioning. The target image
+  remains only a supervised renderer target and annotation source.
+- Notebook static validation now checks the target-free conditioning contract.
+- The paper task formulation and protocol text were updated to describe these
+  distinct reference roles and avoid calling the entire input set
+  product-identity-disjoint.
+
+Validation caveat: a previous CI run passed 24 tests on commit
+`e0c5bbc`, before the target-free conditioning and latest protocol edits.
+A subsequent push-triggered run on commit `beba842` ended in
+`startup_failure` without creating a test job. The current head
+`abd83a7` has not yet received a successful CI run. Do not claim the latest
+patches are CI-verified until a fresh run passes. No GPU training, renderer
+smoke test, or quantitative result has been produced.
+
+
+## Multi-shot, presence-metric, and reproducibility engineering (2026-12-08)
+
+Implemented on `research-rebuild-v2`:
+- k-shot reference-set builder for exactly 1, 3, or 5 brand-style images;
+- brand-style references must be from distinct product IDs and exclude the query product;
+- the same-product product-reference image is written to separate columns and remains a separate encoder/conditioning path;
+- renderer dataset, training loop, and dataset inference aggregate brand references per query, never across batch examples;
+- semantic planner now has a class-presence head alongside box regression;
+- annotation reader distinguishes positive boxes, explicitly reviewed absent classes
+  (`complete_classes`), and unknown/unreviewed classes;
+- planner training uses masked presence BCE and logs validation presence accuracy,
+  precision, and recall;
+- prediction export and image-cluster bootstrap evaluation report class-wise
+  precision, recall, F1, IoU, center error, and percentile 95% intervals;
+- renderer smoke function now independently audits finite, non-zero gradients
+  from diffusion, product-identity, and brand-identity objectives;
+- renderer checkpoint files are atomically written and include model, optimizer,
+  seed, and Python/NumPy/PyTorch/CUDA RNG state;
+- planner and renderer multi-seed orchestration scripts reuse fixed input
+  manifests, record SHA-256 hashes, and isolate outputs per seed.
+
+Important validation boundary:
+- The new code has not yet passed a successful current-head CI run; recent
+  GitHub Actions runs have reported startup failures before test execution.
+- No real GPU smoke test, checkpoint reload test, inference run, or multi-seed
+  training has been executed in this session.
+- The class-presence evaluator is only statistically valid where annotation
+  records explicitly mark reviewed absences via `complete_classes`. Unknown
+  classes are masked and must not be treated as negatives.
+- The 1/3/5-shot architecture is implemented but still needs real-data tests to
+  verify image loading, memory use, gradient paths, and end-to-end output quality.
+
+No new quantitative result is claimed. The next empirical gate is a fresh CI
+pass, then a single authorized-GPU smoke run with a verified k-shot manifest
+and semantic planner checkpoint, followed by the predeclared seed runs.
+
+
+The k-shot implementation now includes exact per-query pooling, distinct source
+groups across all references, a class-presence head with explicit unknown-label
+masking, prediction export, image-cluster bootstrap intervals, and fixed-split
+seed runners. Renderer checkpoint schema v3 stores epoch/batch cursor and RNG
+states; the deterministic sampler can resume from the recorded batch position.
+A gated notebook smoke path independently checks all three renderer objectives
+and performs a fresh-optimizer reload plus independent-reference inference.
+Current-head CI and GPU execution remain required before these paths can be
+called validated.
+
+
+## CI checkpoint
+
+GitHub Actions passed on commit `b88d32d`: notebook static validation
+reported 35 code cells, and 32 unit tests passed. That successful run includes
+the full-history whitespace check and Python compilation. It predates the
+subsequent exact-resume, extra RNG verification, and final evaluator hardening
+commits. A fresh run on the current branch head is still required before those
+later changes are called CI-verified.
+
+
+## Fresh CI and annotation-contract repair (2026-12-08)
+
+A push-triggered GitHub Actions run passed on commit
+`c897f41770dcb7be167c9a30a092368760adf6c0` (run 115):
+- 35 notebook code cells passed static syntax and research-contract checks.
+- Python compilation passed for `scripts/` and `bacag/`.
+- `git diff --check` passed.
+- 34 unit tests passed.
+
+The run exposed a mismatch between the annotation reader and its schema/validator.
+The schema and validator now explicitly represent top-level verification and
+reviewed `complete_classes`; the semantic reader explicitly excludes the
+schema's `other` region from the seven-class planner target and rejects unknown
+classes. Regression tests cover these cases.
+
+This is CPU engineering validation only. It does not validate the actual
+semantic annotations, train the planner, load the diffusion renderer, or
+execute the GPU smoke test. The next CI run after the follow-up annotation
+reader/test commits is recorded separately; do not infer GPU readiness from CI.
+
+
+## Advanced confirmatory design added (2026-12-08)
+
+Added `docs/ADVANCED_EXPERIMENT_MATRIX.md` with:
+- Claim-aligned hypotheses and hard data/compute gates.
+- Planner and renderer baseline/ablation matrices.
+- Exact 1/3/5-shot support/query protocol and aggregation comparisons.
+- Independent brand/product retrieval, layout, OCR, quality, diversity, and efficiency metrics.
+- Paired statistics, cluster bootstrap, multiple-comparison correction, and human-evaluation design.
+- External baseline candidates: IP-Adapter, EasyRef, MS-Diffusion, PosterMaker, and optional DreamBooth/LoRA.
+- Per-run artifact requirements and paper-eligibility rules.
+
+This is an experimental protocol, not experimental evidence. No GPU run, generation output, trained confirmatory checkpoint, or new metric result is claimed by this documentation commit.
+
+
+## Verified Git-tree dataset discovery (2026-12-08)
+
+A recursive Git-tree audit on commit `b7a9948` corrected the in-repository inventory: 43 PinkVector PNGs and 51 VintageRed PNGs (94 tracked files, 93 unique byte contents; one exact duplicate pair). The 28-record MAdVerse-derived annotation JSON has seven groups, but all 28 recorded source image paths are absent from the current Git tree. This confirms that the existing MAdVerse annotation pilot is not currently paired with its source images.
+
+Added `docs/DATASET_DISCOVERY_2026-12-08.md` with a source-by-source acquisition assessment for PITA, CGL-Dataset v2, MAdVerse, RF1M, and conditional alternatives. These are acquisition candidates, not newly acquired training data or BACAG results. PITA is the closest product-centric ad/layout candidate; CGL is a layout-supervision candidate; MAdVerse is a potential brand-coverage source subject to source/product-ID recovery and non-commercial source terms; RF1M is a separate quality/reliability task.
+
+No external dataset archive was downloaded in this audit. No semantic labels were verified, no product-disjoint support/query set was created, and no GPU training or new quantitative result was produced. Keep all confirmatory metrics pending.

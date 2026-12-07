@@ -1,152 +1,103 @@
-<img src="assests/bacag_banner.png">
-
-<br>
-
 # BACAG: Brand-Aware Controllable Advertising Generation
 
-This repository contains the end-to-end BACAG pipeline for brand-aware advertisement generation and layout control. It combines dataset acquisition, brand-aware feature encoding, layout planning, and image rendering into one workflow designed for advertising creatives and marketing visuals.
+BACAG is a research prototype for controllable advertisement composition using separate brand-style references, product-identity references, semantic layout constraints, text, and diffusion-based rendering.
 
-The project is built around the notebook `BACAG_End_to_End.ipynb` and implements the full pipeline:
+**Research status:** the engineering pipeline is under active reconstruction. The repository contains source/design assets and an annotation pilot, but it does not yet contain a sufficiently curated, independently verified dataset or confirmatory GPU results. The presence of training and evaluation scripts is not evidence that experiments have been run.
 
-- data collection from MadVerse, VintageRed, PinkVector, OPA, CGL, and CreatiDesign sources
-- brand and product feature encoding using CLIP-based embeddings
-- layout layout planning with a transformer-based 4-element target predictor
-- identity-preserving rendering using SDXL + ControlNet + IP-Adapter + LoRA
-- ablation studies and evaluation for layout IoU and brand consistency
+## Research design
 
-## Methodology Diagram
-<img src="Methodlogy Diagram/methedology dig..png" alt="diagram" width="100%" />
+For each query advertisement, BACAG keeps two reference roles separate:
 
-## Project Overview
+- **Brand-style support:** 1, 3, or 5 images from distinct products of the same brand/style, excluding the query product.
+- **Product reference:** one separate image of the exact query product, from a different image and source group.
 
-BACAG stands for Brand-Aware Controllable Advertising Generation. The system is designed to model the structure and identity of real advertisements and then generate new brand-consistent ads with controlled composition.
+The semantic planner predicts one box and one presence score for each of seven classes: product, logo, headline, body copy, price, call to action, and background. A class is treated as absent only when it is explicitly listed in `complete_classes`; unreviewed classes are masked from presence loss and evaluation.
 
-It includes the following major stages:
+The renderer combines scene/text conditioning, brand support, product identity, and semantic layout. The query image is a supervision target, not an input to the planner.
 
-1. Dataset acquisition and preprocessing
-2. Brand registry construction and annotation generation
-3. Layout target extraction and normalization
-4. Brand/product/text conditioning encoder training
-5. Layout planner pretraining and fine-tuning
-6. Renderer training with identity-aware conditioning
-7. Evaluation, ablation testing, and visualization
+## Repository map
 
-## Repository Structure
+- `BACAG_End_to_End.ipynb` — end-to-end renderer and generation implementation.
+- `bacag/` — reference sampling, semantic annotation reader/model, and renderer contracts.
+- `scripts/` — dataset audit, split/reference manifest construction, training, prediction, evaluation, and multi-seed orchestration.
+- `schemas/semantic_annotations.schema.json` — semantic annotation contract.
+- `docs/` — dataset audit, experimental protocol, independent-reference design, and runbook.
+- `paper/` — manuscript draft and evidence ledger.
 
-```text
-.
-├── BACAG_End_to_End.ipynb         # main end-to-end training and generation pipeline
-├── README.md                      # project overview and usage guide
-├── requirements.txt               # Python dependencies
-├── .gitignore                     # ignores large generated outputs and virtual environments
-├── LICENSE                        # MIT license
-├── CONTRIBUTING.md                 # contribution guidelines
-├── bacag_workspace/
-│   ├── data/
-│   │   ├── annotations/
-│   │   └── raw/
-│   ├── checkpoints/
-│   ├── layout_pretrain_checkpoints/
-│   ├── renderer_checkpoints/
-│   ├── generated/
-│   ├── figures/
-│   ├── tables/
-│   └── logs/
-├── pinkvector.zip
-├── vintagered.zip
-└── Proposal/
-└── assests
-```
+## Environment
 
-## Key Features
-
-- End-to-end ad-generation pipeline from raw inspiration data to generated visuals
-- Brand-aware identity control using CLIP embeddings and brand reference groups
-- Layout-aware generation for product, headline, logo, and CTA placement
-- Diffusion-based rendering with control conditioning from depth maps
-- A/B ablation analysis across brand and layout configurations
-- Evaluation metrics for layout detection, brand consistency, and OCR-based quality
-
-## Environment Setup
-
-### Python version
-
-It is recommended to use Python 3.10 or 3.11.
-
-### Install dependencies
+Use Python 3.10 or 3.11. Install the project dependencies:
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate   # Linux/macOS
-# or
-.venv\Scripts\activate      # Windows PowerShell
-
+source .venv/bin/activate
+# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-## Quick Start
+GPU training requires a compatible CUDA/PyTorch environment and an approved GPU allocation. Do not launch long jobs on a shared login node. Record the repository commit, CUDA/driver, GPU model, package versions, model revisions, seeds, and dataset hashes for every run.
 
-1. Open the notebook `BACAG_End_to_End.ipynb` in Jupyter or VS Code.
-2. Run the notebook cells in order to:
-   - create the project folders
-   - download or load the data sources
-   - build the brand dataset
-   - train the layout planner
-   - train the renderer
-   - generate sample advertisements
-   - save metrics and visualizations
-3. Check outputs in:
-   - `bacag_workspace/generated/`
-   - `bacag_workspace/figures/`
-   - `bacag_workspace/tables/`
-   - `bacag_workspace/logs/`
+## Reproducible workflow
 
-## Data Notes
+### 1. Inventory source images
 
-This project expects the following data assets to be available in the repository workspace:
+```bash
+python scripts/audit_dataset.py --root "Original Paper Datasets" --output bacag_workspace/data/audit/image_manifest.csv --source-dataset repository_assets --license-status unknown
+```
 
-- `pinkvector.zip`
-- `vintagered.zip`
-- `bacag_workspace/data/raw/`
-- optional downloaded MadVerse, OPA, CGL, and CreatiDesign data sources
+The audit does not infer brand or product identity. Curate these fields from trustworthy provenance, document licenses, inspect near-duplicates, and record exclusions.
 
-Large raw datasets and checkpoints are not usually stored in GitHub repositories. They are better kept local or uploaded to a separate release/archive system.
+### 2. Curate and validate semantic annotations
 
-## Training Flow
+Create JSONL annotations using `schemas/semantic_annotations.schema.json`. Each record needs image metadata, top-level verification, region boxes in normalized xyxy coordinates, and explicit `complete_classes` for classes reviewed as present or absent.
 
-The notebook trains the system in stages:
+```bash
+python scripts/validate_annotations.py --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --dataset-root "Original Paper Datasets" --report bacag_workspace/data/annotations/validation.json
+```
 
-- layout planning on external layout samples
-- brand/product encoder training with contrastive matching
-- joint fine-tuning for brand-aware layout control
-- renderer training with depth-guided conditional diffusion
-- generated-image evaluation and report export
+OCR output and generic layout boxes are not semantic ground truth. Independently double-annotate a predeclared subset and adjudicate disagreements.
 
-## Outputs
+### 3. Freeze leakage-safe splits and references
 
-After running the pipeline, the repo produces:
+Build a curated CSV with `image_path,brand_id,product_id,split_group,split`. Do not guess product or brand IDs from filenames or folder names.
 
-- generated ad samples
-- evaluation CSVs
-- ablation tables
-- training curves
-- summary reports and JSON metrics
+```bash
+python scripts/build_grouped_splits.py --input bacag_workspace/data/curated_manifest.csv --output bacag_workspace/splits/seen_brand.json --protocol seen_brand_grouped
+python scripts/build_reference_triplets.py --manifest bacag_workspace/data/curated_manifest.csv --image-root "Original Paper Datasets" --target-split train --brand-shots 1 --output bacag_workspace/references/train_1shot.csv
+```
+
+Repeat reference-manifest creation for 3-shot and 5-shot. Validation/test targets use training references; held-out-brand queries use a separately declared support pool. The product-reference image remains a separate same-product side channel.
+
+### 4. Train and evaluate
+
+Train the semantic planner only after verified annotations and reference manifests exist:
+
+```bash
+python scripts/train_semantic_layout_planner.py --train-annotations bacag_workspace/data/annotations/train.jsonl --val-annotations bacag_workspace/data/annotations/validation.jsonl --train-triplets bacag_workspace/references/train_1shot.csv --val-triplets bacag_workspace/references/validation_1shot.csv --image-root "Original Paper Datasets" --output bacag_workspace/checkpoints/planner_seed17 --seed 17
+```
+
+Then export predictions and compute class-wise precision, recall, F1, IoU, and image-cluster bootstrap confidence intervals:
+
+```bash
+python scripts/predict_semantic_layout.py --annotations bacag_workspace/data/annotations/test.jsonl --triplets bacag_workspace/references/test_1shot.csv --image-root "Original Paper Datasets" --checkpoint bacag_workspace/checkpoints/planner_seed17/best_semantic_layout_planner.pt --output bacag_workspace/predictions/test_1shot.jsonl
+python scripts/evaluate_boxes.py --predictions bacag_workspace/predictions/test_1shot.jsonl --output bacag_workspace/metrics/test_1shot.json --bootstrap 2000
+```
+
+The renderer notebook requires both `BACAG_SEMANTIC_LAYOUT_CHECKPOINT` and `BACAG_REFERENCE_TRIPLETS_CSV`. Its gated smoke test is enabled with `BACAG_RUN_RENDERER_SMOKE_TEST=1`. Use `scripts/run_planner_seeds.py` and `scripts/run_renderer_seeds.py` only after a single-seed smoke test passes and fixed input manifests are frozen.
+
+See [docs/ADVANCED_EXPERIMENT_MATRIX.md](docs/ADVANCED_EXPERIMENT_MATRIX.md) for the full baseline/ablation/statistical matrix, [docs/PIPELINE_RUNBOOK.md](docs/PIPELINE_RUNBOOK.md) for the executable workflow, and [paper/RESULTS_STATUS.md](paper/RESULTS_STATUS.md) for the evidence ledger.
+
+## Dataset discovery and claim limitations
+
+The verified Git-tree inventory and external dataset acquisition strategy are documented in [docs/DATASET_DISCOVERY_2026-12-08.md](docs/DATASET_DISCOVERY_2026-12-08.md). The current tracked assets are 43 PinkVector and 51 VintageRed PNG files (94 files, 93 unique contents after one exact duplicate). The 28 MAdVerse-derived annotation records reference source images that are not present at their recorded paths in this repository.
+
+## Current dataset and claim limitations
+
+The repository snapshot contains 43 PinkVector files and 50 VintageRed files, including a duplicate-named VintageRed copy, plus a MAdVerse-derived annotation file with generic layout/OCR records. These are not 93 verified semantic advertisements. Stable product IDs, semantic region classes, verified absence labels, and complete provenance are not established by the existing annotations.
+
+Accordingly, do not claim semantic-layout accuracy, product-disjoint generalization, unseen-brand few-shot performance, or improved generation quality until the corresponding curated data, baselines, GPU runs, predictions, and statistical analyses are complete. Historical notebook numbers are exploratory only.
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
-
-## Contributing
-
-Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting changes.
-
-## Disclaimer
-
-This is a research-oriented project for creative advertising generation and experimental model training. Dataset access, GPU resources, and model download requirements may vary based on environment and network restrictions.
-=======
-# BACAG
-Brand-aware ad generation pipeline for creative and marketing visuals. Builds datasets, trains layout models, and generates controllable brand-focused advertisements from real ad examples.
-
-<div align="center">
-  <img src="assests/thank_you_banner.png">
-</div>
+The code repository is licensed under the terms in [LICENSE](LICENSE). Dataset and model assets may have separate terms; verify their provenance and licenses independently before redistribution or publication.
