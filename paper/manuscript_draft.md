@@ -56,9 +56,7 @@ The evaluation distinguishes:
 
 ### 4.1 Reference encoding
 
-The intended protocol evaluates $k \\in \\{1,3,5\\}$ product-disjoint
-brand-style support images, aggregated into a brand representation $z_b$.
-The implementation now accepts exactly $k \\in \\{1,3,5\\}$ product-disjoint
+The protocol evaluates $k \\in \\{1,3,5\\}$ product-disjoint
 brand-style references per query and aggregates their frozen CLIP features
 within each query. The separate same-product reference is encoded independently.
 The $k$-shot code path is implemented; its empirical behavior remains unverified
@@ -69,12 +67,11 @@ advertisement image as a conditioning input. Encoders used as evaluation metrics
 
 ### 4.2 Semantic layout representation
 
-Represent each region as a class label and normalized box $(x_1,y_1,x_2,y_2)$. The planner predicts class-specific regions conditioned on the brand, product,
-required text, and human-curated scene prompt; it never receives the target image. Layout labels must come from verified semantic annotation, not saliency heuristics or unverified OCR-box size rules.
+Represent each region as a class label and normalized box $(x_1,y_1,x_2,y_2)$. The planner predicts one box and one presence logit per semantic class, conditioned on brand, product, required text, and human-curated scene prompt; it never receives the target image. The presence objective uses masked binary cross-entropy: boxed classes are positive, explicitly reviewed absent classes are negative, and unreviewed classes are ignored. Layout labels must come from verified semantic annotation, not saliency heuristics or unverified OCR-box size rules.
 
 ### 4.3 Conditioning and rendering
 
-The renderer must receive the same semantic conditions during training and inference. The implementation must document exactly where brand, product, layout, and text representations enter the denoising network. All trainable modules claimed to be optimized must be included in the optimizer, and gradient-flow tests must verify that each intended loss reaches its target parameters.
+The renderer must receive the same semantic conditions during training and inference. The implementation must document exactly where brand, product, layout, and text representations enter the denoising network. All trainable modules claimed to be optimized must be included in the optimizer. The GPU smoke procedure independently measures gradients from diffusion, product-identity, and brand-identity objectives and rejects non-finite or zero gradient norms before proceeding.
 
 ### 4.4 Training objectives
 
@@ -110,7 +107,7 @@ Evaluate prompt-only, product-only, brand-only, brand+product, layout-only, and 
 
 ### 5.4 Metrics
 
-Report brand retrieval/consistency, product retrieval/identity, per-class layout IoU and center error, OCR exact match/CER/WER, blinded human judgments, latency, peak memory, and failure rate. Report every metric independently; avoid an arbitrary composite score.
+Report brand retrieval/consistency, product retrieval/identity, per-class layout IoU and center error, class-wise presence precision/recall/F1 at a predeclared presence threshold and IoU threshold, OCR exact match/CER/WER, blinded human judgments, latency, peak memory, and failure rate. Compute layout/presence 95% bootstrap intervals by resampling image IDs as clusters; unknown/unreviewed classes are excluded. Report every metric independently; avoid an arbitrary composite score.
 
 ### 5.5 Statistical analysis
 
