@@ -17,7 +17,7 @@ The layout raster uses slot-index colors only. It does not assert that the curre
 
 The renderer dataset is constructed from paths in `TRAIN_INDICES` only. It asserts that every renderer sample belongs to the training path set and excludes unannotated images from this training dataset.
 
-This is still an image-level split. The current annotations do not contain verified product IDs or near-duplicate groups, so product-disjoint and unseen-brand claims remain unsupported.
+This is still an image-level split. The current annotations do not contain verified product IDs or near-duplicate groups, so product-disjoint and unseen-brand claims remain unsupported. The current renderer training pair also derives the brand embedding and product crop from the same target advertisement; this is a paired reconstruction/self-conditioning setup, not an independently sampled few-shot brand/product-reference protocol. The generation gallery similarly uses each source image as its own reference and is qualitative only.
 
 ## Important experimental caveats
 
