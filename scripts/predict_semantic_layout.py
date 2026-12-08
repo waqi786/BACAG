@@ -61,7 +61,12 @@ def main():
     for target_path,row in sorted(triplets.items()):
         if row.get("target_split") != args.expected_target_split:
             raise ValueError(f"Expected {args.expected_target_split} targets, found {row.get('target_split')}")
-        expected_pool="support"
+        expected_pool = {
+            "train": "train_support",
+            "validation": "validation_support",
+            "test": "test_support",
+            "heldout_brand": "heldout_support",
+        }[row.get("target_split")]
         ref_splits=json.loads(row["brand_reference_splits"])
         ref_brands=json.loads(row["brand_reference_brand_ids"])
         ref_products=json.loads(row["brand_reference_product_ids"])
