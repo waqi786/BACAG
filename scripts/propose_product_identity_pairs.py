@@ -19,7 +19,7 @@ from PIL import Image
 
 
 def load_review_rows(path: str | Path, image_root: str | Path):
-    root = Path(image_root)
+    root = Path(image_root).resolve()
     rows = []
     seen = set()
     with Path(path).open(newline="", encoding="utf-8") as stream:
@@ -34,6 +34,8 @@ def load_review_rows(path: str | Path, image_root: str | Path):
                 raise ValueError(f"line {line_no}: duplicate image_id {image_id}")
             seen.add(image_id)
             path_abs = (root / relative).resolve()
+            if root != path_abs and root not in path_abs.parents:
+                raise ValueError(f"line {line_no}: image path escapes the declared image root")
             if not path_abs.is_file():
                 raise FileNotFoundError(f"line {line_no}: missing image {path_abs}")
             rows.append({**row, "image_id": image_id, "relative_path": relative,
