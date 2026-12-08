@@ -29,3 +29,19 @@ This file records what was checked on CPU, the exact commands, and the results. 
 - Any reported metric, baseline comparison, or Likert result.
 - The R mixed-effects model (R is not installed).
 - Citation details still open in `docs/CITATION_CHECK_2026-12-08.md`.
+
+## GPU smoke test, Kaggle Tesla T4 (plumbing check only, not a result)
+
+Commit eadacff. Script: scripts/sdxl_smoke.py. Library versions: torch 2.11.0+cu130, diffusers 0.43.0, transformers 5.27.0, peft 0.22.0. Model: stabilityai/stable-diffusion-xl-base-1.0 with madebyollin/sdxl-vae-fp16-fix. Resolution 512, LoRA rank 4, gradient checkpointing on.
+
+| Check | Result |
+|---|---|
+| Implemented terms with finite, non-zero gradients on their own adapter | identity, brand, layout: all ok |
+| Isolation (one adapter active per term) | each term moves only its own adapter; others no_grad |
+| Layout processors installed on attn2 layers | 70 |
+| Layout token position in prompt | 2 (token "product") |
+| Peak GPU memory | 10.45 GB |
+| Not implemented | text |
+| Exit code | 1, because text is not implemented (expected) |
+
+Notes: identity and brand targets are the same reference feature, so their losses are identical in this check. The layout gradient norm is small (0.0066 isolated) and must be watched in later runs. None of these numbers is a paper result.
