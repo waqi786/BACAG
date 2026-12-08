@@ -19,7 +19,9 @@ class ProductIdentityCandidateTests(unittest.TestCase):
         pairs = rank_candidate_pairs(rows, embeddings, top_k=2)
         self.assertEqual(len(pairs), 1)
         self.assertEqual((pairs[0]["image_id_a"], pairs[0]["image_id_b"]), ("a","b"))
-        self.assertEqual(pairs[0]["review_decision"], "")
+        self.assertEqual(pairs[0]["adjudicated_decision"], "")
+        self.assertEqual(pairs[0]["reviewer_1_decision"], "")
+        self.assertEqual(pairs[0]["reviewer_2_decision"], "")
         self.assertEqual(pairs[0]["same_product_id"], "")
         self.assertEqual(pairs[0]["source_leaf_label"], "leaf-1")
 
