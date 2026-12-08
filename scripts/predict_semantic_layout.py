@@ -82,6 +82,7 @@ def main():
         brand_abs=[(Path(args.image_root)/p).resolve() for p in ref_paths]
         if (len(ref_paths) not in (1,3,5) or len(set(brand_abs))!=len(brand_abs)
             or target_abs in brand_abs or product_abs in brand_abs or target_abs==product_abs
+            or product_crop_abs in brand_abs or target_abs==product_crop_abs or product_crop_abs==product_abs
             or not all(p.is_file() for p in brand_abs+[target_abs,product_abs,product_crop_abs])
             or not all(len(x)==len(ref_paths) for x in (ref_splits,ref_brands,ref_products,ref_groups))):
             raise ValueError(f"Invalid k-shot paths or reference metadata for {target_path}")
