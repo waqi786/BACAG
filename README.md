@@ -136,7 +136,7 @@ To evaluate generated-image OCR and frozen identity-retrieval predictions, prepa
 
 ```bash
 python scripts/evaluate_creatives.py --predictions predictions.jsonl --output-jsonl artifacts/metrics/per_query.jsonl --summary artifacts/metrics/summary.json
-python scripts/compare_paired_metrics.py --input artifacts/metrics/per_query.jsonl --baseline prompt_only --candidate BACAG --lower-is-better headline_text_cer headline_text_wer --output artifacts/metrics/paired_comparison.json
+python scripts/compare_paired_metrics.py --input artifacts/metrics/per_query.jsonl --baseline prompt_only --candidate BACAG --lower-is-better headline_text_cer headline_text_wer body_copy_text_cer body_copy_text_wer price_text_cer price_text_wer call_to_action_text_cer call_to_action_text_wer --output artifacts/metrics/paired_comparison.json
 ```
 
 Use the exact same held-out query IDs and the correct independent `cluster_id` for every method. OCR hypotheses must come from the same frozen OCR engine/version for all methods. See `docs/METRICS_EVALUATION_STANDARD.md` before interpreting any result.
