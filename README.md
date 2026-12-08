@@ -91,17 +91,17 @@ See [docs/ADVANCED_EXPERIMENT_MATRIX.md](docs/ADVANCED_EXPERIMENT_MATRIX.md) for
 
 ## Dataset discovery and claim limitations
 
-The verified Git-tree inventory and external dataset acquisition strategy are documented in [docs/DATASET_DISCOVERY_2026-12-08.md](docs/DATASET_DISCOVERY_2026-12-08.md). The current tracked assets are 43 PinkVector and 51 VintageRed PNG files (94 files, 93 unique contents after one exact duplicate). The 28 MAdVerse-derived annotation records reference source images that are not present at their recorded paths in this repository.
+The verified Git-tree inventory and external dataset acquisition strategy are documented in [docs/DATASET_DISCOVERY_2026-12-08.md](docs/DATASET_DISCOVERY_2026-12-08.md). The current tracked assets are 43 PinkVector and 51 VintageRed PNG files (94 files, 93 unique contents after one exact duplicate). The 28 MAdVerse-derived annotation records reference source images that are not stored in the repository; their corresponding official Advert Gallery archive members have been checksum-verified and decoded in an ephemeral workflow.
 
 
 ### MAdVerse pilot audit and recovery
 
-The legacy 28-record pilot has a reproducible audit in [docs/MADVERSE_PILOT_AUDIT.md](docs/MADVERSE_PILOT_AUDIT.md). The official Zenodo web and Advert Gallery annotation metadata have been downloaded with checksum verification. All 28 legacy pilot filenames match exactly one Advert Gallery metadata row, and all 28 leaf labels match the legacy brand-group keys. This is metadata reconciliation only: no product IDs are available and image bytes have not yet been verified.
+The legacy 28-record pilot has a reproducible audit in [docs/MADVERSE_PILOT_AUDIT.md](docs/MADVERSE_PILOT_AUDIT.md). The official Zenodo web and Advert Gallery annotation metadata have been downloaded with checksum verification. All 28 legacy pilot filenames match exactly one Advert Gallery metadata row, and all 28 leaf labels match the legacy brand-group keys. The 28/28 pilot source images have since passed byte-level archive verification (SHA-256, dimensions, successful decode). Product IDs remain unavailable, so this does not establish product-disjoint episodes or semantic ground truth.
 
 - Regenerate the legacy pilot audit: `python scripts/audit_madverse_pilot.py`
 - Acquire official metadata: `python scripts/acquire_madverse_metadata.py`
 - Reconcile metadata: `python scripts/audit_madverse_metadata.py --web-metadata ... --adgal-metadata ...`
-- After downloading/extracting the official Advert Gallery archive locally, verify and optionally extract only the 28 pilot images: `python scripts/verify_madverse_pilot_images.py --archive ... --adgal-metadata ... --extract-dir ...`
+- Re-run byte-level verification or optionally extract only the 28 pilot images locally: `python scripts/verify_madverse_pilot_images.py --archive ... --adgal-metadata ... --extract-dir ...`
 
 The [metadata acquisition workflow](https://github.com/waqi786/BACAG/actions/workflows/acquire-madverse-metadata.yml) uploads metadata and a pilot mapping report. The [image verification workflow](https://github.com/waqi786/BACAG/actions/workflows/verify-madverse-pilot-images.yml) downloads the 925.8 MB archive ephemerally and uploads only image dimensions and SHA-256 verification manifests—never the source images or archive.
 ## Current dataset and claim limitations
