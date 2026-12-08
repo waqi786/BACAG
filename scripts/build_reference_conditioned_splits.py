@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Build product-disjoint target splits with a separate, non-target support pool.
 
-Every product receives a support image from one source group. All remaining
-source groups for that product are assigned to exactly one target partition.
-Thus product identity never appears among train/validation/test targets, and
-support images are never themselves targets. The support pool supplies both
-the same-product crop and k different-product brand-style references.
+Every product receives a support image from one source group. Its support
+image is assigned to the matching target partition's support pool
+(train_support, validation_support, test_support, or heldout_support). All
+remaining source groups for that product are assigned to exactly one target
+partition. Support pools are isolated, so validation/test references are not
+exposed to training as conditioning images.
 """
 from __future__ import annotations
 
@@ -256,7 +257,7 @@ def build_splits(rows, protocol, seed=20261208, brand_shots=1,
     # never in multiple target partitions.
     target_owners = defaultdict(set)
     for row in output:
-        if row["split"] != "support":
+        if not row["split"].endswith("_support"):
             target_owners[(row["brand_id"], row["product_id"])].add(row["split"])
     for product_key, splits in target_owners.items():
         if len(splits) > 1:
@@ -282,7 +283,7 @@ def build_splits(rows, protocol, seed=20261208, brand_shots=1,
             "Every product has a support-only source group. Remaining source groups "
             "for that product belong to one target partition only. Support images "
             "are conditioning inputs and never gradient targets. Both brand-style "
-            "and same-product references are drawn from the support pool."
+            "and same-product references are drawn from the matching partition-specific support pool."
         ),
     }
 
