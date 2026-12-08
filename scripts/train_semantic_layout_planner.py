@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Train a semantic layout planner from verified annotations and independent refs."""
 from __future__ import annotations
-import argparse, csv, json, random
+import argparse, csv, hashlib, json, random
 from pathlib import Path
 
 import numpy as np
@@ -30,6 +30,16 @@ class TripletLayoutDataset(Dataset):
                 target = (self.root / row["target_image"]).resolve()
                 brand_refs = [(self.root / p).resolve() for p in json.loads(row["brand_reference_images"])]
                 product_ref = (self.root / row["product_reference_image"]).resolve()
+                crop_relative = (row.get("product_reference_crop_path") or "").strip()
+                if not crop_relative:
+                    raise ValueError("Planner triplets require verified product-reference crops; full reference ads are disabled.")
+                product_ref_crop = (self.root / crop_relative).resolve()
+                crop_sha256 = (row.get("product_reference_crop_sha256") or "").strip()
+                crop_annotation_id = (row.get("product_reference_crop_annotation_id") or "").strip()
+                if not crop_sha256 or not crop_annotation_id or self.root.resolve() not in product_ref_crop.parents or not product_ref_crop.is_file():
+                    raise ValueError(f"Missing or unprovenanced product-reference crop: {product_ref_crop}")
+                if hashlib.sha256(product_ref_crop.read_bytes()).hexdigest() != crop_sha256:
+                    raise ValueError(f"Product-reference crop checksum mismatch: {product_ref_crop}")
                 if len(brand_refs) not in (1, 3, 5) or len(set(brand_refs)) != len(brand_refs):
                     raise ValueError("Planner requires 1, 3, or 5 distinct brand reference images")
                 if row.get("target_split") != expected_target_split:
@@ -63,7 +73,7 @@ class TripletLayoutDataset(Dataset):
                 scene_prompt=(row.get("scene_prompt") or "").strip()
                 if not scene_prompt:
                     raise ValueError(f"Missing human-curated scene_prompt for target {target}")
-                self.rows.append((target, tuple(brand_refs), product_ref, boxes, mask, presence, presence_mask, " ".join(texts) or "advertisement", scene_prompt))
+                self.rows.append((target, tuple(brand_refs), product_ref_crop, boxes, mask, presence, presence_mask, " ".join(texts) or "advertisement", scene_prompt))
         if not self.rows:
             raise ValueError("No matched verified annotation/reference triplets")
 
