@@ -132,5 +132,7 @@ The canonical dataset workflow and research governance documents are maintained 
 - [Bounded public dataset acquisition](scripts/download_public_datasets.py)
 - [Manifest integrity validator](scripts/validate_manifest.py)
 - [Brand-disjoint split builder](scripts/make_brand_disjoint_splits.py)
+- [Reviewer stress test and publication evidence gates](docs/REVIEWER_STRESS_TEST.md)
+
 
 Tracked PinkVector/VintageRed images and MAdVerse pilot metadata are candidate research assets, not automatically verified benchmark data. Check source provenance, licensing, duplicate groups, brand/product identity, and semantic annotations before using them for training or evaluation. Third-party raw images must not be redistributed unless their applicable terms permit it.
