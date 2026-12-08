@@ -33,7 +33,7 @@ class ReferenceSamplingTests(unittest.TestCase):
             path, rows = self._manifest(root)
             records = load_ad_manifest(path)
             triplets = build_reference_triplets(records, "train", 19)
-            self.assertEqual(len(triplets), len(rows))
+            self.assertEqual(len(triplets), sum(r["split"] == "train" for r in rows))
             for triplet in triplets:
                 self.assertNotEqual(triplet.target.image_path, triplet.brand_reference.image_path)
                 self.assertNotEqual(triplet.target.image_path, triplet.product_reference.image_path)
