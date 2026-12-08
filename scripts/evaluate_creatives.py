@@ -14,6 +14,9 @@ This script does not run OCR or infer ground truth.
 from __future__ import annotations
 import argparse,json
 from pathlib import Path
+import sys
+ROOT=Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path: sys.path.insert(0,str(ROOT))
 from bacag.evaluation import text_metrics,retrieval_metrics
 
 def main():
