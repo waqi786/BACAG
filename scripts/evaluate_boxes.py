@@ -81,6 +81,41 @@ def _metrics(rows, threshold, iou_threshold):
     }
 
 
+
+def per_image_metric_rows(records, threshold=0.5, iou_threshold=0.5,
+                          cluster_field="image_id", method="unspecified"):
+    """Export per-image macro/class metrics for paired cluster-aware tests."""
+    by_image=defaultdict(list)
+    for row in records:
+        by_image[str(row["image_id"])].append(row)
+    output=[]
+    for image_id,rows in sorted(by_image.items()):
+        clusters={str(r[cluster_field]) for r in rows if cluster_field in r and str(r[cluster_field]).strip()}
+        if len(clusters)!=1:
+            raise ValueError(f"image {image_id}: expected exactly one {cluster_field}, got {clusters}")
+        by_class=defaultdict(list)
+        for row in rows: by_class[row["class"]].append(row)
+        class_results={cls:_metrics(items,threshold,iou_threshold) for cls,items in by_class.items()}
+        f1_values=[m["f1"] for m in class_results.values()]
+        iou_values=[m["mean_iou_on_gt"] for m in class_results.values() if m["mean_iou_on_gt"] is not None]
+        center_values=[m["mean_center_error_on_gt"] for m in class_results.values() if m["mean_center_error_on_gt"] is not None]
+        values={
+            "layout_macro_f1":sum(f1_values)/len(f1_values) if f1_values else None,
+            "layout_macro_mean_iou_on_gt":sum(iou_values)/len(iou_values) if iou_values else None,
+            "layout_macro_mean_center_error_on_gt":sum(center_values)/len(center_values) if center_values else None,
+        }
+        for name,value in values.items():
+            if value is not None:
+                output.append({"query_id":image_id,"cluster_id":next(iter(clusters)),
+                    "method":method,"metric":name,"value":value})
+        for cls,metrics in class_results.items():
+            for name in ("f1","mean_iou_on_gt"):
+                value=metrics[name]
+                if value is not None:
+                    output.append({"query_id":image_id,"cluster_id":next(iter(clusters)),
+                        "method":method,"metric":f"layout_{cls}_{name}","value":value})
+    return output
+
 def evaluate(records, bootstrap=2000, seed=2026, threshold=0.5,
              iou_threshold=0.5, bootstrap_unit="image"):
     if bootstrap < 100:
@@ -178,6 +213,10 @@ def main():
         "--bootstrap-unit", choices=tuple(CLUSTER_FIELDS), default="image",
         help="Resampling unit; use brand for unseen-brand claims and product for product-level claims.",
     )
+    ap.add_argument("--per-query-output", default=None,
+        help="Optional JSONL long-form per-image metrics for paired comparison.")
+    ap.add_argument("--method", default="unspecified",
+        help="Method identifier used in --per-query-output.")
     args = ap.parse_args()
     records = []
     with open(args.predictions, encoding="utf-8") as stream:
@@ -202,6 +241,12 @@ def main():
     )
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     Path(args.output).write_text(json.dumps(report, indent=2), encoding="utf-8")
+    if args.per_query_output:
+        cluster_field=CLUSTER_FIELDS[args.bootstrap_unit]
+        paired=per_image_metric_rows(records,args.presence_threshold,args.iou_threshold,
+                                     cluster_field,args.method)
+        destination=Path(args.per_query_output); destination.parent.mkdir(parents=True,exist_ok=True)
+        destination.write_text("".join(json.dumps(x)+"\\n" for x in paired),encoding="utf-8")
     print(json.dumps(report, indent=2))
 
 
