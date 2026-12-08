@@ -123,7 +123,7 @@ A GitHub Actions workflow downloaded the official Advert Gallery archive ephemer
 - 167 perceptual-hash near-duplicate candidate pairs excluding exact duplicates; these remain visual-review candidates.
 - The metadata hierarchy contains 165 source leaf-label groups across 11 categories and 36 subcategories. These are source taxonomy labels, not necessarily normalized corporate brands or product lines.
 
-A DINOv2-base CPU workflow embedded all 1,947 images and produced 11,270 unique nearest-neighbour candidate pairs in the unrestricted top-10 run. The summary explicitly records zero automatic identity assignments. All 11,270 pairs are pending human adjudication. A subsequent workflow revision applies a cosine-similarity >= 0.95 threshold only to prioritize a smaller manual review queue; the threshold is not a calibrated identity probability and does not assign product IDs.
+A DINOv2-base CPU workflow embedded all 1,947 images and produced 11,270 unique nearest-neighbour candidate pairs in the unrestricted top-10 run. The summary explicitly records zero automatic identity assignments. All 11,270 pairs are pending human adjudication. A subsequent workflow revision applies a cosine-similarity >= 0.95 threshold only to prioritize a smaller manual review queue. Filtering the unrestricted candidate artifact yields 263 priority pairs. The threshold is not a calibrated identity probability and does not assign product IDs.
 
 The review artifact is available from GitHub Actions run [48015638362](https://github.com/waqi786/BACAG/actions/runs/48015638362). It contains image manifests, duplicate candidates, and reviewer CSVs—not the source images. The raw archive was not committed to the repository or uploaded as an artifact.
 
