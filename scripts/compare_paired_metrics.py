@@ -59,7 +59,6 @@ def compare(records, baseline, candidate, direction="higher", bootstrap=5000,
     for (query,metric),vals in table.items():
         if baseline not in vals or candidate not in vals: continue
         delta=vals[candidate]-vals[baseline]
-        if direction=="lower": delta=-delta
         by_metric[metric].append((query,clusters[(query,metric)],delta))
     incomplete = [(query, metric) for (query, metric), vals in table.items()
                   if (baseline in vals) != (candidate in vals)]
