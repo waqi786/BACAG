@@ -11,7 +11,7 @@ from torch.utils.data import Dataset, DataLoader
 from transformers import CLIPModel, CLIPProcessor
 
 from bacag.semantic_layout_data import VerifiedSemanticLayoutDataset, SEMANTIC_CLASSES
-from bacag.semantic_layout_model import SemanticLayoutPlanner, FeatureAdapter, masked_layout_loss, masked_presence_loss
+from bacag.semantic_layout_model import SemanticLayoutPlanner, FeatureAdapter, BrandSetAggregator, masked_layout_loss, masked_presence_loss
 
 
 class TripletLayoutDataset(Dataset):
@@ -135,7 +135,8 @@ def main():
     scene_adapter=FeatureAdapter(embed_dim,embed_dim).to(device)
     text_adapter=FeatureAdapter(embed_dim,embed_dim).to(device)
     model=SemanticLayoutPlanner(embed_dim=embed_dim,num_classes=len(SEMANTIC_CLASSES)).to(device)
-    trainable=list(model.parameters())+list(brand_adapter.parameters())+list(product_adapter.parameters())+list(scene_adapter.parameters())+list(text_adapter.parameters())
+    brand_set_aggregator=BrandSetAggregator(embed_dim=embed_dim).to(device)
+    trainable=list(model.parameters())+list(brand_set_aggregator.parameters())+list(brand_adapter.parameters())+list(product_adapter.parameters())+list(scene_adapter.parameters())+list(text_adapter.parameters())
     optimizer=torch.optim.AdamW(trainable,lr=args.lr)
     output=Path(args.output); output.mkdir(parents=True,exist_ok=True)
     best=float("inf"); history=[]
@@ -153,16 +154,16 @@ def main():
     def brand_set_features(reference_sets):
         flat=[image for refs in reference_sets for image in refs]
         features=image_features(flat)
-        pooled=[]; offset=0
+        sets=[]; offset=0
         for refs in reference_sets:
-            count=len(refs); pooled.append(features[offset:offset+count].mean(dim=0)); offset+=count
-        return torch.stack(pooled)
+            count=len(refs); sets.append(features[offset:offset+count]); offset+=count
+        return sets
 
     for epoch in range(args.epochs):
-        model.train(); brand_adapter.train(); product_adapter.train(); scene_adapter.train(); text_adapter.train(); train_losses=[]
+        model.train(); brand_set_aggregator.train(); brand_adapter.train(); product_adapter.train(); scene_adapter.train(); text_adapter.train(); train_losses=[]
         for targets,brands,products,boxes,mask,presence,presence_mask,texts,scene_prompts in train_loader:
             target_raw=text_features(scene_prompts)
-            brand_raw=brand_set_features(brands)
+            brand_raw=brand_set_aggregator(brand_set_features(brands))
             product_raw=image_features(products)
             text_raw=text_features(texts)
             scene_feat=scene_adapter(target_raw)
@@ -180,11 +181,11 @@ def main():
             torch.nn.utils.clip_grad_norm_(trainable,1.0)
             optimizer.step(); train_losses.append(float(loss.detach().cpu()))
 
-        model.eval(); brand_adapter.eval(); product_adapter.eval(); scene_adapter.eval(); text_adapter.eval(); val_losses=[]; val_ious=[]; presence_correct=[]; presence_tp=presence_fp=presence_fn=0
+        model.eval(); brand_set_aggregator.eval(); brand_adapter.eval(); product_adapter.eval(); scene_adapter.eval(); text_adapter.eval(); val_losses=[]; val_ious=[]; presence_correct=[]; presence_tp=presence_fp=presence_fn=0
         with torch.no_grad():
             for targets,brands,products,boxes,mask,presence,presence_mask,texts,scene_prompts in val_loader:
                 target_raw=text_features(scene_prompts)
-                brand_raw=torch.stack([image_features(refs).mean(dim=0) for refs in brands])
+                brand_raw=brand_set_aggregator([image_features(refs) for refs in brands])
                 product_raw=image_features(products)
                 text_raw=text_features(texts)
                 target_feat=scene_adapter(target_raw)
@@ -222,6 +223,7 @@ def main():
             torch.save({"model":model.state_dict(),
                         "adapters":{"brand":brand_adapter.state_dict(),"product":product_adapter.state_dict(),
                                     "scene":scene_adapter.state_dict(),"text":text_adapter.state_dict()},
+                        "brand_set_aggregator":brand_set_aggregator.state_dict(),
                         "optimizer":optimizer.state_dict(),"epoch":epoch+1,"seed":args.seed,
                         "presence_weight":args.presence_weight,"loader_generator_state":loader_generator.get_state(),
                         "classes":list(SEMANTIC_CLASSES),"clip_model":args.clip_model,
