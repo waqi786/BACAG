@@ -434,3 +434,15 @@ The planner training and inference scripts now support two explicitly recorded b
 - `mean`: arithmetic mean of normalized per-reference features.
 
 The checkpoint records the aggregation mode and, when applicable, the trained set-encoder weights. The inference script loads the matching path. The planner HPC template runs both modes with seeds 17, 42, and 2026 on identical fixed manifests, producing a matched six-run comparison. This is an executable experiment design, not a completed GPU result; no performance winner is claimed.
+
+## End-to-end identity-evaluation tooling extension (2026-12-08)
+
+Added:
+- `scripts/extract_generated_region_crops.py`: extracts predicted product/logo regions from generated outputs and records whether boxes are predicted or oracle.
+- `scripts/build_identity_retrieval_predictions.py`: ranks generated crops against frozen, human-verified brand/product galleries with DINOv2; it does not assign identity labels.
+- `scripts/evaluate_creatives.py`: computes OCR exact/CER/WER and retrieval Recall@K/AP/MRR rows for paired analysis.
+- Tests for crop extraction and frozen gallery ranking.
+
+The CI run covering these additions passed 120 unit tests at commit `dc775e24cac07463919e5a49ad7aea57bb31cdca`. These are software validation results, not advertisement-generation performance results. The current branch has subsequent documentation/validation changes and is running fresh CI.
+
+
