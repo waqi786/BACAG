@@ -16,7 +16,8 @@ Not in this session: the layout term (cross-attention) and the text term (OCR). 
 
 Nothing here produces a paper result. Record the GPU type, the peak memory, and the JSON output, then stop."""
 
-CODE = '''import os, json, subprocess, sys
+CODE = '''
+import os, json, subprocess, sys
 REPO = "/kaggle/working/BACAG"
 if not os.path.isdir(REPO):
     subprocess.run(["git", "clone", "--depth", "1", "https://github.com/waqi786/BACAG.git", REPO], check=True)
@@ -26,19 +27,23 @@ subprocess.run(["git", "-C", REPO, "log", "--oneline", "-1"], check=True)
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "diffusers", "transformers", "peft", "accelerate", "safetensors", "pytest"], check=True)
 import torch
 print("cuda:", torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else "none")
-subprocess.run([sys.executable, "-m", "pytest", "-q", "tests/test_sdxl_smoke.py", "tests/test_renderer_objectives.py", "tests/test_renderer_train.py", "tests/test_preflight.py", "tests/test_generate_synthetic_brands.py"], check=True, cwd=REPO)
+subprocess.run([sys.executable, "-m", "pytest", "-q", "tests/test_sdxl_smoke.py", "tests/test_renderer_objectives.py", "tests/test_renderer_train.py", "tests/test_preflight.py", "tests/test_generate_synthetic_brands.py", "tests/test_layout_attention.py", "tests/test_ocr_crnn.py"], check=True, cwd=REPO)
 if not torch.cuda.is_available():
     raise SystemExit("No GPU. Turn on a GPU accelerator in the notebook settings, then run again.")
 subprocess.run([sys.executable, "scripts/generate_synthetic_brands.py", "--output", "/kaggle/working/synth", "--brands", "2", "--products-per-brand", "1", "--ads-per-product", "2"], check=True, cwd=REPO)
-manifest = json.loads(open("/kaggle/working/synth/manifest.jsonl").readline())
+subprocess.run([sys.executable, "scripts/generate_synthetic_brands.py", "--output", "/kaggle/working/synth_ocr", "--brands", "20", "--products-per-brand", "2", "--ads-per-product", "8", "--seed", "17"], check=True, cwd=REPO)
 os.makedirs("/kaggle/working/out", exist_ok=True)
+subprocess.run([sys.executable, "scripts/train_ocr_crnn.py", "--annotations", "/kaggle/working/synth_ocr/annotations.jsonl", "--image-root", "/kaggle/working/synth_ocr", "--steps", "6000", "--output", REPO + "/bacag_workspace/checkpoints/ocr_crnn.pt", "--metrics", "/kaggle/working/out/ocr_metrics.json"], check=True, cwd=REPO)
+print(open("/kaggle/working/out/ocr_metrics.json").read())
+manifest = json.loads(open("/kaggle/working/synth/manifest.jsonl").readline())
 smoke = subprocess.run([sys.executable, "scripts/sdxl_smoke.py", "--image", "/kaggle/working/synth/" + manifest["image_path"], "--resolution", "512", "--rank", "4", "--output", "/kaggle/working/out/sdxl_smoke.json"], cwd=REPO)
 print("sdxl smoke exit code:", smoke.returncode)
 if os.path.exists("/kaggle/working/out/sdxl_smoke.json"):
     print(open("/kaggle/working/out/sdxl_smoke.json").read())
 for mode in ("joint", "sequential"):
     subprocess.run([sys.executable, "scripts/renderer_train.py", "--mode", mode, "--backend", "stub", "--steps", "3", "--output", f"/kaggle/working/out/stub_{mode}.json"], check=True, cwd=REPO)
-print("done")'''
+print("done")
+'''
 
 MD_RECORD = """## What to record
 
