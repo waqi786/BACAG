@@ -131,3 +131,20 @@ python scripts/extract_generated_region_crops.py \
 ```
 
 The crop manifest supplies generated `product_crop` and `brand_crop` paths. It also preserves failed generations and missing predicted regions with null crop paths; the retrieval evaluator emits an empty ranking for those cases, producing zero Recall/AP/MRR rather than silently dropping the query. Join these rows with a frozen human-verified product/brand gallery and relevant-ID list to create the retrieval episode JSONL. Oracle-box crops may be reported only as an upper-bound diagnostic and must not replace predicted-layout primary results.
+
+For paired layout inference, the box evaluator can also emit per-image macro and class-wise metrics. Run each method on the same frozen query set, then concatenate the per-query JSONL files before using the paired comparison script:
+
+```bash
+python scripts/evaluate_boxes.py --predictions bacag_predictions.jsonl \
+  --output artifacts/layout/bacag_summary.json --bootstrap-unit brand \
+  --per-query-output artifacts/layout/bacag_per_query.jsonl --method BACAG
+python scripts/evaluate_boxes.py --predictions baseline_predictions.jsonl \
+  --output artifacts/layout/baseline_summary.json --bootstrap-unit brand \
+  --per-query-output artifacts/layout/baseline_per_query.jsonl --method prompt_only
+cat artifacts/layout/bacag_per_query.jsonl artifacts/layout/baseline_per_query.jsonl > artifacts/layout/paired.jsonl
+python scripts/compare_paired_metrics.py --input artifacts/layout/paired.jsonl \
+  --baseline prompt_only --candidate BACAG --output artifacts/layout/paired_stats.json
+```
+
+The box evaluator's summary report contains its own cluster-bootstrap intervals. The per-query file enables paired method-difference inference. The independent cluster field must be present and consistent for each image across methods.
+
