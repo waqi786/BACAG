@@ -44,7 +44,7 @@ Let a training collection contain advertisements with images and verified semant
 - a separate product reference image or crop $I_p$ for the query product;
 - a creative brief $c$ containing campaign intent and required text;
 - a human-curated scene prompt $s$ describing the intended composition;
-- a semantic layout specification $L$ with target regions and optional constraints.
+- semantic layout labels $L$ are available only as training/evaluation supervision; at inference the planner predicts $\\hat L$ from the supplied references, brief, and scene prompt.
 
 The planner predicts layout from independent brand, product, text, and scene-prompt embeddings. The target advertisement image is used only as a supervision target and annotation source, never as a planner conditioning input. The generator produces an image $\\hat I = G(R_b, I_p, c, s, \\hat L)$, where $\\hat L$ is the planner output. Required copy and scene prompts must be prepared independently of the target's visual layout. Until this provenance is established for every evaluation example, target-derived OCR copy or reverse-engineered scene prompts must be reported as oracle conditions rather than evidence of general user-brief understanding. The desired output should preserve brand characteristics, retain the product's visual identity, satisfy semantic spatial constraints, and render required text accurately; exact text rendering remains an empirical requirement, not an assumed capability.
 
@@ -80,15 +80,18 @@ The renderer must receive the same semantic conditions during training and infer
 
 ### 4.4 Training objectives
 
-A candidate objective is:
+The implemented objectives are trained in two stages, not as one unverified joint loss. The semantic planner is trained with a masked box/presence objective:
 \[
-\mathcal L = \lambda_{diff}\mathcal L_{diff}
-+ \lambda_{brand}\mathcal L_{brand}
-+ \lambda_{product}\mathcal L_{product}
-+ \lambda_{layout}\mathcal L_{layout}
-+ \lambda_{text}\mathcal L_{text}.
+\mathcal L_{planner}=\lambda_{box}\mathcal L_{box}
++\lambda_{presence}\mathcal L_{presence}.
 \]
-Each term must be defined against a valid target and implemented with differentiable operations. We will not report an objective term as active if its gradient is detached or its module is absent from the optimizer.
+The renderer currently uses:
+\[
+\mathcal L_{renderer}=\lambda_{diff}\mathcal L_{diff}
++\lambda_{product}\mathcal L_{product}
++\lambda_{brand}\mathcal L_{brand}.
+\]
+Predicted semantic layout and text are supplied as conditioning inputs, but the current renderer does not implement a separate differentiable layout-fidelity or exact-text-rendering loss. OCR is an evaluation diagnostic only. Do not claim an active \(\mathcal L_{text}\) or \(\mathcal L_{layout}\) renderer objective until it is implemented, validated, and shown to have finite non-zero gradients to the intended trainable parameters.
 
 ## 5. Experimental Setup
 
