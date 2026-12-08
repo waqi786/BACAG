@@ -60,7 +60,7 @@ Never collapse these dimensions into one unvalidated scalar. A method can improv
 - scripts/compare_paired_metrics.py performs paired cluster bootstrap and sign-flip tests from JSONL. It gives equal inferential weight to independent clusters and uses exact sign-flip enumeration for up to 16 clusters.
 - The box evaluator reports class-wise presence/IoU metrics with cluster-bootstrap intervals. Use brand bootstrap for unseen-brand claims and product bootstrap for product-level claims when the data support those units.
 - Predeclare one primary endpoint and one primary comparator. Secondary endpoints are multiplicity-corrected. Report effect sizes and intervals, not only p-values.
-- Three model seeds are a practical minimum, not a guarantee of adequate statistical power. Determine sample size/power from a pilot variance estimate without using the confirmatory test set.
+- Three model seeds are a practical minimum for model-training variability, not a guarantee of adequate statistical power. For a two-sided exact sign-flip test, fewer than six nonzero independent clusters cannot attain p < 0.05 (minimum attainable p = 2 / 2^n); ten or more independent clusters are preferable for cluster-bootstrap interval stability. The comparison script reports this resolution limit and warns when cluster counts are small. Determine sample size/power from a pilot variance estimate without using the confirmatory test set.
 
 ## 5. Human study minimum
 - Recruit raters who did not build the system; blind method identity and randomize presentation order.
