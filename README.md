@@ -36,6 +36,7 @@ The interactive creative-workspace requirements and acceptance criteria are in [
 - `bacag/compositor.py` — deterministic product/logo and exact-copy composition stage (tested independently of diffusion rendering).
 - `bacag/evaluation.py` — reusable OCR text, retrieval, box-geometry, and layout-constraint metrics.
 - `scripts/run_compositor.py` — executable local campaign composition pipeline from a JSON project manifest.
+- `bacag/local_app.py` — local-only browser studio for composing and previewing creatives without a cloud service.
 - `scripts/evaluate_creatives.py` — converts frozen OCR and identity-retrieval predictions into paired, per-query metric records.
 - `scripts/` — dataset audit, split/reference manifest construction, training, prediction, evaluation, and multi-seed orchestration.
 - `schemas/semantic_annotations.schema.json` — semantic annotation contract.
@@ -110,6 +111,16 @@ python scripts/evaluate_boxes.py --predictions bacag_workspace/predictions/test_
 The renderer notebook requires `BACAG_SEMANTIC_LAYOUT_CHECKPOINT`, crop-enriched `BACAG_REFERENCE_TRIPLETS_CSV` for training, and a separate crop-enriched `BACAG_EVAL_REFERENCE_TRIPLETS_CSV` for validation/test generation. Product references must be crops from adjudicated semantic product boxes, not full reference advertisements. Its gated smoke test is enabled with `BACAG_RUN_RENDERER_SMOKE_TEST=1`. Use `scripts/run_planner_seeds.py` and `scripts/run_renderer_seeds.py` only after a single-seed smoke test passes and both manifests are frozen.
 
 See [docs/ADVANCED_EXPERIMENT_MATRIX.md](docs/ADVANCED_EXPERIMENT_MATRIX.md) for the full baseline/ablation/statistical matrix, [docs/PIPELINE_RUNBOOK.md](docs/PIPELINE_RUNBOOK.md) for the executable workflow, and [paper/RESULTS_STATUS.md](paper/RESULTS_STATUS.md) for the evidence ledger.
+
+## Launch the local browser studio
+
+Start the local-only creative studio from the repository root:
+
+```bash
+python -m bacag.local_app --root . --host 127.0.0.1 --port 8765
+```
+
+Open `http://127.0.0.1:8765`, place your licensed images in `assets/`, and enter their relative paths, layout regions, and exact copy. The app writes a PNG and JSON report under `outputs/local_app/`. It binds to loopback by default and rejects asset paths that escape the repository root. This is a functional local composition UI, not yet the complete drag-and-drop campaign editor or diffusion inference interface.
 
 ## Run the deterministic prototype
 
