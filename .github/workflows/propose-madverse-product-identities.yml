@@ -49,7 +49,7 @@ jobs:
         run: >-
           python scripts/propose_product_identity_pairs.py
           --review-csv artifacts/madverse_archive_audit/identity_review.csv
-          --image-root artifacts/madverse/extracted/Advert_Gallery
+          --image-root artifacts/madverse/extracted
           --output artifacts/madverse_archive_audit/product_identity_candidates.csv
           --model facebook/dinov2-base
           --batch-size 8 --top-k 10 --device cpu
