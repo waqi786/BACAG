@@ -1,6 +1,6 @@
 import unittest
 import torch
-from bacag.semantic_layout_model import SemanticLayoutPlanner, masked_layout_loss, masked_presence_loss
+from bacag.semantic_layout_model import SemanticLayoutPlanner, BrandSetAggregator, masked_layout_loss, masked_presence_loss
 
 
 class SemanticLayoutModelTests(unittest.TestCase):
@@ -59,5 +59,24 @@ class SemanticLayoutModelTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             masked_layout_loss(torch.zeros(1,7,4),torch.zeros(1,7,4),torch.zeros(1,7,dtype=torch.bool))
 
+
+    def test_brand_set_aggregator_is_permutation_invariant(self):
+        torch.manual_seed(7)
+        aggregator=BrandSetAggregator(embed_dim=32,num_heads=4,num_layers=2).eval()
+        refs=torch.randn(5,32)
+        with torch.no_grad():
+            original=aggregator([refs])
+            permuted=aggregator([refs[torch.tensor([3,0,4,1,2])]])
+            mixed=aggregator([refs[:1],refs[:3],refs])
+        self.assertTrue(torch.allclose(original,permuted,atol=1e-6,rtol=1e-6))
+        self.assertEqual(tuple(mixed.shape),(3,32))
+
+    def test_brand_set_aggregator_receives_gradients(self):
+        aggregator=BrandSetAggregator(embed_dim=32,num_heads=4,num_layers=1)
+        refs=[torch.randn(1,32),torch.randn(3,32),torch.randn(5,32)]
+        output=aggregator(refs)
+        output.square().mean().backward()
+        self.assertIsNotNone(aggregator.pool_query.grad)
+        self.assertTrue(torch.isfinite(aggregator.pool_query.grad).all().item())
 
 if __name__=="__main__": unittest.main()
