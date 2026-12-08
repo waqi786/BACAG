@@ -33,6 +33,7 @@ The interactive creative-workspace requirements and acceptance criteria are in [
 
 - `BACAG_End_to_End.ipynb` — end-to-end renderer and generation implementation.
 - `bacag/` — reference sampling, semantic annotation reader/model, and renderer contracts.
+- `bacag/compositor.py` — deterministic product/logo and exact-copy composition stage (tested independently of diffusion rendering).
 - `scripts/` — dataset audit, split/reference manifest construction, training, prediction, evaluation, and multi-seed orchestration.
 - `schemas/semantic_annotations.schema.json` — semantic annotation contract.
 - `docs/` — dataset audit, experimental protocol, independent-reference design, and runbook.
