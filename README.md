@@ -60,7 +60,7 @@ OCR output and generic layout boxes are not semantic ground truth. Independently
 
 ### 3. Freeze leakage-safe splits and references
 
-Build a curated CSV with `image_path,brand_id,product_id,split_group,split`. Do not guess product or brand IDs from filenames or folder names.
+Build a curated CSV with `image_path,brand_id,product_id,split_group`; the split builder creates the `split` column. Do not guess product or brand IDs from filenames or folder names.
 
 ```bash
 python scripts/build_reference_conditioned_splits.py --input bacag_workspace/data/curated_manifest.csv --output bacag_workspace/splits/seen_brand_reference_conditioned.csv --protocol seen_brand --brand-shots 3
