@@ -40,7 +40,9 @@ def _signflip_p(deltas, permutations, rng):
 
 def compare(records, baseline, candidate, direction="higher", bootstrap=5000,
             permutations=20000, seed=2026):
+    if baseline == candidate: raise ValueError("baseline and candidate must be different methods")
     if direction not in {"higher","lower"}: raise ValueError("direction must be higher or lower")
+    if bootstrap < 100 or permutations < 100: raise ValueError("bootstrap and permutations must be >= 100")
     table=defaultdict(dict); clusters={}
     for r in records:
         key=(str(r["query_id"]),str(r["metric"])); method=str(r["method"])
@@ -59,6 +61,10 @@ def compare(records, baseline, candidate, direction="higher", bootstrap=5000,
         delta=vals[candidate]-vals[baseline]
         if direction=="lower": delta=-delta
         by_metric[metric].append((query,clusters[(query,metric)],delta))
+    incomplete = [(query, metric) for (query, metric), vals in table.items()
+                  if (baseline in vals) != (candidate in vals)]
+    if incomplete:
+        raise ValueError(f"incomplete paired design; missing baseline/candidate rows: {incomplete[:10]}")
     if not by_metric: raise ValueError("no paired query/metric observations for both methods")
     rng=random.Random(seed); results=[]
     for metric,rows in sorted(by_metric.items()):
