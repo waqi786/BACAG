@@ -34,6 +34,22 @@ def main():
     if n_test + n_val >= len(brands): raise SystemExit("Too few brands for requested ratios.")
     test, val = set(brands[:n_test]), set(brands[n_test:n_test+n_val])
     assignment = {b: ("test" if b in test else "validation" if b in val else "train") for b in brands}
+    # split_group is a global source/near-duplicate identity. A duplicate
+    # campaign group cannot cross partitions even when brand labels differ.
+    group_splits = defaultdict(set)
+    missing_groups = []
+    for brand, brand_rows in by_brand.items():
+        for row in brand_rows:
+            group = row.get("split_group")
+            if not group:
+                missing_groups.append(row.get("image_id") or row.get("image_path") or "<unknown>")
+            else:
+                group_splits[str(group)].add(assignment[brand])
+    if missing_groups:
+        raise SystemExit(f"Missing global split_group IDs for {len(missing_groups)} rows; curate them before splitting.")
+    leaked_groups = {group: sorted(splits) for group, splits in group_splits.items() if len(splits) > 1}
+    if leaked_groups:
+        raise SystemExit(f"Global source/near-duplicate groups cross splits: {list(leaked_groups.items())[:10]}")
     a.output.parent.mkdir(parents=True, exist_ok=True)
     with a.output.open("w", encoding="utf-8") as out:
         for brand in sorted(by_brand):
