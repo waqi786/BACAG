@@ -369,3 +369,10 @@ The earlier reference-conditioned split design allowed product IDs to appear amo
 Default capacity gates require at least three train products, three validation products, and three test products per seen brand, plus at least (k+1) support product IDs for (k)-shot style references. Held-out-brand evaluation uses the same support-only pool and product-disjoint held-out query targets. This is product-unseen generation conditioned on a separate product reference, not generation without product references.
 
 All old manifests built under the previous train-reference/product-overlap rule are invalid for confirmatory experiments and must be regenerated. Crop-enriched manifests must then be rebuilt from adjudicated product-region annotations.
+
+
+### Current code validation after support-only/crop changes
+
+The research-tooling workflow passed on commit `08dc4480c8aa3708f946f4149e6ed701f9b19ad2`: Python compilation, notebook research-contract validation, **88 unit tests**, tracked-image audit, and MAdVerse pilot audit. The subsequent `676341b` change only makes the README split-capacity defaults explicit.
+
+The full MAdVerse DINOv2 candidate-generation workflow is currently running after a correction to the extracted archive root. Its result is not yet available; no candidate-pair artifact or product ID has been claimed.
