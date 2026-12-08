@@ -35,25 +35,35 @@ def main():
     for line_no,line in enumerate(Path(args.predictions).read_text(encoding="utf-8").splitlines(),1):
         if not line.strip(): continue
         row=json.loads(line)
-        for key in ("query_id","cluster_id","method","image_path","product_box_xyxy","logo_box_xyxy","box_source"):
+        for key in ("query_id","cluster_id","method","box_source"):
             if key not in row: raise ValueError(f"line {line_no}: missing {key}")
+        if row.get("generation_status","success")=="success" and not row.get("image_path"):
+            raise ValueError(f"line {line_no}: successful generation requires image_path")
+        if row.get("generation_status","success") not in {"success","failed"}:
+            raise ValueError(f"line {line_no}: generation_status must be success or failed")
         if row["box_source"] not in {"predicted","oracle"}:
             raise ValueError(f"line {line_no}: box_source must be predicted or oracle")
         key=(str(row["query_id"]),str(row["method"]))
         if key in seen: raise ValueError(f"line {line_no}: duplicate query/method {key}")
         seen.add(key)
-        image_path=(root/row["image_path"]).resolve()
-        if not image_path.is_relative_to(root) or not image_path.is_file():
-            raise FileNotFoundError(f"unsafe or missing generated image: {row['image_path']}")
         token=hashlib.sha256((key[0]+"|"+key[1]).encode()).hexdigest()[:16]
-        with Image.open(image_path) as source:
-            image=source.convert("RGB")
-            for role,field in (("product","product_box_xyxy"),("logo","logo_box_xyxy")):
-                crop=crop_box(image,row[field],args.padding)
-                crop.save(out/f"{token}_{role}.png")
+        crop_paths={"product":None,"logo":None}
+        generation_status=row.get("generation_status","success")
+        if generation_status=="success":
+            image_path=(root/row["image_path"]).resolve()
+            if not image_path.is_relative_to(root) or not image_path.is_file():
+                raise FileNotFoundError(f"unsafe or missing generated image: {row['image_path']}")
+            with Image.open(image_path) as source:
+                image=source.convert("RGB")
+                for role,field in (("product","product_box_xyxy"),("logo","logo_box_xyxy")):
+                    box=row.get(field)
+                    if box is None: continue
+                    crop=crop_box(image,box,args.padding)
+                    crop.save(out/f"{token}_{role}.png")
+                    crop_paths[role]=str((out/f"{token}_{role}.png").relative_to(root))
         rows.append({"query_id":key[0],"cluster_id":str(row["cluster_id"]),"method":key[1],
-          "product_crop":str((out/f"{token}_product.png").relative_to(root)) if (out/f"{token}_product.png").is_relative_to(root) else str(out/f"{token}_product.png"),
-          "brand_crop":str((out/f"{token}_logo.png").relative_to(root)) if (out/f"{token}_logo.png").is_relative_to(root) else str(out/f"{token}_logo.png"),
+          "product_crop":crop_paths["product"],"brand_crop":crop_paths["logo"],
+          "generation_status":generation_status,
           "box_source":row["box_source"],"padding_fraction":args.padding})
     if not rows: raise SystemExit("No crop records created")
     destination=Path(args.output_jsonl); destination.parent.mkdir(parents=True,exist_ok=True)
