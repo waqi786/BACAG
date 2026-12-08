@@ -182,7 +182,9 @@ def run(args):
         layout = layout_term(store.entries, [token_pos], target_mask, grid=4)
         img01 = ((decoded.float().clamp(-1, 1) + 1.0) / 2.0).expand(len(text_boxes), -1, -1, -1)
         text_crops = crop_differentiable(img01, text_boxes, canvas=1024)
-        text = ctc_text_loss(ocr(text_crops), text_strings)
+        with torch.backends.cudnn.flags(enabled=False):
+            text_log_probs = ocr(text_crops)
+        text = ctc_text_loss(text_log_probs, text_strings)
         return {"identity": cosine_term(feat, ref_feat), "brand": cosine_term(feat, ref_feat),
                 "layout": layout, "text": text}
 
