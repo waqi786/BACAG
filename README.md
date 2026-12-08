@@ -15,6 +15,19 @@ The semantic planner predicts one box and one presence score for each of seven c
 
 The renderer combines scene/text conditioning, brand support, product identity, and semantic layout. The query image is a supervision target, not an input to the planner.
 
+## Advanced research and prototype package
+
+The expanded target methodology, research questions, formal task, data governance, losses, baselines, evaluation dashboard, statistical plan, and evidence gates are documented in [ADVANCED_RESEARCH_PACKAGE.md](docs/ADVANCED_RESEARCH_PACKAGE.md).
+
+Editable methodology figures:
+- [End-to-end BACAG architecture](figures/bacag_architecture.mmd)
+- [Dataset, split, and evaluation protocol](figures/bacag_data_and_evaluation.mmd)
+- [Interactive prototype workflow](figures/bacag_prototype_flow.mmd)
+
+The interactive creative-workspace requirements and acceptance criteria are in [PROTOTYPE_PRODUCT_SPEC.md](docs/PROTOTYPE_PRODUCT_SPEC.md).
+
+**Important:** these documents describe the stronger target method. The deterministic typography/logo compositor, complete spatially controlled renderer, full prototype, and confirmatory performance results must not be described as completed until their code and experiments are verified.
+
 ## Repository map
 
 - `BACAG_End_to_End.ipynb` — end-to-end renderer and generation implementation.
