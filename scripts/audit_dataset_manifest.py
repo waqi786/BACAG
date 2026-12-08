@@ -58,8 +58,8 @@ def main():
             duplicate_hashes.append({"sha256":digest,"items":items})
             if len({x["split"] for x in items})>1:
                 errors.append("exact duplicate image crosses splits: "+", ".join(x["image_path"] for x in items))
-    for (brand,group),splits in by_group.items():
-        if len(splits)>1: errors.append(f"split_group leakage for brand={brand}, group={group}: {sorted(splits)}")
+    for group,splits in by_group.items():
+        if len(splits)>1: errors.append(f"global split_group leakage for group={group}: {sorted(splits)}")
     for brand,splits in by_brand.items():
         if "heldout_brand" in splits and (splits & BASE):
             errors.append(f"held-out brand {brand} also occurs in base splits {sorted(splits & BASE)}")
