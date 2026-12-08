@@ -15,7 +15,7 @@ Create a CSV with these columns:
 - `image_path`: path relative to dataset root
 - `brand_id`: normalized source-supported brand identity
 - `product_id`: human-verified product identity
-- `split`: one of train, validation, test, heldout_brand
+- `split`: one of train, validation, test, support, heldout_brand
 - `split_group`: near-duplicate/source group; one group cannot cross splits
 
 Do not infer `brand_id` or `product_id` from filenames. A human/source audit
@@ -267,6 +267,6 @@ orchestration scripts are not evidence that any seed has already completed.
 
 ## Separate evaluation manifest (required)
 
-The renderer notebook now requires both a training manifest and an independent evaluation manifest. Set `BACAG_REFERENCE_TRIPLETS_CSV` to train targets and `BACAG_EVAL_REFERENCE_TRIPLETS_CSV` to validation/test or held-out-brand targets. The generation gallery uses only the evaluation manifest. The renderer seed runner requires `--eval-triplets` and hashes both files. Never evaluate on the training triplets.
+The renderer notebook now requires both a training manifest and an independent evaluation manifest. Set `BACAG_REFERENCE_TRIPLETS_CSV` to train targets and `BACAG_EVAL_REFERENCE_TRIPLETS_CSV` to validation/test or held-out-brand targets. The notebook rejects an evaluation manifest containing any `train` targets. The generation gallery uses only the evaluation manifest. The renderer seed runner requires `--eval-triplets` and hashes both files. Never evaluate on the training triplets.
 
 Use `scripts/build_reference_conditioned_splits.py` to create a split layout that can actually supply independent same-product reference views. The legacy `build_grouped_splits.py` product-group restriction is incompatible with this particular reference-conditioned protocol. See [REFERENCE_SPLIT_CONTRACT.md](REFERENCE_SPLIT_CONTRACT.md).
