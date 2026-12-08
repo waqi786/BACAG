@@ -45,3 +45,22 @@ Commit eadacff. Script: scripts/sdxl_smoke.py. Library versions: torch 2.11.0+cu
 | Exit code | 1, because text is not implemented (expected) |
 
 Notes: identity and brand targets are the same reference feature, so their losses are identical in this check. The layout gradient norm is small (0.0066 isolated) and must be watched in later runs. None of these numbers is a paper result.
+
+## Renderer training runs, Kaggle Tesla T4 (plumbing check only, not a result)
+
+Script: scripts/run_sdxl_renderer.py (commit a25607d). Data: 320 synthetic ads and 960 OCR crops from the Session 1 generator (seed 17). Training split only (products held out). 300 steps per stage, lr 1e-4, LoRA rank 4, 512 px. Exit code 0 for all six runs. Logged values are the mean of the last 100 steps and are training logs, not evaluation.
+
+| Mode | Seed | Peak GPU memory (GB) | identity | brand | layout | text | total |
+|---|---|---|---|---|---|---|---|
+| joint | 17 | 10.68 | 0.358 | 0.361 | 0.798 | 3.981 | 5.498 |
+| joint | 42 | 10.68 | 0.355 | 0.358 | 0.805 | 3.956 | 5.474 |
+| joint | 2026 | 10.68 | 0.365 | 0.367 | 0.810 | 4.012 | 5.554 |
+| sequential | 17 | 13.59 | 0.436 | 0.434 | 0.419 | 4.864 | 4.864 |
+| sequential | 42 | 13.59 | 0.310 | 0.307 | 0.800 | 4.348 | 4.348 |
+| sequential | 2026 | 13.59 | 0.353 | 0.354 | 0.413 | 4.470 | 4.470 |
+
+Notes:
+- In sequential mode, the logged `total` equals the last stage's value (text), so it is not a sum over stages.
+- The OCR checkpoint (synthetic only): held-out character error rate 0.243, exact match 0.803.
+- The layout term still uses only the product box. Its gradient is small; extending it to other classes is the next change.
+- None of these numbers is a paper result.
