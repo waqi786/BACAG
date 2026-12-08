@@ -128,4 +128,3 @@ A DINOv2-base CPU workflow embedded all 1,947 images and produced 11,270 unique 
 The review artifact is available from GitHub Actions run [48015638362](https://github.com/waqi786/BACAG/actions/runs/48015638362). It contains image manifests, duplicate candidates, and reviewer CSVs—not the source images. The raw archive was not committed to the repository or uploaded as an artifact.
 
 This is an important source-integrity and candidate-retrieval milestone, but it does not establish gold product identities, independent semantic boxes, license clearance for redistribution, or a valid product-disjoint benchmark. See [the two-reviewer identity review guide](MADVERSE_IDENTITY_REVIEW_GUIDE.md).
-
