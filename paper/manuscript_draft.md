@@ -119,7 +119,7 @@ Report brand retrieval/consistency, product retrieval/identity, per-class layout
 
 ### 5.5 Statistical analysis
 
-Use paired comparisons on the same query items. Report sample counts, mean and standard deviation, and 95% confidence intervals. Resample at the brand or product-group level when observations are correlated. Pre-register primary outcomes and correct for multiple comparisons.
+Use paired comparisons on identical query IDs and require complete baseline/candidate pairs. Report sample counts, cluster-level mean paired improvement, standard deviation, 95% cluster-bootstrap confidence intervals, paired sign-flip permutation p-values, effect sizes, and Holm-adjusted p-values. Resample at the independent brand, product, or source-group level matching the claim. Pre-register primary outcomes, metric directions, and the multiplicity-correction family. The repository contains scripts for per-creative OCR/retrieval metric export and paired cluster-aware inference; these tools do not themselves constitute model results.
 
 ## 6. Results
 
@@ -150,7 +150,7 @@ Show fixed test examples, all baseline outputs, and failure cases. Include produ
 
 ## 7. Limitations and Ethics
 
-Discuss dataset coverage, brand imbalance, copyright and trademark permissions, product representation, text-rendering failures, compute requirements, and the risk of misleading commercial creatives. The current planner predicts one region per semantic class and therefore does not represent multiple products, logos, or text blocks of the same class; either narrow the benchmark to examples satisfying this assumption or replace the head with a variable-size set predictor. The current copy input may be target-derived OCR and must be reported as an oracle-copy condition unless independently authored. The current renderer has no deterministic exact-text compositor or explicit text-fidelity loss. The same-product reference channel means the task is reference-conditioned product preservation, not product-unseen generalization. Product-reference crops are generated only from adjudicated semantic product boxes; examples with multiple product instances or no verified product region are not eligible under the current one-box protocol. Frozen global CLIP similarity is only a diagnostic and cannot establish fine-grained product identity. Clarify that brand similarity does not establish legal authorization to use a trademark.
+Discuss dataset coverage, brand imbalance, copyright and trademark permissions, product representation, text-rendering failures, compute requirements, and the risk of misleading commercial creatives. The current planner predicts one region per semantic class and therefore does not represent multiple products, logos, or text blocks of the same class; either narrow the benchmark to examples satisfying this assumption or replace the head with a variable-size set predictor. The current copy input may be target-derived OCR and must be reported as an oracle-copy condition unless independently authored. The repository now includes a deterministic Pillow-based post-render compositor that places supplied product/logo assets and renders supplied copy into specified regions. This compositor is an engineering component, not a learned diffusion text renderer: copy-input preservation is not equivalent to OCR-confirmed legibility, and the compositor has not yet been integrated into or evaluated as part of the diffusion renderer. No explicit differentiable renderer text-fidelity loss is currently claimed. The same-product reference channel means the task is reference-conditioned product preservation, not product-unseen generalization. Product-reference crops are generated only from adjudicated semantic product boxes; examples with multiple product instances or no verified product region are not eligible under the current one-box protocol. Frozen global CLIP similarity is only a diagnostic and cannot establish fine-grained product identity. Clarify that brand similarity does not establish legal authorization to use a trademark.
 
 ## 8. Conclusion
 
@@ -168,4 +168,6 @@ Write this section after confirmatory results. State only the findings supported
 - [ ] Raw predictions and generated outputs archived
 - [ ] Confidence intervals and paired tests reproduced
 - [ ] Human-evaluation protocol and anonymized results archived
+- [ ] Deterministic compositor integration and OCR-on-rendered-output evaluation verified
+- [ ] Per-query OCR/retrieval metrics and paired cluster-aware analysis regenerated from raw predictions
 - [ ] Environment, commands, checkpoints, and seeds documented
