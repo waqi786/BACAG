@@ -1,0 +1,62 @@
+flowchart LR
+  subgraph INPUTS["Independent user inputs"]
+    BR["Brand reference set<br/>1 / 3 / 5 shots<br/>different products"]
+    PR["Exact product asset<br/>verified crop / cutout"]
+    LOGO["Optional approved<br/>logo asset"]
+    COPY["Structured exact copy<br/>headline / body / price / CTA"]
+    BRIEF["Scene brief + audience<br/>format + constraints"]
+  end
+  subgraph ENCODERS["Disentangled encoders"]
+    BE["Shared visual backbone<br/>per-reference features"]
+    SET["Permutation-invariant<br/>brand Set Transformer"]
+    PE["Product identity encoder<br/>global + local features"]
+    CE["Text / brief encoder"]
+    LE["Logo asset encoder"]
+  end
+  subgraph PLANNER["Semantic planning"]
+    PLAN["Set-based layout planner<br/>class + box/mask + confidence"]
+    GRAPH["Constraint graph<br/>reading order / margins / overlap"]
+    CONTROL["Class-specific spatial maps<br/>product / logo / text / CTA"]
+  end
+  subgraph GENERATOR["Controlled scene generation"]
+    FUSE["Condition fusion<br/>brand + product + brief"]
+    DIFF["Diffusion background renderer<br/>spatial control / reserved zones"]
+    HARM["Product-aware harmonization<br/>preserve supplied product"]
+  end
+  subgraph COMPOSITOR["Deterministic composition"]
+    ASSET["Exact product + approved logo"]
+    TYPE["Exact typography compositor<br/>font fitting / line breaks"]
+    VALID["Constraint validator<br/>copy / clipping / overlap / contrast"]
+  end
+  subgraph OUTPUT["Outputs and evidence"]
+    FINAL["Final creative variants"]
+    META["Editable project + seed + provenance"]
+    REPORT["Constraint report + diagnostics"]
+  end
+  BR --> BE --> SET
+  PR --> PE
+  COPY --> CE
+  LOGO --> LE
+  SET --> PLAN
+  PE --> PLAN
+  CE --> PLAN
+  BRIEF --> PLAN
+  PLAN --> GRAPH --> CONTROL
+  SET --> FUSE
+  PE --> FUSE
+  CE --> FUSE
+  BRIEF --> FUSE
+  FUSE --> DIFF
+  CONTROL --> DIFF
+  DIFF --> HARM
+  PR --> HARM
+  HARM --> ASSET
+  LOGO --> ASSET
+  COPY --> TYPE
+  GRAPH --> TYPE
+  ASSET --> VALID
+  TYPE --> VALID
+  HARM --> VALID
+  VALID --> FINAL
+  FINAL --> META
+  VALID --> REPORT
