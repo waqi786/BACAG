@@ -51,7 +51,7 @@ def main():
             content=row[channel]
             m=retrieval_metrics(content["ranked_ids"],content["relevant_ids"])
             for metric,value in m.items():
-                if isinstance(value,(int,float)):
+                if metric in {"reciprocal_rank","average_precision","recall_at_1","recall_at_5","recall_at_10"}:
                     long_rows.append({"query_id":query,"cluster_id":cluster,"method":method,"metric":f"{channel}_{metric}","value":value})
     out=Path(args.output_jsonl); out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text("".join(json.dumps(x,ensure_ascii=False)+"\n" for x in long_rows),encoding="utf-8")
