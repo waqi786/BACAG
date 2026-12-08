@@ -37,6 +37,15 @@ python scripts/build_reference_triplets.py --manifest bacag_workspace/splits/see
 python scripts/build_reference_triplets.py --manifest bacag_workspace/splits/seen_brand_reference_conditioned.csv --image-root bacag_workspace/data/raw --target-split test --brand-shots 3 --output bacag_workspace/references/test_3shot.csv --seed 20261208
 ```
 
+Before renderer training, enrich every reference manifest with a verified product-region crop. The product-reference stream must not receive the full reference advertisement, because that would leak logo, typography, and layout cues into the product-identity channel:
+
+```bash
+python scripts/build_product_reference_crops.py --triplets bacag_workspace/references/train_3shot.csv --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --image-root bacag_workspace/data/raw --output-dir bacag_workspace/data/raw/derived/product_reference_crops --output-csv bacag_workspace/references/train_3shot_with_crops.csv
+python scripts/build_product_reference_crops.py --triplets bacag_workspace/references/test_3shot.csv --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --image-root bacag_workspace/data/raw --output-dir bacag_workspace/data/raw/derived/product_reference_crops --output-csv bacag_workspace/references/test_3shot_with_crops.csv
+```
+
+The crop builder fails closed unless the product reference image has exactly one independently verified/adjudicated product region. It stores the crop checksum and annotation ID in the manifest. The renderer notebook rejects manifests without these fields or with a crop checksum mismatch.
+
 The planner is trained on `train_3shot.csv`, selected on `validation_3shot.csv`, and evaluated once on `test_3shot.csv`. Renderer training uses the training manifest; generation/evaluation uses a separate validation/test manifest. Never reuse training targets as the generation gallery.
 
 ## Held-out-brand few-shot protocol
@@ -65,8 +74,8 @@ Support images are conditioning inputs only. They must never enter gradient trai
 The notebook requires two different environment variables:
 
 ```bash
-export BACAG_REFERENCE_TRIPLETS_CSV=bacag_workspace/references/train_3shot.csv
-export BACAG_EVAL_REFERENCE_TRIPLETS_CSV=bacag_workspace/references/test_3shot.csv
+export BACAG_REFERENCE_TRIPLETS_CSV=bacag_workspace/references/train_3shot_with_crops.csv
+export BACAG_EVAL_REFERENCE_TRIPLETS_CSV=bacag_workspace/references/test_3shot_with_crops.csv
 export BACAG_SEMANTIC_LAYOUT_CHECKPOINT=bacag_workspace/checkpoints/planner_seed17/best_semantic_layout_planner.pt
 ```
 
@@ -75,8 +84,8 @@ The renderer runner hashes both manifests and reuses them unchanged across seeds
 ```bash
 python scripts/run_renderer_seeds.py \
   --notebook BACAG_End_to_End.ipynb \
-  --triplets bacag_workspace/references/train_3shot.csv \
-  --eval-triplets bacag_workspace/references/test_3shot.csv \
+  --triplets bacag_workspace/references/train_3shot_with_crops.csv \
+  --eval-triplets bacag_workspace/references/test_3shot_with_crops.csv \
   --planner-checkpoint bacag_workspace/checkpoints/planner_seed17/best_semantic_layout_planner.pt \
   --output bacag_workspace/experiments/renderer_3shot --seeds 17 42 2026
 ```
