@@ -39,6 +39,7 @@ The interactive creative-workspace requirements and acceptance criteria are in [
 - `bacag/local_app.py` — local-only browser studio for composing and previewing creatives without a cloud service.
 - `scripts/evaluate_creatives.py` — converts frozen OCR and identity-retrieval predictions into paired, per-query metric records.
 - `scripts/extract_generated_region_crops.py` — extracts predicted product/logo crops from generated outputs.
+- `scripts/evaluate_layout_constraints.py` — exports per-query safe-margin, overlap, missing-region, and text-overflow metrics.
 - `scripts/build_identity_retrieval_predictions.py` — ranks generated brand/product crops against human-verified identity galleries using a frozen DINOv2 evaluator.
 - `configs/confirmatory_experiments.json` — machine-readable pre-registration template for aggregation, channel, layout, text, external-baseline, and human-study experiments.
 - `scripts/` — dataset audit, split/reference manifest construction, training, prediction, evaluation, and multi-seed orchestration.
