@@ -145,3 +145,17 @@ python scripts/propose_product_identity_pairs.py \
 ```
 
 The output contains image IDs, paths, SHA-256 values, source leaf labels, and DINOv2 similarity. It deliberately leaves `same_product_id`, normalized brand IDs, campaign groups, and review decisions blank. Similarity is only a retrieval aid: different views of one product may score low, while visually similar products may score high. A human must inspect the images and record source evidence before assigning product IDs or split groups. The script does not copy or upload source images.
+
+### Pair-review protocol
+
+Each candidate pair has separate reviewer-1 and reviewer-2 decisions and IDs, followed by an adjudicated decision. Allowed decisions are `same_product`, `different_product`, `same_campaign_different_product`, and `uncertain`. Definitive decisions require evidence; disagreements or overrides require an adjudicator. Product IDs are assigned only to adjudicated `same_product` pairs. The validator also checks transitive consistency so an image cannot be assigned to two different product IDs.
+
+After review, validate the filled CSV before using it to build the canonical image-to-product mapping:
+
+```bash
+python scripts/validate_product_identity_reviews.py \
+  --input artifacts/madverse_archive_audit/product_identity_candidates.csv \
+  --output artifacts/madverse_archive_audit/product_identity_review_validation.json
+```
+
+A validated pair sheet is still not a complete dataset manifest. Consolidate adjudicated pair decisions into one image-level `normalized_brand_id`, `product_id`, and globally unique `split_group_id` per image, then run the manifest and split-capacity audits.
