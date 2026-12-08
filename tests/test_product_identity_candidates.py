@@ -48,7 +48,7 @@ class ProductIdentityCandidateTests(unittest.TestCase):
                 writer = csv.DictWriter(stream, fieldnames=["image_id","relative_path","source_leaf_label","image_sha256"])
                 writer.writeheader()
                 writer.writerow({"image_id":"x","relative_path":"../outside.jpg","source_leaf_label":"leaf","image_sha256":"x"})
-            with self.assertRaisesRegex(ValueError, "escapes the declared image root"):
+            with self.assertRaisesRegex(ValueError, "unsafe archive_member/relative_path|escapes the declared image root"):
                 load_review_rows(manifest, root)
 
     def test_similarity_threshold_filters_low_scoring_pairs(self):
