@@ -61,6 +61,8 @@ def validate_reviews(rows):
             errors.append(f"line {line_no}: two independent reviewer IDs must differ")
 
         if not adjudicated:
+            if brand or product or campaign:
+                errors.append(f"line {line_no}: identity IDs cannot be assigned before adjudication")
             counts["pending_adjudication"] += 1
             continue
         if adjudicated not in DECISIONS:
@@ -91,15 +93,28 @@ def validate_reviews(rows):
                 errors.append(f"line {line_no}: same_campaign_different_product requires brand ID, campaign group, and evidence")
             if product:
                 errors.append(f"line {line_no}: different products must not share a same_product_id")
-        else:
+            for image_id in (a, b):
+                previous = image_identity.get(image_id)
+                if previous is not None and previous[0] != brand:
+                    errors.append(f"line {line_no}: image {image_id} has conflicting brand assignment {previous[0]} vs {brand}")
+            left_identity, right_identity = image_identity.get(a), image_identity.get(b)
+            if left_identity is not None and right_identity is not None and left_identity == right_identity:
+                errors.append(f"line {line_no}: same_campaign_different_product pair shares an existing product assignment")
+        elif adjudicated == "different_product":
+            if not brand or not evidence:
+                errors.append(f"line {line_no}: different_product requires brand ID and evidence")
             if product:
                 errors.append(f"line {line_no}: non-same_product decision must not assign same_product_id")
-            if adjudicated == "uncertain" and (brand or campaign):
-                errors.append(f"line {line_no}: uncertain pair must not assign brand or campaign IDs")
-            if adjudicated == "different_product":
-                left_identity, right_identity = image_identity.get(a), image_identity.get(b)
-                if left_identity is not None and right_identity is not None and left_identity == right_identity:
-                    errors.append(f"line {line_no}: pair marked different_product shares an existing product assignment")
+            for image_id in (a, b):
+                previous = image_identity.get(image_id)
+                if previous is not None and previous[0] != brand:
+                    errors.append(f"line {line_no}: image {image_id} has conflicting brand assignment {previous[0]} vs {brand}")
+            left_identity, right_identity = image_identity.get(a), image_identity.get(b)
+            if left_identity is not None and right_identity is not None and left_identity == right_identity:
+                errors.append(f"line {line_no}: pair marked different_product shares an existing product assignment")
+        else:
+            if product or brand or campaign:
+                errors.append(f"line {line_no}: uncertain pair must not assign brand, product, or campaign IDs")
 
         counts[adjudicated] += 1
 
