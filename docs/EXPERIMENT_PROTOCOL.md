@@ -31,22 +31,21 @@ Each record should include `complete_classes`: classes explicitly reviewed for b
 
 ## 3. Splits and few-shot protocol
 
-Use the dedicated [reference-conditioned split contract](REFERENCE_SPLIT_CONTRACT.md). The active renderer notebook requires separate frozen training and evaluation reference manifests and rejects training targets in the evaluation gallery.
+Use the dedicated [reference-conditioned split contract](REFERENCE_SPLIT_CONTRACT.md). Every product receives one source group in a separate `support` pool; all remaining source groups for that product belong to exactly one target partition. Product IDs are disjoint across train/validation/test targets, and globally unique source/near-duplicate groups never cross partitions.
 
-BACAG has two independent reference roles:
+BACAG has two independent reference roles, both drawn from `support`:
 - **Brand-style support:** same brand, different product IDs from the query; the exact 1/3/5-shot count refers only to these images.
-- **Product-identity reference:** a separate image of the same query product, from a different source/near-duplicate group.
+- **Product-identity reference:** a separate, adjudicated product-region crop from the same query product.
 
-Because the product-reference channel intentionally shares product identity with the query, the indivisible leakage unit is the source/near-duplicate `split_group`, not the product ID. Product IDs may span train/evaluation only to supply this declared same-product reference. Do not describe the complete input set as product-identity-disjoint or claim product-unseen generalization.
+Support images are conditioning inputs only and are never target images in training, validation, or test. The product-reference crop must be derived from an independently adjudicated semantic product box; full reference advertisements are prohibited in the product-identity stream. This tests product-unseen generation conditioned on a product reference, not generation without a product reference.
 
-### A. Seen-brand reference-conditioned composition
-For every eligible query product, reserve two independent source groups in `train` (one for a train target and one as its same-product reference), one source group in `validation`, and one in `test`. Brand-style references are drawn only from other product IDs in the training pool. Products without enough independent source groups are retained only as training/style-reference material and excluded from evaluation queries. The builder writes an eligibility report and fails closed when the brand lacks at least (k+1) distinct product IDs for (k)-shot support.
+### A. Seen-brand composition
+For each brand, assign at least three products to train targets, three different products to validation targets, and three different products to test targets by default. Every product's support view is separate from its target views. Brand-style references are sampled from the support pool using distinct product IDs other than the query product. Use 1/3/5-shot episodes and report actual query-product counts per brand.
 
 ### B. Unseen-brand few-shot evaluation
-Hold out complete brands from base-model fitting and hyperparameter selection. For each eligible held-out product, reserve one independent source group in `support` and one or more separate groups as `heldout_brand` queries. The support pool supplies both (k) brand-style images from distinct products other than the query product and a separate same-product image. Products with only one source group cannot be query products under this protocol. Support images are conditioning inputs only and must never enter gradient training or model selection.
+Hold out complete brands from base-model fitting and hyperparameter selection. For each held-out product, reserve one support source group and use the remaining independent groups as held-out query targets. The support pool supplies both the same-product crop and k brand-style references from other products. Support images must never enter gradient training or model selection.
 
-Report seen-brand and unseen-brand results separately, including per-brand metrics and macro-averages. With only seven brand groups, uncertainty and broad generalization claims remain weak; expand independent brand coverage before making such claims.
-
+Report seen-brand and unseen-brand results separately, including per-brand metrics and macro-averages. With only a small number of independent brands/products, uncertainty and broad generalization claims remain weak; expand coverage before making such claims.
 ## 4. Baselines
 
 All baselines must receive the same query prompts, product references, resolution, sampling budget, and test images where applicable:
@@ -76,7 +75,7 @@ Aesthetic preference is supplementary and cannot substitute for product, brand, 
 
 ## 6. Statistical analysis
 
-Use paired comparisons on identical query items. Report mean, standard deviation, sample count, and 95% bootstrap confidence intervals with resampling at the independent unit: brand clusters for cross-brand claims and product/source groups for product-level claims. The layout evaluator supports image-, brand-, and product-cluster bootstrap; select and report the unit that matches the claim, and report the number of independent clusters supporting each class. Predefine primary outcomes. Correct for multiple comparisons when testing multiple baselines/metrics. Do not treat repeated seeds on the same tiny dataset as independent brands.
+Use paired comparisons on identical query items. Report mean, standard deviation, sample count, and 95% bootstrap confidence intervals with resampling at the independent unit: brand clusters for cross-brand claims and product clusters for product-level claims. The layout evaluator supports image-, brand-, and product-cluster bootstrap; select and report the unit that matches the claim, and report the number of independent clusters supporting each class. Predefine primary outcomes. Correct for multiple comparisons when testing multiple baselines/metrics. Do not treat repeated seeds on the same tiny dataset as independent brands.
 
 ## 7. Ablations
 
