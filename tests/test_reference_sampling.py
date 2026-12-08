@@ -62,10 +62,11 @@ class ReferenceSamplingTests(unittest.TestCase):
                 writer.writeheader()
                 writer.writerows(rows)
             triplets = build_reference_triplets(load_ad_manifest(path), "test", 5)
-            self.assertEqual(len(triplets), 1)
-            self.assertEqual(triplets[0].target.split, "test")
-            self.assertEqual(triplets[0].brand_reference.split, "test_support")
-            self.assertEqual(triplets[0].product_reference.split, "test_support")
+            self.assertEqual(len(triplets), 3)
+            for triplet in triplets:
+                self.assertEqual(triplet.target.split, "test")
+                self.assertEqual(triplet.brand_reference.split, "test_support")
+                self.assertEqual(triplet.product_reference.split, "test_support")
 
     def test_skips_targets_without_second_product_view(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -117,7 +118,7 @@ class ReferenceSamplingTests(unittest.TestCase):
             for product in ("p1", "p2"):
                 rows.extend([
                     {"image_path":f"base/{product}_train.jpg","brand_id":"BASE","product_id":product,"split":"train","split_group":f"base-{product}-train"},
-                    {"image_path":f"held/{product}_support.jpg","brand_id":"HELD","product_id":product,"split":"support","split_group":f"held-{product}-support"},
+                    {"image_path":f"held/{product}_support.jpg","brand_id":"HELD","product_id":product,"split":"heldout_support","split_group":f"held-{product}-support"},
                     {"image_path":f"held/{product}_query.jpg","brand_id":"HELD","product_id":product,"split":"heldout_brand","split_group":f"held-{product}-query"},
                 ])
             path=root/"manifest.csv"
@@ -126,8 +127,8 @@ class ReferenceSamplingTests(unittest.TestCase):
             trips=build_reference_triplets(load_ad_manifest(path),"heldout_brand",31)
             self.assertEqual(len(trips),2)
             for trip in trips:
-                self.assertEqual(trip.brand_reference.split,"support")
-                self.assertEqual(trip.product_reference.split,"support")
+                self.assertEqual(trip.brand_reference.split,"heldout_support")
+                self.assertEqual(trip.product_reference.split,"heldout_support")
                 self.assertEqual(trip.brand_reference.brand_id,"HELD")
                 self.assertNotEqual(trip.brand_reference.product_id,trip.target.product_id)
                 self.assertEqual(trip.product_reference.product_id,trip.target.product_id)
