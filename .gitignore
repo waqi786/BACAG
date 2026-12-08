@@ -32,3 +32,6 @@ bacag_workspace/tables/
 *.rar
 *.pt
 results/stage_state/
+
+# Owner-supplied brand images (commercial ads, rights unverified). Never commit image files.
+bacag_workspace/data/brand10/
