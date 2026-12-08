@@ -75,8 +75,8 @@ def main():
     owner={}
     for split,items in output["splits"].items():
         for r in items:
-            key=(r["brand_id"],r["split_group"])
-            if key in owner and owner[key]!=split: raise RuntimeError(f"Leakage: {key} crosses {owner[key]} and {split}")
+            key=r["split_group"]
+            if key in owner and owner[key]!=split: raise RuntimeError(f"Global source-group leakage: {key} crosses {owner[key]} and {split}")
             owner[key]=split
     out=Path(args.output);out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(output,indent=2),encoding="utf-8")
