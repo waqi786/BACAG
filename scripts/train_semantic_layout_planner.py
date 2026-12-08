@@ -113,6 +113,8 @@ def main():
     ap.add_argument("--seed",type=int,default=2026)
     ap.add_argument("--clip-model",default="openai/clip-vit-base-patch32")
     ap.add_argument("--presence-weight",type=float,default=0.25)
+    ap.add_argument("--brand-aggregation",choices=["attention","mean"],default="attention",
+                    help="Learned permutation-invariant set encoder or arithmetic-mean ablation.")
     args=ap.parse_args()
     random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
     if torch.cuda.is_available(): torch.cuda.manual_seed_all(args.seed)
@@ -135,8 +137,9 @@ def main():
     scene_adapter=FeatureAdapter(embed_dim,embed_dim).to(device)
     text_adapter=FeatureAdapter(embed_dim,embed_dim).to(device)
     model=SemanticLayoutPlanner(embed_dim=embed_dim,num_classes=len(SEMANTIC_CLASSES)).to(device)
-    brand_set_aggregator=BrandSetAggregator(embed_dim=embed_dim).to(device)
-    trainable=list(model.parameters())+list(brand_set_aggregator.parameters())+list(brand_adapter.parameters())+list(product_adapter.parameters())+list(scene_adapter.parameters())+list(text_adapter.parameters())
+    brand_set_aggregator=(BrandSetAggregator(embed_dim=embed_dim).to(device)
+                          if args.brand_aggregation=="attention" else None)
+    trainable=list(model.parameters())+(list(brand_set_aggregator.parameters()) if brand_set_aggregator is not None else [])+list(brand_adapter.parameters())+list(product_adapter.parameters())+list(scene_adapter.parameters())+list(text_adapter.parameters())
     optimizer=torch.optim.AdamW(trainable,lr=args.lr)
     output=Path(args.output); output.mkdir(parents=True,exist_ok=True)
     best=float("inf"); history=[]
@@ -160,10 +163,14 @@ def main():
         return sets
 
     for epoch in range(args.epochs):
-        model.train(); brand_set_aggregator.train(); brand_adapter.train(); product_adapter.train(); scene_adapter.train(); text_adapter.train(); train_losses=[]
+        model.train()
+        if brand_set_aggregator is not None: brand_set_aggregator.train()
+        brand_adapter.train(); product_adapter.train(); scene_adapter.train(); text_adapter.train(); train_losses=[]
         for targets,brands,products,boxes,mask,presence,presence_mask,texts,scene_prompts in train_loader:
             target_raw=text_features(scene_prompts)
-            brand_raw=brand_set_aggregator(brand_set_features(brands))
+            brand_sets=brand_set_features(brands)
+            brand_raw=(brand_set_aggregator(brand_sets) if brand_set_aggregator is not None
+                       else torch.stack([refs.mean(dim=0) for refs in brand_sets]))
             product_raw=image_features(products)
             text_raw=text_features(texts)
             scene_feat=scene_adapter(target_raw)
@@ -181,11 +188,15 @@ def main():
             torch.nn.utils.clip_grad_norm_(trainable,1.0)
             optimizer.step(); train_losses.append(float(loss.detach().cpu()))
 
-        model.eval(); brand_set_aggregator.eval(); brand_adapter.eval(); product_adapter.eval(); scene_adapter.eval(); text_adapter.eval(); val_losses=[]; val_ious=[]; presence_correct=[]; presence_tp=presence_fp=presence_fn=0
+        model.eval()
+        if brand_set_aggregator is not None: brand_set_aggregator.eval()
+        brand_adapter.eval(); product_adapter.eval(); scene_adapter.eval(); text_adapter.eval(); val_losses=[]; val_ious=[]; presence_correct=[]; presence_tp=presence_fp=presence_fn=0
         with torch.no_grad():
             for targets,brands,products,boxes,mask,presence,presence_mask,texts,scene_prompts in val_loader:
                 target_raw=text_features(scene_prompts)
-                brand_raw=brand_set_aggregator([image_features(refs) for refs in brands])
+                brand_sets=[image_features(refs) for refs in brands]
+                brand_raw=(brand_set_aggregator(brand_sets) if brand_set_aggregator is not None
+                           else torch.stack([refs.mean(dim=0) for refs in brand_sets]))
                 product_raw=image_features(products)
                 text_raw=text_features(texts)
                 target_feat=scene_adapter(target_raw)
@@ -223,7 +234,8 @@ def main():
             torch.save({"model":model.state_dict(),
                         "adapters":{"brand":brand_adapter.state_dict(),"product":product_adapter.state_dict(),
                                     "scene":scene_adapter.state_dict(),"text":text_adapter.state_dict()},
-                        "brand_set_aggregator":brand_set_aggregator.state_dict(),
+                        "brand_set_aggregator":brand_set_aggregator.state_dict() if brand_set_aggregator is not None else None,
+                        "brand_aggregation":args.brand_aggregation,
                         "optimizer":optimizer.state_dict(),"epoch":epoch+1,"seed":args.seed,
                         "presence_weight":args.presence_weight,"loader_generator_state":loader_generator.get_state(),
                         "classes":list(SEMANTIC_CLASSES),"clip_model":args.clip_model,
