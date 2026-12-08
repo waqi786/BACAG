@@ -31,19 +31,19 @@ Each record should include `complete_classes`: classes explicitly reviewed for b
 
 ## 3. Splits and few-shot protocol
 
-Use the dedicated [reference-conditioned split contract](REFERENCE_SPLIT_CONTRACT.md). Every product receives one source group in a separate `support` pool; all remaining source groups for that product belong to exactly one target partition. Product IDs are disjoint across train/validation/test targets, and globally unique source/near-duplicate groups never cross partitions.
+Use the dedicated [reference-conditioned split contract](REFERENCE_SPLIT_CONTRACT.md). Every product receives one source group in a partition-specific support pool (`train_support`, `validation_support`, `test_support`, or `heldout_support)); all remaining source groups for that product belong to exactly one target partition. These support pools are isolated: validation/test references are never exposed to training as conditioning inputs. Product IDs are disjoint across train/validation/test targets, and globally unique source/near-duplicate groups never cross partitions.
 
 BACAG has two independent reference roles, both drawn from `support`:
 - **Brand-style support:** same brand, different product IDs from the query; the exact 1/3/5-shot count refers only to these images.
 - **Product-identity reference:** a separate, adjudicated product-region crop from the same query product.
 
-Support images are conditioning inputs only and are never target images in training, validation, or test. The product-reference crop must be derived from an independently adjudicated semantic product box; full reference advertisements are prohibited in the product-identity stream. This tests product-unseen generation conditioned on a product reference, not generation without a product reference.
+Support images are conditioning inputs only and are never target images in training, validation, or test. Each partition has its own support pool, preventing cross-partition reference exposure. The product-reference crop must be derived from an independently adjudicated semantic product box; full reference advertisements are prohibited in the product-identity stream. This tests product-unseen generation conditioned on a product reference, not generation without a product reference.
 
 ### A. Seen-brand composition
 For each brand, assign at least three products to train targets, three different products to validation targets, and three different products to test targets by default. Every product's support view is separate from its target views. Brand-style references are sampled from the support pool using distinct product IDs other than the query product. Use 1/3/5-shot episodes and report actual query-product counts per brand.
 
 ### B. Unseen-brand few-shot evaluation
-Hold out complete brands from base-model fitting and hyperparameter selection. For each held-out product, reserve one support source group and use the remaining independent groups as held-out query targets. The support pool supplies both the same-product crop and k brand-style references from other products. Support images must never enter gradient training or model selection.
+Hold out complete brands from base-model fitting and hyperparameter selection. For each held-out product, reserve one `heldout_support` source group and use the remaining independent groups as held-out query targets. The `heldout_support` pool supplies both the same-product crop and k brand-style references from other products. Support images must never enter gradient training or model selection.
 
 Report seen-brand and unseen-brand results separately, including per-brand metrics and macro-averages. With only a small number of independent brands/products, uncertainty and broad generalization claims remain weak; expand coverage before making such claims.
 ## 4. Baselines
