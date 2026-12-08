@@ -1,0 +1,136 @@
+{
+  "schema": "bacag-conditions-v1",
+  "note": "Experimental conditions for the BACAG proposal. Every condition is a specification only. No result fields belong here. Results come from confirmed runs and are written to results/ by scripts/build_results_report.py.",
+  "hypothesis_for_joint_vs_sequential": "H4: joint optimisation of brand, product, layout and text objectives improves brand consistency, product identity, layout accuracy and text fidelity over an otherwise identical sequential pipeline.",
+  "shared_inputs": {
+    "brand_references": "k in {1, 3, 5}, drawn from the support pool of the same partition",
+    "product_reference": "same-product crop from the same partition's support pool",
+    "text_copy": "fixed copy per query from the curated manifest",
+    "scene_prompt": "fixed per query",
+    "output_resolution": "1024x1024 for all conditions",
+    "seeds": [17, 42, 2026]
+  },
+  "conditions": [
+    {
+      "id": "BACAG-joint",
+      "role": "proposed",
+      "brand_encoder": true,
+      "layout_planner": true,
+      "product_identity_loss": true,
+      "text_fidelity_loss": true,
+      "optimisation": "joint",
+      "description": "All four objectives optimised in one renderer objective with weights lambda_identity, lambda_brand, lambda_layout, lambda_text."
+    },
+    {
+      "id": "BACAG-sequential",
+      "role": "ablation A5",
+      "brand_encoder": true,
+      "layout_planner": true,
+      "product_identity_loss": true,
+      "text_fidelity_loss": true,
+      "optimisation": "sequential",
+      "stage_order": ["brand_adaptation", "layout_planning", "product_rendering", "text_placement"],
+      "description": "Same components and inputs as BACAG-joint. Each stage is optimised separately and its output is fixed before the next stage starts."
+    },
+    {
+      "id": "A1-no-brand-encoder",
+      "role": "ablation A1",
+      "brand_encoder": false,
+      "layout_planner": true,
+      "product_identity_loss": true,
+      "text_fidelity_loss": true,
+      "optimisation": "joint",
+      "description": "Brand conditioning replaced by prompt-only style conditioning."
+    },
+    {
+      "id": "A2-no-layout-planner",
+      "role": "ablation A2",
+      "brand_encoder": true,
+      "layout_planner": false,
+      "layout_source": "saliency_heuristic",
+      "product_identity_loss": true,
+      "text_fidelity_loss": true,
+      "optimisation": "joint",
+      "description": "Layout from the saliency and non-salient region heuristic used by BrandDiffusion."
+    },
+    {
+      "id": "A3-no-product-identity-loss",
+      "role": "ablation A3",
+      "brand_encoder": true,
+      "layout_planner": true,
+      "product_identity_loss": false,
+      "text_fidelity_loss": true,
+      "optimisation": "joint",
+      "description": "Product identity term removed from the renderer objective."
+    },
+    {
+      "id": "A4-no-text-fidelity-loss",
+      "role": "ablation A4",
+      "brand_encoder": true,
+      "layout_planner": true,
+      "product_identity_loss": true,
+      "text_fidelity_loss": false,
+      "optimisation": "joint",
+      "description": "Text term removed. Text is still placed by the layout."
+    },
+    {
+      "id": "A6-no-brand-in-layout",
+      "role": "ablation A6",
+      "brand_encoder": true,
+      "brand_in_layout_planner": false,
+      "layout_planner": true,
+      "product_identity_loss": true,
+      "text_fidelity_loss": true,
+      "optimisation": "joint",
+      "description": "Brand embedding is given to the renderer but not to the layout planner."
+    },
+    {
+      "id": "A7-shot-1",
+      "role": "ablation A7",
+      "reference_shots": 1,
+      "optimisation": "joint",
+      "description": "Full BACAG with one brand reference. Compare with shots 3 and 5."
+    },
+    {
+      "id": "A7-shot-3",
+      "role": "ablation A7",
+      "reference_shots": 3,
+      "optimisation": "joint",
+      "description": "Full BACAG with three brand references."
+    },
+    {
+      "id": "A7-shot-5",
+      "role": "ablation A7",
+      "reference_shots": 5,
+      "optimisation": "joint",
+      "description": "Full BACAG with five brand references."
+    },
+    {
+      "id": "B-branddiffusion-reimpl",
+      "role": "baseline",
+      "description": "BrandDiffusion re-implemented from the paper. Requires a fidelity check against the paper's reported CLIP and aesthetic scores before use."
+    },
+    {
+      "id": "B-creatidesign",
+      "role": "baseline",
+      "description": "CreatiDesign pretrained checkpoint, inference only."
+    },
+    {
+      "id": "B-postermaker",
+      "role": "baseline",
+      "description": "PosterMaker pretrained checkpoint, inference only."
+    },
+    {
+      "id": "B-ms-diffusion",
+      "role": "baseline",
+      "description": "MS-Diffusion pretrained checkpoint, inference only."
+    }
+  ],
+  "metrics": {
+    "brand_consistency": ["brand_consistency_score", "palette_similarity"],
+    "product_identity": ["product_identity_score"],
+    "layout": ["box IoU (evaluate_boxes.py)", "scale_error", "relative_centre_error", "design_hierarchy_consistency"],
+    "text": ["CER", "WER", "text_fidelity_gap"],
+    "statistics": ["paired cluster bootstrap by image (compare_paired_metrics.py)", "Holm correction", "ordinal mixed-effects model for Likert ratings (requires statsmodels, not yet in requirements)"]
+  }
+}
