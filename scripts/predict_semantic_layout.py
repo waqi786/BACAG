@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Export class-wise semantic predictions for evaluate_boxes.py."""
 from __future__ import annotations
-import argparse,csv,json
+import argparse,csv,hashlib,json
 from pathlib import Path
 import torch
 from transformers import CLIPModel,CLIPProcessor
@@ -69,10 +69,20 @@ def main():
         ref_paths=json.loads(row["brand_reference_images"])
         target_abs=(Path(args.image_root)/target_path).resolve()
         product_abs=(Path(args.image_root)/row["product_reference_image"]).resolve()
+        crop_relative=(row.get("product_reference_crop_path") or "").strip()
+        if not crop_relative:
+            raise ValueError("Prediction triplets require verified product-reference crops; full reference ads are disabled.")
+        product_crop_abs=(Path(args.image_root)/crop_relative).resolve()
+        crop_sha256=(row.get("product_reference_crop_sha256") or "").strip()
+        crop_annotation_id=(row.get("product_reference_crop_annotation_id") or "").strip()
+        if not crop_sha256 or not crop_annotation_id or Path(args.image_root).resolve() not in product_crop_abs.parents or not product_crop_abs.is_file():
+            raise ValueError(f"Missing or unprovenanced product-reference crop: {product_crop_abs}")
+        if hashlib.sha256(product_crop_abs.read_bytes()).hexdigest()!=crop_sha256:
+            raise ValueError(f"Product-reference crop checksum mismatch: {product_crop_abs}")
         brand_abs=[(Path(args.image_root)/p).resolve() for p in ref_paths]
         if (len(ref_paths) not in (1,3,5) or len(set(brand_abs))!=len(brand_abs)
             or target_abs in brand_abs or product_abs in brand_abs or target_abs==product_abs
-            or not all(p.is_file() for p in brand_abs+[target_abs,product_abs])
+            or not all(p.is_file() for p in brand_abs+[target_abs,product_abs,product_crop_abs])
             or not all(len(x)==len(ref_paths) for x in (ref_splits,ref_brands,ref_products,ref_groups))):
             raise ValueError(f"Invalid k-shot paths or reference metadata for {target_path}")
         if any(x!=expected_pool for x in ref_splits) or row["product_reference_split"]!=expected_pool:
@@ -93,7 +103,7 @@ def main():
         ann=annotation_json[image_id]; dsrow=annotations[image_id]
         _,_,gt_boxes,gt_mask,presence,presence_mask=dsrow
         refs=[load_rgb(Path(args.image_root)/p) for p in ref_paths]
-        product=load_rgb(Path(args.image_root)/row["product_reference_image"])
+        product=load_rgb(product_crop_abs)
         brand_raw=image_features(refs).mean(dim=0,keepdim=True)
         product_raw=image_features([product])
         scene_raw=text_features([row["scene_prompt"]])
