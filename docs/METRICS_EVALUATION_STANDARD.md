@@ -151,4 +151,3 @@ The box evaluator's summary report contains its own cluster-bootstrap intervals.
 ### Per-query layout and overflow constraints
 
 `scripts/evaluate_layout_constraints.py` exports paired per-query rates for safe-margin violations, product/text overlap, missing required regions, and text overflow. Input JSONL requires `query_id`, `cluster_id`, `method`, and normalized `regions` boxes; optional `required_regions` and `required_text_fields` define the denominator explicitly. The output can be concatenated across methods and passed to `scripts/compare_paired_metrics.py` with these rate/count metrics marked lower-is-better. Report the per-query denominator and missing-region policy; do not compare only the subset of outputs that happened to render all regions.
-
