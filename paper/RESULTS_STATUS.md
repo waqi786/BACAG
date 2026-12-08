@@ -353,3 +353,10 @@ The current `main` head `cc1b330f9b943fc6941b1074ad8f28e2d5007532` passed the fu
 Run: [CI 48002055484](https://github.com/waqi786/BACAG/actions/runs/48002055484).
 
 The MAdVerse curation pipeline now also includes a DINOv2 nearest-neighbour candidate-pair generator and a two-reviewer/adjudication validator. These tools propose and validate human identity decisions; they do not automatically assign product IDs. No GPU model training or confirmatory generation experiment has been run.
+
+
+### Product-reference channel isolation
+
+A further architecture audit found that the product-reference encoder was receiving a full advertisement, which could leak brand/logo/typography/layout information into the product-identity stream. The active planner and renderer pipelines now reject full-ad product references and require a separate crop produced by `scripts/build_product_reference_crops.py` from exactly one adjudicated semantic product region. Crop path, annotation ID, and SHA-256 are stored in the manifest and checked at training, prediction, renderer loading, and generation evaluation. Multi-instance product ads remain excluded under the current one-box-per-class design.
+
+This is an implementation safeguard only. No crop-enriched gold manifest or GPU experiment has yet been produced.
