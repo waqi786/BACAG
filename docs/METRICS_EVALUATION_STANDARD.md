@@ -118,3 +118,16 @@ python scripts/evaluate_creatives.py \
 ```
 
 The gallery must be frozen before test evaluation and include hard negatives. The generated product crop must come from the rendered output, not simply reuse the supplied reference asset; otherwise the test becomes a copy-through check rather than an evaluation of rendered-image identity preservation. DINOv2 retrieval is still a diagnostic and must be complemented by human identity judgments or an independent validated evaluator.
+
+
+Before identity retrieval, crop product/logo regions from generated outputs using the **predicted** layout boxes:
+
+```bash
+python scripts/extract_generated_region_crops.py \
+  --predictions artifacts/predictions/generated_layouts.jsonl \
+  --image-root /path/to/rights-cleared-data \
+  --output-dir /path/to/rights-cleared-data/generated_crops \
+  --output-jsonl artifacts/retrieval/generated_crops.jsonl
+```
+
+The crop manifest supplies generated `product_crop` and `brand_crop` paths. Join these rows with a frozen human-verified product/brand gallery and relevant-ID list to create the retrieval episode JSONL. Oracle-box crops may be reported only as an upper-bound diagnostic and must not replace predicted-layout primary results.
