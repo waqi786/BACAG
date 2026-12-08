@@ -55,6 +55,10 @@ class VerifiedSemanticLayoutDataset:
             for cls in complete:
                 presence_mask[CLASS_TO_INDEX[cls]] = True
             for region in item.get("regions", []):
+                if require_verified and region.get("verification") not in ACCEPTED_VERIFICATION:
+                    raise ValueError(
+                        f"line {line_no}: region annotation is not independently verified/adjudicated"
+                    )
                 cls = region.get("class")
                 if cls == "other":
                     continue
