@@ -11,3 +11,12 @@
 | N5 | A reference-conditioned split protocol with product-disjoint targets and support pools for brand evaluation | Prior personalisation benchmarks mostly use single-subject splits | Leakage check finds a support image or its near-duplicate in a target partition |
 
 **Rules for writing novelty.** Do not use the word "novel" in the paper unless the literature search finds no prior work with the same claim. Each claim must name the result that would disprove it. Negative results are reported as negative results.
+
+## Literature status (2026-12-08)
+
+See `docs/LITERATURE_CHECK.md` for sources and verdicts. In short:
+- N1 overlaps with BrandFusion (WACV 2026), which separates brand style learning from generation without per-brand fine-tuning. BACAG must claim visual, reference-conditioned brand embeddings and compare against BrandFusion or explain why it cannot be a baseline.
+- N2 overlaps with Planning and Rendering (2024) and iPoster (CHI EA 2026). The claim is narrowed to brand-conditioned planning.
+- N3 found no close prior work in this search. Keep it, and state it as a controlled comparison.
+- N4 is narrowed. Separate measurement of product and brand already exists (PosterMaker, RefAdGen, CreatiDesign). The claim is the controlled trade-off analysis.
+- N5 is an engineering protocol, not a headline claim.
