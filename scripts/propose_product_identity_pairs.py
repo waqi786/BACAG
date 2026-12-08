@@ -36,7 +36,7 @@ def load_review_rows(path: str | Path, image_root: str | Path):
             # Prefer the exact case-sensitive ZIP member recorded by the
             # archive audit. The shortened relative_path may omit the
             # Advert_Gallery/ root directory.
-            archive_member = (row.get("archive_member") or "").strip().replace("\\\\", "/")
+            archive_member = (row.get("archive_member") or "").strip().replace("\\", "/")
             source_relative = archive_member or relative
             source_parts = Path(source_relative).parts
             if Path(source_relative).is_absolute() or any(part in {"..", ""} for part in source_parts):
