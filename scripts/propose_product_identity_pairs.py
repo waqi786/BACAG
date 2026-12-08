@@ -122,12 +122,16 @@ def rank_candidate_pairs(rows, embeddings, top_k=10, min_similarity=None):
             "sha256_b": b.get("image_sha256", ""),
             "source_leaf_label": pair["source_leaf_label"],
             "dino_similarity": f"{pair['dino_similarity']:.6f}",
-            "review_decision": "",
+            "reviewer_1_decision": "",
+            "reviewer_1_id": "",
+            "reviewer_2_decision": "",
+            "reviewer_2_id": "",
+            "adjudicated_decision": "",
+            "adjudicator_id": "",
             "normalized_brand_id": "",
             "same_product_id": "",
             "campaign_or_near_duplicate_group_id": "",
             "evidence_reference": "",
-            "reviewer_id": "",
             "review_notes": "",
         })
     return output
@@ -152,9 +156,10 @@ def main():
     with output.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(candidates[0]) if candidates else [
             "image_id_a", "relative_path_a", "sha256_a", "image_id_b", "relative_path_b",
-            "sha256_b", "source_leaf_label", "dino_similarity", "review_decision",
-            "normalized_brand_id", "same_product_id", "campaign_or_near_duplicate_group_id",
-            "evidence_reference", "reviewer_id", "review_notes",
+            "sha256_b", "source_leaf_label", "dino_similarity",
+            "reviewer_1_decision", "reviewer_1_id", "reviewer_2_decision", "reviewer_2_id",
+            "adjudicated_decision", "adjudicator_id", "normalized_brand_id", "same_product_id",
+            "campaign_or_near_duplicate_group_id", "evidence_reference", "review_notes",
         ])
         writer.writeheader()
         writer.writerows(candidates)
