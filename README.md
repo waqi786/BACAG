@@ -82,10 +82,10 @@ Then export predictions and compute class-wise precision, recall, F1, IoU, and i
 
 ```bash
 python scripts/predict_semantic_layout.py --annotations bacag_workspace/data/annotations/test.jsonl --triplets bacag_workspace/references/test_1shot.csv --image-root "Original Paper Datasets" --checkpoint bacag_workspace/checkpoints/planner_seed17/best_semantic_layout_planner.pt --output bacag_workspace/predictions/test_1shot.jsonl
-python scripts/evaluate_boxes.py --predictions bacag_workspace/predictions/test_1shot.jsonl --output bacag_workspace/metrics/test_1shot.json --bootstrap 2000
+python scripts/evaluate_boxes.py --predictions bacag_workspace/predictions/test_1shot.jsonl --output bacag_workspace/metrics/test_1shot.json --bootstrap 2000 --bootstrap-unit brand
 ```
 
-The renderer notebook requires both `BACAG_SEMANTIC_LAYOUT_CHECKPOINT` and `BACAG_REFERENCE_TRIPLETS_CSV`. Its gated smoke test is enabled with `BACAG_RUN_RENDERER_SMOKE_TEST=1`. Use `scripts/run_planner_seeds.py` and `scripts/run_renderer_seeds.py` only after a single-seed smoke test passes and fixed input manifests are frozen.
+The renderer notebook requires `BACAG_SEMANTIC_LAYOUT_CHECKPOINT`, `BACAG_REFERENCE_TRIPLETS_CSV` for training, and a separate `BACAG_EVAL_REFERENCE_TRIPLETS_CSV` for validation/test generation. Its gated smoke test is enabled with `BACAG_RUN_RENDERER_SMOKE_TEST=1`. Use `scripts/run_planner_seeds.py` and `scripts/run_renderer_seeds.py` only after a single-seed smoke test passes and both manifests are frozen.
 
 See [docs/ADVANCED_EXPERIMENT_MATRIX.md](docs/ADVANCED_EXPERIMENT_MATRIX.md) for the full baseline/ablation/statistical matrix, [docs/PIPELINE_RUNBOOK.md](docs/PIPELINE_RUNBOOK.md) for the executable workflow, and [paper/RESULTS_STATUS.md](paper/RESULTS_STATUS.md) for the evidence ledger.
 
