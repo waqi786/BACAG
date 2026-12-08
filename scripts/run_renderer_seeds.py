@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Execute the renderer notebook once per seed with shared fixed inputs and isolated outputs."""
 from __future__ import annotations
-import argparse,hashlib,json,os,subprocess,sys
+import argparse,hashlib,json,os,subprocess,sys,platform
 from datetime import datetime,timezone
 from pathlib import Path
 
@@ -10,6 +10,10 @@ def sha256(path):
     with Path(path).open("rb") as f:
         for block in iter(lambda:f.read(1024*1024),b""): h.update(block)
     return h.hexdigest()
+
+def artifact_hashes(directory):
+    root=Path(directory)
+    return {str(p.relative_to(root)):sha256(p) for p in sorted(root.rglob("*")) if p.is_file()}
 
 def main():
     ap=argparse.ArgumentParser()
@@ -36,7 +40,15 @@ def main():
         audit=Path(args.dataset_audit).resolve()
         if not audit.is_file(): raise SystemExit(f"Dataset audit file missing: {audit}")
         hashes["dataset_audit"]=sha256(audit)
+    try:
+        import torch
+        torch_info={"version":torch.__version__,"cuda_available":torch.cuda.is_available(),
+                    "gpu":torch.cuda.get_device_name(0) if torch.cuda.is_available() else None}
+    except Exception as exc:
+        torch_info={"import_error":str(exc)}
+    commit=subprocess.run(["git","rev-parse","HEAD"],capture_output=True,text=True,check=False).stdout.strip() or None
     manifest={"created_utc":datetime.now(timezone.utc).isoformat(),"seeds":args.seeds,
+        "git_commit":commit,"python":platform.python_version(),"torch":torch_info,
         "sha256":hashes,
         "policy":"Same notebook, reference manifest and planner checkpoint for every seed; isolated checkpoint/output directory per seed."}
     (out/"renderer_experiment_manifest.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
@@ -55,8 +67,11 @@ def main():
              str(notebook),"--output",output_name,"--output-dir",str(seed_dir),
              f"--ExecutePreprocessor.timeout={args.timeout}"]
         proc=subprocess.run(cmd,env=env,check=False)
+        artifact_dir=seed_dir/"artifacts"
         item={"seed":seed,"returncode":proc.returncode,
-              "executed_notebook":str(seed_dir/output_name),"artifact_dir":str(seed_dir/"artifacts")}
+              "executed_notebook":str(seed_dir/output_name),"artifact_dir":str(artifact_dir),
+              "executed_notebook_sha256":sha256(seed_dir/output_name) if (seed_dir/output_name).is_file() else None,
+              "artifact_sha256":artifact_hashes(artifact_dir) if artifact_dir.is_dir() else {}}
         runs.append(item)
         (out/"renderer_seed_runs.json").write_text(json.dumps(runs,indent=2),encoding="utf-8")
         if proc.returncode:
