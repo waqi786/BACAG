@@ -20,7 +20,7 @@ For every product that is eligible for query evaluation, the builder requires at
 
 Additional source groups are assigned to `train`. Products with insufficient groups remain available as training/style-reference material but are excluded from validation/test queries. The report lists every exclusion.
 
-Each brand must have at least (k+1) distinct product IDs for (k)-shot brand-style support.
+Each brand must have at least (k+1) distinct product IDs for (k)-shot brand-style support and, by default, at least three eligible query products. The three-query minimum is only a basic episode-capacity gate, not enough by itself for narrow confidence intervals or strong statistical power; report actual independent query counts.
 
 ```bash
 python scripts/build_reference_conditioned_splits.py \
