@@ -41,8 +41,8 @@ class GroupReportTests(unittest.TestCase):
         self.assertAlmostEqual(float(s.cosine_term(f, f)), 0.0, places=6)
 
     def test_preview_shape(self):
-        out = s.preview_for_encoder(torch.zeros(1, 3, 512, 512), size=256)
-        self.assertEqual(tuple(out.shape), (1, 3, 256, 256))
+        out = s.preview_for_encoder(torch.zeros(1, 3, 512, 512))
+        self.assertEqual(tuple(out.shape), (1, 3, s.CLIP_INPUT, s.CLIP_INPUT))
 
     def test_gpu_path_refuses_without_cuda(self):
         if torch.cuda.is_available():

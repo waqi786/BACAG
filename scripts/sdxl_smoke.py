@@ -50,8 +50,15 @@ def cosine_term(features, targets):
     return (1.0 - F.cosine_similarity(features, targets, dim=-1)).mean()
 
 
-def preview_for_encoder(decoded, size=256):
+CLIP_INPUT = 224
+
+
+PREVIEW_SIZE = 256
+
+
+def preview_for_encoder(decoded, size=CLIP_INPUT):
     img = (decoded.float().clamp(-1, 1) + 1.0) / 2.0
+    img = F.interpolate(img, size=(PREVIEW_SIZE, PREVIEW_SIZE), mode="bilinear", align_corners=False)
     img = F.interpolate(img, size=(size, size), mode="bilinear", align_corners=False)
     mean = torch.tensor(CLIP_MEAN, device=img.device).view(1, 3, 1, 1)
     std = torch.tensor(CLIP_STD, device=img.device).view(1, 3, 1, 1)
@@ -66,7 +73,7 @@ def load_image(path, size):
     from PIL import Image
     import numpy as np
     img = Image.open(path).convert("RGB").resize((size, size), Image.BICUBIC)
-    arr = torch.from_numpy(np.asarray(img)).float().permute(2, 0, 1) / 127.5 - 1.0
+    arr = torch.from_numpy(np.array(img)).float().permute(2, 0, 1) / 127.5 - 1.0
     return arr.unsqueeze(0)
 
 
