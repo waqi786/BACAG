@@ -63,7 +63,7 @@ def test_scale_error_rejects_degenerate_boxes():
 
 
 def test_relative_centre_error_zero_for_same_centre_and_scales_with_canvas():
-    assert bm.relative_centre_error([0, 0, 0.2, 0.2], [-0.1, -0.1, 0.2, 0.2]) == pytest.approx(0.0)
+    assert bm.relative_centre_error([0, 0, 0.2, 0.2], [0, 0, 0.2, 0.2]) == pytest.approx(0.0)
     shifted = bm.relative_centre_error([0, 0, 0.2, 0.2], [0.2, 0, 0.2, 0.2], 1.0, 1.0)
     assert shifted == pytest.approx(0.2 / math.sqrt(2))
 
