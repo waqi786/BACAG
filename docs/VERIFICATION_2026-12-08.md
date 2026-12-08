@@ -6,7 +6,7 @@ This file records what was checked on CPU, the exact commands, and the results. 
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | `python3 -m unittest discover -s tests -v` | 150 tests, all pass |
+| Unit tests | `python3 -m pytest -q tests` | 197 tests, all pass (some tests are pytest-style and are not run by unittest) |
 | Notebook contract | `python3 scripts/validate_notebook.py` | 25 code cells, OK |
 | Shell syntax | `bash -n hpc/*.sbatch` | OK |
 | Python compile | `python3 -m compileall -q scripts bacag` | OK |
