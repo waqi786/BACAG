@@ -7,7 +7,7 @@ BACAG uses two different reference roles that must never be conflated:
 1. **Brand-style support:** same brand, different product IDs from the query.
 2. **Product-identity reference:** same product ID as the query, but a different image and source/near-duplicate group.
 
-Therefore, the indivisible leakage unit is the source/near-duplicate `split_group`, not the product identity. Product IDs are intentionally allowed to span partitions only for the explicitly declared same-product reference channel. The brand-style references remain product-disjoint from each query.
+Therefore, the indivisible leakage unit is the globally unique source/near-duplicate `split_group`, not the product identity. The same group ID must not cross partitions even if duplicate copies are assigned different brand labels. Product IDs are intentionally allowed to span partitions only for the explicitly declared same-product reference channel. The brand-style references remain product-disjoint from each query.
 
 The legacy `scripts/build_grouped_splits.py` requires every product to belong to exactly one split group. That rule is incompatible with the same-product reference channel and can make validation/test triplets impossible. Use `scripts/build_reference_conditioned_splits.py` for the active BACAG protocol.
 
