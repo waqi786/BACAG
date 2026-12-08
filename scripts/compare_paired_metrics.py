@@ -39,7 +39,7 @@ def _signflip_p(deltas, permutations, rng):
     return (hits+1)/(permutations+1),"monte_carlo"
 
 def compare(records, baseline, candidate, direction="higher", bootstrap=5000,
-            permutations=20000, seed=2026):
+            permutations=20000, seed=2026, metric_directions=None):
     if baseline == candidate: raise ValueError("baseline and candidate must be different methods")
     if direction not in {"higher","lower"}: raise ValueError("direction must be higher or lower")
     if bootstrap < 100 or permutations < 100: raise ValueError("bootstrap and permutations must be >= 100")
@@ -67,11 +67,17 @@ def compare(records, baseline, candidate, direction="higher", bootstrap=5000,
         raise ValueError(f"incomplete paired design; missing baseline/candidate rows: {incomplete[:10]}")
     if not by_metric: raise ValueError("no paired query/metric observations for both methods")
     rng=random.Random(seed); results=[]
+    metric_directions = metric_directions or {}
     for metric,rows in sorted(by_metric.items()):
+        metric_direction = metric_directions.get(metric, direction)
+        if metric_direction not in {"higher", "lower"}:
+            raise ValueError(f"invalid direction for {metric}: {metric_direction}")
         by_cluster=defaultdict(list)
         for query,cluster,delta in rows: by_cluster[cluster].append(delta)
         names=sorted(by_cluster)
         if len(names)<2: raise ValueError(f"{metric}: at least two independent clusters required")
+        if metric_direction == "lower":
+            by_cluster = defaultdict(list, {c: [-v for v in vals] for c, vals in by_cluster.items()})
         cluster_deltas=[mean(by_cluster[c]) for c in names]; estimate=mean(cluster_deltas)
         boot=[]
         for _ in range(bootstrap):
@@ -80,7 +86,7 @@ def compare(records, baseline, candidate, direction="higher", bootstrap=5000,
         p,test=_signflip_p(cluster_deltas,permutations,rng)
         sd=math.sqrt(sum((x-estimate)**2 for x in cluster_deltas)/(len(cluster_deltas)-1))
         results.append({"metric":metric,"baseline":baseline,"candidate":candidate,
-          "direction":direction,"n_queries":len(rows),"n_clusters":len(names),
+          "direction":metric_direction,"n_queries":len(rows),"n_clusters":len(names),
           "mean_paired_improvement":estimate,
           "cluster_bootstrap_95ci":[quantile(boot,.025),quantile(boot,.975)],
           "paired_cluster_sign_flip_p":p,"permutation_mode":test,
@@ -99,13 +105,16 @@ def main():
     ap.add_argument("--candidate",required=True); ap.add_argument("--direction",choices=("higher","lower"),default="higher")
     ap.add_argument("--output",required=True); ap.add_argument("--bootstrap",type=int,default=5000)
     ap.add_argument("--permutations",type=int,default=20000); ap.add_argument("--seed",type=int,default=2026)
+    ap.add_argument("--lower-is-better",nargs="*",default=[],
+                    help="Metric names such as headline_text_cer and headline_text_wer; overrides --direction.")
     args=ap.parse_args()
     if args.bootstrap<100 or args.permutations<100: raise SystemExit("Use at least 100 bootstrap and permutation replicates.")
     rows=[json.loads(line) for line in Path(args.input).read_text(encoding="utf-8").splitlines() if line.strip()]
     for i,row in enumerate(rows,1):
         missing={"query_id","cluster_id","method","metric","value"}-row.keys()
         if missing: raise SystemExit(f"line {i}: missing fields {sorted(missing)}")
-    report=compare(rows,args.baseline,args.candidate,args.direction,args.bootstrap,args.permutations,args.seed)
+    report=compare(rows,args.baseline,args.candidate,args.direction,args.bootstrap,args.permutations,args.seed,
+                   metric_directions={name:"lower" for name in args.lower_is_better})
     out=Path(args.output); out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(report,indent=2),encoding="utf-8"); print(json.dumps(report,indent=2))
 
