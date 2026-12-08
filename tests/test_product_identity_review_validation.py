@@ -17,6 +17,11 @@ def row(**updates):
 
 
 class ProductIdentityReviewValidationTests(unittest.TestCase):
+
+    def test_empty_review_file_is_not_valid(self):
+        report = validate_reviews([])
+        self.assertTrue(any("no identity review pairs" in e for e in report["errors"]))
+
     def test_agreed_same_product_requires_identity_and_evidence(self):
         report = validate_reviews([row()])
         self.assertEqual(report["errors"], [])
