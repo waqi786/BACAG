@@ -19,7 +19,7 @@ Before submission, create the scheduler log directory from the repository root (
 sbatch hpc/run_planner_seeds.sbatch
 ```
 
-The script performs a metadata/license/annotation preflight and then runs seeds 17, 42, and 2026 on identical annotation/reference manifests. The selected planner checkpoint must be chosen using validation only.
+The script performs a metadata/license/annotation preflight and then runs seeds 17, 42, and 2026 for both the learned permutation-invariant attention aggregator and the arithmetic-mean ablation, using identical annotation/reference manifests. This is a matched six-run planner comparison. Select checkpoints using validation only.
 
 ## Renderer
 
