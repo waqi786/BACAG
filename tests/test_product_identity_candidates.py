@@ -1,6 +1,10 @@
+import csv
+import tempfile
 import unittest
+from pathlib import Path
+
 import numpy as np
-from scripts.propose_product_identity_pairs import rank_candidate_pairs
+from scripts.propose_product_identity_pairs import load_review_rows, rank_candidate_pairs
 
 
 class ProductIdentityCandidateTests(unittest.TestCase):
@@ -28,6 +32,22 @@ class ProductIdentityCandidateTests(unittest.TestCase):
         embeddings = np.asarray([[1,0],[1,0],[0,1]], dtype=np.float32)
         pairs = rank_candidate_pairs(rows, embeddings, top_k=2)
         self.assertTrue(all({p["image_id_a"],p["image_id_b"]} != {"a","b"} for p in pairs))
+
+
+    def test_review_manifest_cannot_escape_image_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "images"
+            root.mkdir()
+            outside = base / "outside.jpg"
+            outside.write_bytes(b"not-an-image")
+            manifest = base / "review.csv"
+            with manifest.open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.DictWriter(stream, fieldnames=["image_id","relative_path","source_leaf_label","image_sha256"])
+                writer.writeheader()
+                writer.writerow({"image_id":"x","relative_path":"../outside.jpg","source_leaf_label":"leaf","image_sha256":"x"})
+            with self.assertRaisesRegex(ValueError, "escapes the declared image root"):
+                load_review_rows(manifest, root)
 
     def test_similarity_threshold_filters_low_scoring_pairs(self):
         rows = [
