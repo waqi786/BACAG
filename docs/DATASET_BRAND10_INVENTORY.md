@@ -44,3 +44,10 @@ Options A and B are the only ways to keep real brands. Option C is the safest ro
 ## Related finding
 
 The 94 BrandDiffusion dataset images (`VintageRed` and `PinkVector`) were removed from the current tree because they are copyrighted third-party advertisements that cannot be redistributed. They remain in earlier git history; rewriting history was not done. The notebook reads them only from ZIP files the owner supplies.
+
+## Permission status (recorded 2026-12-09)
+
+- The supervisor has allowed the owner to use the Brand10 set for research. Source of this record: the owner's statement, verbal, not yet in writing.
+- Scope as stated: research use. Images are not redistributed. They are not committed to this repository and not published with the paper.
+- Before submission, obtain written permission (email or letter) from the supervisor, and check the university's copyright or IP office rules. Replace this note with the written reference.
+- Paper data statement must say: the images are third-party advertising collected from public web sources; they are used under the supervisor's permission for research; no image is reproduced in the paper.
