@@ -31,3 +31,4 @@ bacag_workspace/tables/
 *.zip
 *.rar
 *.pt
+results/stage_state/

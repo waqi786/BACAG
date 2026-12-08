@@ -1,0 +1,17 @@
+{
+  "curated_manifest": "bacag_workspace/data/curated_manifest.csv",
+  "image_root": "bacag_workspace/data/raw",
+  "annotations": "bacag_workspace/data/annotations/semantic_annotations.jsonl",
+  "workspace": "bacag_workspace",
+  "results_dir": "results",
+  "renderer_notebook": "BACAG_End_to_End.ipynb",
+  "heldout_brands": [],
+  "split_seed": 20261208,
+  "seeds": [17, 42, 2026],
+  "planner_epochs": 30,
+  "planner_batch_size": 8,
+  "planner_lr": 0.0002,
+  "bootstrap_replicates": 2000,
+  "renderer_timeout_seconds": 14400,
+  "gpu_available": false
+}

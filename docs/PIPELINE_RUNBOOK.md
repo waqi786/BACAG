@@ -1,3 +1,5 @@
+> For an end-to-end run on a GPU machine, start with [RUN_ON_GPU.md](RUN_ON_GPU.md) and `python scripts/run_pipeline.py`.
+
 # BACAG reproducible pipeline runbook
 
 ## Stage 0 — Environment and provenance
