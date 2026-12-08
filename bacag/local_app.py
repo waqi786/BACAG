@@ -118,8 +118,9 @@ def create_handler(root: Path):
                 if not isinstance(data.get("layout"),dict) or not isinstance(data.get("copy_fields"),dict):
                     raise ValueError("layout and copy_fields must be JSON objects")
                 with Image.open(bg) as im: background=im.convert("RGB")
-                with Image.open(product) as im: product_img=im.convert("RGBA")
-                if not product: product_img=None
+                product_img=None
+                if product:
+                    with Image.open(product) as im: product_img=im.convert("RGBA")
                 logo_img=None
                 if logo:
                     with Image.open(logo) as im: logo_img=im.convert("RGBA")
