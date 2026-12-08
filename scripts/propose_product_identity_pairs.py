@@ -33,11 +33,34 @@ def load_review_rows(path: str | Path, image_root: str | Path):
             if image_id in seen:
                 raise ValueError(f"line {line_no}: duplicate image_id {image_id}")
             seen.add(image_id)
-            path_abs = (root / relative).resolve()
+            # Prefer the exact case-sensitive ZIP member recorded by the
+            # archive audit. The shortened relative_path may omit the
+            # Advert_Gallery/ root directory.
+            archive_member = (row.get("archive_member") or "").strip().replace("\\\\", "/")
+            source_relative = archive_member or relative
+            source_parts = Path(source_relative).parts
+            if Path(source_relative).is_absolute() or any(part in {"..", ""} for part in source_parts):
+                raise ValueError(f"line {line_no}: unsafe archive_member/relative_path")
+            path_abs = (root / source_relative).resolve()
             if root != path_abs and root not in path_abs.parents:
                 raise ValueError(f"line {line_no}: image path escapes the declared image root")
             if not path_abs.is_file():
-                raise FileNotFoundError(f"line {line_no}: missing image {path_abs}")
+                raise FileNotFoundError(
+                    f"line {line_no}: missing image {path_abs}; "
+                    "expected archive_member relative to --image-root"
+                )
+            if digest:
+                import hashlib
+                hasher = hashlib.sha256()
+                with path_abs.open("rb") as image_stream:
+                    for chunk in iter(lambda: image_stream.read(1024 * 1024), b""):
+                        hasher.update(chunk)
+                actual_digest = hasher.hexdigest()
+                if actual_digest.lower() != digest.lower():
+                    raise ValueError(
+                        f"line {line_no}: SHA-256 mismatch for {source_relative}: "
+                        f"expected {digest}, got {actual_digest}"
+                    )
             rows.append({**row, "image_id": image_id, "relative_path": relative,
                          "source_leaf_label": leaf, "image_sha256": digest,
                          "_absolute_path": path_abs})
@@ -140,7 +163,7 @@ def rank_candidate_pairs(rows, embeddings, top_k=10, min_similarity=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--review-csv", required=True, help="Output of build_madverse_identity_review.py")
-    ap.add_argument("--image-root", required=True, help="Locally extracted Advert_Gallery root")
+    ap.add_argument("--image-root", required=True, help="Directory containing extracted ZIP; audited archive_member paths are resolved beneath it")
     ap.add_argument("--output", required=True, help="Human-review pair CSV; no image files are copied")
     ap.add_argument("--model", default="facebook/dinov2-base")
     ap.add_argument("--batch-size", type=int, default=16)
