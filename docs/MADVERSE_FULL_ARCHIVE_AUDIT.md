@@ -130,3 +130,18 @@ These are arithmetic upper bounds only. They are **not** valid product-disjoint 
 ## Image-level identity review sheet
 
 The workflow now also creates `identity_review.csv`, one row per source image. It prepopulates only stable image IDs, source path, SHA-256, source hierarchy labels, and exact-duplicate group IDs. Corporate brand ID, product ID, campaign/near-duplicate group, split group, rights review, and reviewer evidence remain blank/pending. This is the required human curation input before any product-disjoint split can be generated.
+
+
+## DINOv2-assisted product identity review proposals
+
+The repository now includes `scripts/propose_product_identity_pairs.py`. After extracting the official Advert Gallery archive locally and creating `identity_review.csv`, it embeds the images with a frozen DINOv2 model and exports top-k within-source-leaf nearest-neighbour pairs for human review:
+
+```bash
+python scripts/propose_product_identity_pairs.py \
+  --review-csv artifacts/madverse_archive_audit/identity_review.csv \
+  --image-root /path/to/Advert_Gallery \
+  --output artifacts/madverse_archive_audit/product_identity_candidates.csv \
+  --model facebook/dinov2-base --top-k 10 --device cuda
+```
+
+The output contains image IDs, paths, SHA-256 values, source leaf labels, and DINOv2 similarity. It deliberately leaves `same_product_id`, normalized brand IDs, campaign groups, and review decisions blank. Similarity is only a retrieval aid: different views of one product may score low, while visually similar products may score high. A human must inspect the images and record source evidence before assigning product IDs or split groups. The script does not copy or upload source images.
