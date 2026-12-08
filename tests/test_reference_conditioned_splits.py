@@ -58,6 +58,7 @@ class ReferenceConditionedSplitTests(unittest.TestCase):
             )
         self.assertTrue(all(r["split"] in {"train", "validation", "support", "heldout_brand"} for r in output))
         self.assertEqual(report["n_splits"]["test"], 0)
+        self.assertGreater(report["n_splits"]["validation"], 0)
 
     def test_unseen_brand_fails_when_few_shot_support_capacity_is_insufficient(self):
         rows = make_rows("BASE", [f"b{i}" for i in range(3)], 3)
