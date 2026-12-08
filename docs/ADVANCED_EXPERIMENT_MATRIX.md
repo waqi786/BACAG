@@ -16,7 +16,7 @@ These are hypotheses, not expected outcomes. A failed hypothesis is a valid rese
 
 1. Curate source provenance, redistribution/use permission, and exact image hashes.
 2. Establish stable brand, product, source-image, and near-duplicate group IDs from provenance or human review. Never infer them from filenames.
-3. Create an untouched test set. For seen-brand evaluation, keep product/source groups disjoint across train/validation/test. For held-out-brand evaluation, hold out entire brands before fitting or hyperparameter selection.
+3. Create an untouched test set. For seen-brand reference-conditioned evaluation, keep source/near-duplicate groups disjoint across train/validation/test. Product IDs intentionally span partitions only to provide the separate same-product reference channel; this is not product-unseen evaluation. For held-out-brand evaluation, hold out entire brands before fitting or hyperparameter selection.
 4. Independently annotate semantic boxes and text. Explicitly mark reviewed present/absent classes. Double-annotate a predeclared subset and adjudicate disagreements.
 5. Publish counts by brand, product, image, source group, class, and split; publish exclusions and missingness.
 6. Do not treat generated/augmented variants as independent source examples. Keep every derivative of an original source image in the same split.
@@ -102,7 +102,7 @@ Evaluator leakage controls:
 
 ## 7. Statistical protocol
 
-- Primary unit: independent query product/source group; brand is the cluster for cross-brand claims.
+- Primary unit: independent query source group; product is the cluster for product-level claims and brand is the cluster for cross-brand claims. Do not treat images within one brand/product cluster as independent.
 - At least three independent training seeds for model-level variability, plus fixed support resamples for few-shot variability. Seeds are not independent data points.
 - Report n, mean, SD, median where useful, and 95% cluster-bootstrap CIs.
 - Use paired comparisons on identical query items. Use paired permutation or Wilcoxon signed-rank where appropriate; report effect size and exact p-value.
