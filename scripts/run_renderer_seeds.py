@@ -14,7 +14,8 @@ def sha256(path):
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--notebook",default="BACAG_End_to_End.ipynb")
-    ap.add_argument("--triplets",required=True,help="Fixed k-shot reference-set CSV")
+    ap.add_argument("--triplets",required=True,help="Fixed training k-shot reference-set CSV")
+    ap.add_argument("--eval-triplets",required=True,help="Separate validation/test/held-out-brand reference-set CSV")
     ap.add_argument("--planner-checkpoint",required=True)
     ap.add_argument("--output",required=True)
     ap.add_argument("--seeds",type=int,nargs="+",default=[17,42,2026])
@@ -22,12 +23,14 @@ def main():
     ap.add_argument("--dataset-audit",default=None,help="Optional per-image SHA256 dataset audit JSON")
     args=ap.parse_args()
     notebook=Path(args.notebook).resolve(); triplets=Path(args.triplets).resolve()
+    eval_triplets=Path(args.eval_triplets).resolve()
     planner=Path(args.planner_checkpoint).resolve(); out=Path(args.output).resolve()
-    for p in (notebook,triplets,planner):
+    for p in (notebook,triplets,eval_triplets,planner):
         if not p.is_file(): raise SystemExit(f"Required fixed input missing: {p}")
     if len(set(args.seeds))!=len(args.seeds): raise SystemExit("Seeds must be unique.")
     out.mkdir(parents=True,exist_ok=True)
-    hashes={"notebook":sha256(notebook),"reference_manifest":sha256(triplets),
+    hashes={"notebook":sha256(notebook),"training_reference_manifest":sha256(triplets),
+            "evaluation_reference_manifest":sha256(eval_triplets),
             "planner_checkpoint":sha256(planner)}
     if args.dataset_audit:
         audit=Path(args.dataset_audit).resolve()
@@ -45,6 +48,7 @@ def main():
         env["BACAG_EXPERIMENT_SEED"]=str(seed)
         env["BACAG_EXPERIMENT_DIR"]=str(seed_dir/"artifacts")
         env["BACAG_REFERENCE_TRIPLETS_CSV"]=str(triplets)
+        env["BACAG_EVAL_REFERENCE_TRIPLETS_CSV"]=str(eval_triplets)
         env["BACAG_SEMANTIC_LAYOUT_CHECKPOINT"]=str(planner)
         env["BACAG_RUN_RENDERER_SMOKE_TEST"]="1"
         cmd=[sys.executable,"-m","jupyter","nbconvert","--to","notebook","--execute",
