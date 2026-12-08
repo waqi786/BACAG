@@ -12,7 +12,7 @@ class VerifiedSemanticLayoutTests(unittest.TestCase):
             "image_width":100, "image_height":80, "annotator_id":"a+b",
             "verification":verification, "complete_classes":["product","logo","headline"],
             "regions":[
-                {"region_id":"r1","class":"product","bbox_xyxy_norm":[0.1,0.2,0.7,0.8],"text":None}
+                {"region_id":"r1","class":"product","bbox_xyxy_norm":[0.1,0.2,0.7,0.8],"text":None,"verification":"adjudicated"}
             ]
         }
         p=root/"ann.jsonl"; p.write_text(json.dumps(row)+"\n"); return p
@@ -34,7 +34,7 @@ class VerifiedSemanticLayoutTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); p=self._write(root)
             row=json.loads(p.read_text())
-            row["regions"].append({"region_id":"r2","class":"other","bbox_xyxy_norm":[0.2,0.2,0.4,0.4],"text":None})
+            row["regions"].append({"region_id":"r2","class":"other","bbox_xyxy_norm":[0.2,0.2,0.4,0.4],"text":None,"verification":"adjudicated"})
             p.write_text(json.dumps(row)+"\n")
             ds=VerifiedSemanticLayoutDataset(p,root)
             self.assertEqual(int(ds.rows[0][3].sum()),1)
@@ -47,6 +47,16 @@ class VerifiedSemanticLayoutTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 VerifiedSemanticLayoutDataset(p,root)
 
+
+    def test_unverified_region_is_rejected_even_if_image_record_is_adjudicated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); p=self._write(root)
+            row=json.loads(p.read_text())
+            row["regions"][0]["verification"]="single_annotator"
+            p.write_text(json.dumps(row)+"\n")
+            with self.assertRaisesRegex(ValueError, "region annotation is not independently verified"):
+                VerifiedSemanticLayoutDataset(p,root)
+
     def test_single_annotator_is_not_accepted_as_verified(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); p=self._write(root,"single_annotator")
@@ -57,7 +67,7 @@ class VerifiedSemanticLayoutTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); p=self._write(root)
             row=json.loads(p.read_text())
-            row["regions"].append({"region_id":"r2","class":"product","bbox_xyxy_norm":[0.2,0.2,0.5,0.5],"text":None})
+            row["regions"].append({"region_id":"r2","class":"product","bbox_xyxy_norm":[0.2,0.2,0.5,0.5],"text":None,"verification":"adjudicated"})
             p.write_text(json.dumps(row)+"\n")
             with self.assertRaises(ValueError):
                 VerifiedSemanticLayoutDataset(p,root)
