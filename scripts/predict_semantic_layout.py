@@ -7,7 +7,7 @@ import torch
 from transformers import CLIPModel,CLIPProcessor
 from PIL import Image
 from bacag.semantic_layout_data import VerifiedSemanticLayoutDataset,SEMANTIC_CLASSES
-from bacag.semantic_layout_model import SemanticLayoutPlanner,FeatureAdapter
+from bacag.semantic_layout_model import SemanticLayoutPlanner,FeatureAdapter,BrandSetAggregator
 
 def load_rgb(path):
     with Image.open(path) as image:
@@ -49,6 +49,13 @@ def main():
     dim=clip.config.projection_dim
     model=SemanticLayoutPlanner(embed_dim=dim,num_classes=len(SEMANTIC_CLASSES)).to(device)
     model.load_state_dict(checkpoint["model"]); model.eval()
+    brand_set_aggregator=BrandSetAggregator(embed_dim=dim).to(device)
+    if "brand_set_aggregator" in checkpoint:
+        brand_set_aggregator.load_state_dict(checkpoint["brand_set_aggregator"])
+    else:
+        print("WARNING: legacy checkpoint has no learned brand-set aggregator; using arithmetic mean baseline.")
+        brand_set_aggregator=None
+    brand_set_aggregator.eval() if brand_set_aggregator is not None else None
     adapters={k:FeatureAdapter(dim,dim).to(device) for k in ("brand","product","scene","text")}
     for k,m in adapters.items(): m.load_state_dict(checkpoint["adapters"][k]); m.eval()
     def image_features(images):
@@ -110,7 +117,9 @@ def main():
         _,_,gt_boxes,gt_mask,presence,presence_mask=dsrow
         refs=[load_rgb(Path(args.image_root)/p) for p in ref_paths]
         product=load_rgb(product_crop_abs)
-        brand_raw=image_features(refs).mean(dim=0,keepdim=True)
+        brand_features=image_features(refs)
+        brand_raw=(brand_set_aggregator([brand_features]) if brand_set_aggregator is not None
+                   else brand_features.mean(dim=0,keepdim=True))
         product_raw=image_features([product])
         scene_raw=text_features([row["scene_prompt"]])
         text=" ".join((r.get("text") or "") for r in ann.get("regions",[]) if r.get("text")) or "advertisement"
