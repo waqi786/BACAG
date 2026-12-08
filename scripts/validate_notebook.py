@@ -26,7 +26,7 @@ required = [
     'scene_prompt = (row.get("scene_prompt") or "").strip()',
     "self.scene_text_encoder.encode_scene_prompts(list(scene_prompts))",
     "self.scene_text_encoder.encode_scene_prompts([scene_prompt])",
-    'expected_reference_split = "support" if row["target_split"] == "heldout_brand" else "train"',
+    'expected_reference_split = "support"',
     "def encode_brand_sets(self, reference_sets):",
     'json.loads(row["brand_reference_images"])',
     "self.brand_encoder.encode_brand_sets(brand_reference_images)",
