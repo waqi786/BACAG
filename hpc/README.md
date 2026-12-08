@@ -13,7 +13,7 @@ These submission templates are intentionally generic. They request one GPU and d
 
 ## Planner
 
-Export the required variables (see `run_planner_seeds.sbatch`) and submit:
+Before submission, create the scheduler log directory from the repository root (`mkdir -p logs`). Export the required variables (see `run_planner_seeds.sbatch`) and submit:
 
 ```bash
 sbatch hpc/run_planner_seeds.sbatch
