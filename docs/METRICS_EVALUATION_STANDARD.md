@@ -84,3 +84,18 @@ Never collapse these dimensions into one unvalidated scalar. A method can improv
 A positive result is credible only if it is paired, leakage-safe, replicated across seeds, supported by uncertainty estimates, and consistent with ablations. If the full model wins only on one metric while losing important dimensions, report the trade-off. If results are mixed or null, revise the contribution claim rather than cherry-pick.
 
 **No acceptance percentage, metric gain, p-value, or human preference may be promised before the corresponding study is executed.**
+
+
+### Mixed-direction metric comparison
+
+The paired comparison script supports metric-specific directions in one report. Metrics such as Recall@K, AP, and exact-match rate are higher-is-better; CER, WER, center error, latency, and violation rate are lower-is-better. Example:
+
+```bash
+python scripts/compare_paired_metrics.py \
+  --input artifacts/metrics/per_query.jsonl \
+  --baseline prompt_only --candidate BACAG \
+  --lower-is-better headline_text_cer headline_text_wer \
+  --output artifacts/metrics/paired_comparison.json
+```
+
+Specify every lower-is-better metric explicitly when mixing directions. The script rejects incomplete paired query/metric rows and mismatched cluster IDs rather than silently dropping them.
