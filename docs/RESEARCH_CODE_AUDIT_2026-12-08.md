@@ -29,6 +29,8 @@ The following GitHub Actions run passed on commit `c8b4360cc72e0ed904b02f1cd7719
 
 Run: https://github.com/waqi786/BACAG/actions/runs/48000303793
 
+The later regression run on commit `6e91f1e273e21d177836509436213b2e7c41c8b0` also passed, including the region-verification and global cross-brand source-group checks: https://github.com/waqi786/BACAG/actions/runs/48000851133
+
 This is CPU/CI engineering validation. It does **not** run SDXL/ControlNet, train the semantic planner on real data, execute the renderer smoke test, or establish any generation-quality metric. Later commits must also pass CI before their changes are considered validated.
 
 ## 3. Dataset status and hard limitations
