@@ -35,3 +35,6 @@ results/stage_state/
 
 # Owner-supplied brand images (commercial ads, rights unverified). Never commit image files.
 bacag_workspace/data/brand10/
+
+# Procedurally generated fictional-brand images (regenerate with scripts/generate_synthetic_brands.py)
+bacag_workspace/data/synthetic_brands/images/
