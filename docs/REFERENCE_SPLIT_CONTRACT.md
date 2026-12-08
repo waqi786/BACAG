@@ -13,23 +13,27 @@ The legacy `scripts/build_grouped_splits.py` requires every product to belong to
 
 ## Seen-brand reference-conditioned protocol
 
-For every product that is eligible for query evaluation, the builder requires at least four independently verified source groups:
-- two groups in `train`, so training targets and validation/test targets can each receive a separate same-product reference;
-- one group in `validation`;
-- one group in `test`.
+Each product receives one globally unique source group in `support`. This image is a conditioning reference only and is never a training, validation, or test target. All remaining source groups for that product are assigned to exactly one target partition: `train`, `validation`, or `test`. Product IDs therefore do not cross target partitions.
 
-Additional source groups are assigned to `train`. Products with insufficient groups remain available as training/style-reference material but are excluded from validation/test queries. The report lists every exclusion.
+By default, each brand needs at least:
+- 3 products with target views in `train`;
+- 3 different products with target views in `validation`;
+- 3 different products with target views in `test`;
+- (k+1) total support product IDs for (k)-shot brand-style support.
 
-Each brand must have at least (k+1) distinct product IDs for (k)-shot brand-style support and, by default, at least three eligible query products. The three-query minimum is only a basic episode-capacity gate, not enough by itself for narrow confidence intervals or strong statistical power; report actual independent query counts.
+The support pool supplies both reference roles: (k) brand-style images from distinct products other than the query product, and one crop from the same query product. Thus support images are never target images, and the same-product reference is not an image that the model has previously optimized as a target.
+
+Products with only one source group remain support-only and cannot be target queries. The three-query minimum is only a basic episode-capacity gate, not enough by itself for narrow confidence intervals or strong statistical power; report actual independent product counts.
 
 ```bash
 python scripts/build_reference_conditioned_splits.py \
   --input bacag_workspace/data/curated_manifest.csv \
   --output bacag_workspace/splits/seen_brand_reference_conditioned.csv \
-  --protocol seen_brand --brand-shots 3 --seed 20261208
+  --protocol seen_brand --brand-shots 3 --min-train-products 3 \
+  --min-query-products 3 --seed 20261208
 ```
 
-Then build fixed manifests for every stage:
+Create reference manifests for each target partition. All reference roles are drawn from the support-only pool:
 
 ```bash
 python scripts/build_reference_triplets.py --manifest bacag_workspace/splits/seen_brand_reference_conditioned.csv --image-root bacag_workspace/data/raw --target-split train --brand-shots 3 --output bacag_workspace/references/train_3shot.csv --seed 20261208
@@ -37,7 +41,7 @@ python scripts/build_reference_triplets.py --manifest bacag_workspace/splits/see
 python scripts/build_reference_triplets.py --manifest bacag_workspace/splits/seen_brand_reference_conditioned.csv --image-root bacag_workspace/data/raw --target-split test --brand-shots 3 --output bacag_workspace/references/test_3shot.csv --seed 20261208
 ```
 
-Before renderer training, enrich every reference manifest with a verified product-region crop. The product-reference stream must not receive the full reference advertisement, because that would leak logo, typography, and layout cues into the product-identity channel:
+Before planner/renderer training, enrich every reference manifest with a verified product-region crop. The product-reference stream must not receive the full reference advertisement, because that would leak logo, typography, and layout cues into the product-identity channel:
 
 ```bash
 python scripts/build_product_reference_crops.py --triplets bacag_workspace/references/train_3shot.csv --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --image-root bacag_workspace/data/raw --output-dir bacag_workspace/data/raw/derived/product_reference_crops --output-csv bacag_workspace/references/train_3shot_with_crops.csv
@@ -45,35 +49,33 @@ python scripts/build_product_reference_crops.py --triplets bacag_workspace/refer
 python scripts/build_product_reference_crops.py --triplets bacag_workspace/references/test_3shot.csv --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --image-root bacag_workspace/data/raw --output-dir bacag_workspace/data/raw/derived/product_reference_crops --output-csv bacag_workspace/references/test_3shot_with_crops.csv
 ```
 
-The crop builder fails closed unless the product reference image has exactly one independently verified/adjudicated product region. It stores the crop checksum and annotation ID in the manifest. The renderer notebook rejects manifests without these fields or with a crop checksum mismatch.
+The crop builder fails closed unless the support image has exactly one independently verified/adjudicated product region. It stores the crop checksum and annotation ID in the manifest. Planner training/prediction and renderer loading verify this provenance and checksum.
 
-The planner is trained on `train_3shot_with_crops.csv`, selected on `validation_3shot_with_crops.csv`, and evaluated once on `test_3shot_with_crops.csv`. Renderer training uses the crop-enriched training manifest; generation/evaluation uses a separate crop-enriched validation/test manifest. Never reuse training targets as the generation gallery.
-
+The planner is trained on `train_3shot_with_crops.csv`, selected on `validation_3shot_with_crops.csv`, and evaluated once on `test_3shot_with_crops.csv`. Renderer training uses the crop-enriched training manifest; generation/evaluation uses the separate crop-enriched test manifest. Never reuse training targets as the generation gallery.
 ## Held-out-brand few-shot protocol
 
-Held-out brands are excluded from base-model training and model selection. For each held-out product with at least two independent source groups, the builder assigns one group to `support` and the remaining groups to `heldout_brand` query. Products with only one group may serve as support but cannot be query products with an independent same-product reference.
+Held-out brands are excluded from base-model fitting and model selection. For each held-out product, one source group is assigned to `support` and the remaining source groups are assigned to `heldout_brand` query. Products with only one source group may serve as support but cannot be query products.
 
-A held-out brand must have at least (k+1) distinct support product IDs and at least one product with both a support view and an independent query view. A product with only one source group can still contribute a brand-style support image, but cannot be a query product. The support pool supplies:
+The support pool supplies both reference roles:
 - (k) brand-style images from (k) distinct products other than the query product;
-- one separate image of the query's same product.
+- one separate, adjudicated product-region crop from the query's same product.
 
-Base brands receive train/validation partitions and remain the only brands used for gradient training and model selection.
+Support images are conditioning inputs only. They never enter gradient training or validation/model selection. The base brands use product-disjoint train/validation target partitions and their own support-only reference pool.
 
 ```bash
 python scripts/build_reference_conditioned_splits.py \
   --input bacag_workspace/data/curated_manifest.csv \
   --output bacag_workspace/splits/unseen_brand_reference_conditioned.csv \
   --protocol unseen_brand --heldout-brands BRAND_A,BRAND_B \
-  --brand-shots 3 --seed 20261208
+  --brand-shots 3 --min-train-products 3 --min-query-products 3 --seed 20261208
 python scripts/build_reference_triplets.py --manifest bacag_workspace/splits/unseen_brand_reference_conditioned.csv --image-root bacag_workspace/data/raw --target-split heldout_brand --brand-shots 3 --output bacag_workspace/references/heldout_3shot.csv --seed 20261208
 python scripts/build_product_reference_crops.py --triplets bacag_workspace/references/heldout_3shot.csv --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --image-root bacag_workspace/data/raw --output-dir bacag_workspace/data/raw/derived/product_reference_crops --output-csv bacag_workspace/references/heldout_3shot_with_crops.csv
 ```
 
-Support images are conditioning inputs only. They must never enter gradient training or validation/model selection. Report held-out-brand results separately from seen-brand results.
-
+Report held-out-brand results separately from seen-brand results. This protocol tests generalization to held-out brands and products when a separate same-product reference is supplied; it does not test generation without product references.
 ## Renderer train/evaluation separation
 
-The notebook requires two different environment variables:
+The notebook requires two different environment variables; both manifests must be crop-enriched and draw all references from `support`:
 
 ```bash
 export BACAG_REFERENCE_TRIPLETS_CSV=bacag_workspace/references/train_3shot_with_crops.csv
