@@ -35,6 +35,9 @@ required = [
     'EXPERIMENT_SEED = int(os.environ.get("BACAG_EXPERIMENT_SEED", "2026"))',
     'BACAG_EVAL_REFERENCE_TRIPLETS_CSV',
     'INDEPENDENT_EVAL_DATASET = IndependentReferenceRendererDataset(',
+    'product_reference_crop_path',
+    'product_reference_crop_sha256',
+    'product_reference_crop_annotation_id',
     "class SeededEpochSampler(torch.utils.data.Sampler):",
     '"checkpoint_schema": 3',
     '"batch_in_epoch": int(getattr(self, "_checkpoint_batch", 0))',
@@ -51,6 +54,10 @@ if "def generate_one(self, target_image" in generation_cell:
     raise SystemExit("Inference API still accepts target_image as a planner condition.")
 if "generate_for_dataset(INDEPENDENT_EVAL_DATASET" not in generation_cell:
     raise SystemExit("Generation gallery must use the separate evaluation dataset, never training targets.")
+if 'Image.open(product_ref_crop_path)' not in dataset_cell:
+    raise SystemExit("Product identity conditioning must use verified product-region crops, not full reference advertisements.")
+if 'product_reference_crop_path' not in notebook_source:
+    raise SystemExit("Notebook is missing product crop provenance.");
 for index in (20, 21, 22, 23, 24, 32, 33, 34, 35, 36):
     if notebook["cells"][index].get("cell_type") != "markdown":
         raise SystemExit(f"Legacy exploratory notebook cell {index} must remain disabled.")
