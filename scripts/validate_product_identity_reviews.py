@@ -24,6 +24,8 @@ REQUIRED = {
 
 def validate_reviews(rows):
     errors = []
+    if not rows:
+        return {"rows": 0, "unique_pairs": 0, "counts": {}, "errors": ["no identity review pairs found"]}
     seen_pairs = set()
     image_identity = {}
     counts = Counter()
