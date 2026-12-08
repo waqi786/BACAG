@@ -44,7 +44,7 @@ def load_ad_manifest(path: str | Path, image_root: str | Path | None = None) -> 
             values = {key: (row.get(key) or "").strip() for key in required}
             if not all(values.values()):
                 raise ValueError(f"blank required value at CSV line {line}")
-            if values["split"] not in {"train", "validation", "test", "heldout_brand", "support"}:
+            if values["split"] not in {"train", "validation", "test", "heldout_brand", "train_support", "validation_support", "test_support", "heldout_support"}:
                 raise ValueError(f"invalid split at CSV line {line}: {values['split']}")
             if values["image_path"] in seen:
                 raise ValueError(f"duplicate image_path: {values['image_path']}")
