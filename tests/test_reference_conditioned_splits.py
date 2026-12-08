@@ -49,10 +49,12 @@ class ReferenceConditionedSplitTests(unittest.TestCase):
         support = [r for r in output if r["split"].endswith("_support")]
         queries = [r for r in output if r["split"] == "heldout_brand"]
         support_products = {r["product_id"] for r in support if r["brand_id"] == "HELD" and r["split"] == "heldout_support"}
+        held_support_by_product = {r["product_id"]: r for r in support if r["brand_id"] == "HELD" and r["split"] == "heldout_support"}
         self.assertEqual(len(queries), 6)
         self.assertEqual(len(support_products), 6)
         for query in queries:
             self.assertIn(query["product_id"], support_products)
+            self.assertEqual(held_support_by_product[query["product_id"]]["split"], "heldout_support")
             self.assertGreaterEqual(len(support_products - {query["product_id"]}), 3)
         self.assertEqual(report["n_splits"]["test"], 0)
         self.assertEqual(report["brand_capacity"]["BASE"]["target_products_by_split"]["validation"], 4)
