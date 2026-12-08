@@ -394,3 +394,20 @@ Validation boundary:
 - The subsequent metric-primitives module and tests were committed after that successful run; their fresh CI runs were queued/in progress at the time of this note.
 - These are evaluation tools and protocol improvements only. They do not constitute model evaluation or generation results.
 - No new GPU training, matched baseline generation, human study, or confirmatory BACAG performance numbers are claimed.
+
+
+## Local prototype and metric-pipeline extension (2026-12-08)
+
+Implemented after the prior engineering checkpoint:
+- Local browser-based composition studio in `bacag/local_app.py`, bound to loopback by default and rejecting asset paths outside its configured root.
+- Deterministic campaign composition CLI in `scripts/run_compositor.py`, with PNG output, JSON validation report, and input/output SHA-256 hashes.
+- Example campaign project manifest in `configs/example_campaign.json`.
+- Per-creative OCR and identity-retrieval metric exporter in `scripts/evaluate_creatives.py`. OCR hypotheses must be produced by a frozen OCR engine; the script does not run OCR or generate images.
+- Paired cluster-aware statistical analysis in `scripts/compare_paired_metrics.py`, now requiring complete paired records, consistent cluster IDs, and supporting metric-specific direction normalization for mixed metrics.
+- Metric primitives, evaluation protocol, tests, and README/runbook documentation.
+
+Evidence boundary:
+- The local studio and CLI perform deterministic composition only; they do not run the diffusion model or verify visual brand/product identity.
+- The metric exporter consumes predictions; it does not create OCR predictions or identity embeddings.
+- CPU CI can verify code, geometry, text-metric arithmetic, report creation, and local HTTP behavior. It cannot establish image-generation quality or scientific superiority.
+- Confirmatory GPU training, matched baseline generation, held-out-brand testing, human preference evaluation, and statistically supported performance gains remain pending.
