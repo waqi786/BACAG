@@ -41,12 +41,13 @@ Before renderer training, enrich every reference manifest with a verified produc
 
 ```bash
 python scripts/build_product_reference_crops.py --triplets bacag_workspace/references/train_3shot.csv --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --image-root bacag_workspace/data/raw --output-dir bacag_workspace/data/raw/derived/product_reference_crops --output-csv bacag_workspace/references/train_3shot_with_crops.csv
+python scripts/build_product_reference_crops.py --triplets bacag_workspace/references/validation_3shot.csv --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --image-root bacag_workspace/data/raw --output-dir bacag_workspace/data/raw/derived/product_reference_crops --output-csv bacag_workspace/references/validation_3shot_with_crops.csv
 python scripts/build_product_reference_crops.py --triplets bacag_workspace/references/test_3shot.csv --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --image-root bacag_workspace/data/raw --output-dir bacag_workspace/data/raw/derived/product_reference_crops --output-csv bacag_workspace/references/test_3shot_with_crops.csv
 ```
 
 The crop builder fails closed unless the product reference image has exactly one independently verified/adjudicated product region. It stores the crop checksum and annotation ID in the manifest. The renderer notebook rejects manifests without these fields or with a crop checksum mismatch.
 
-The planner is trained on `train_3shot.csv`, selected on `validation_3shot.csv`, and evaluated once on `test_3shot.csv`. Renderer training uses the training manifest; generation/evaluation uses a separate validation/test manifest. Never reuse training targets as the generation gallery.
+The planner is trained on `train_3shot_with_crops.csv`, selected on `validation_3shot_with_crops.csv`, and evaluated once on `test_3shot_with_crops.csv`. Renderer training uses the crop-enriched training manifest; generation/evaluation uses a separate crop-enriched validation/test manifest. Never reuse training targets as the generation gallery.
 
 ## Held-out-brand few-shot protocol
 
@@ -65,6 +66,7 @@ python scripts/build_reference_conditioned_splits.py \
   --protocol unseen_brand --heldout-brands BRAND_A,BRAND_B \
   --brand-shots 3 --seed 20261208
 python scripts/build_reference_triplets.py --manifest bacag_workspace/splits/unseen_brand_reference_conditioned.csv --image-root bacag_workspace/data/raw --target-split heldout_brand --brand-shots 3 --output bacag_workspace/references/heldout_3shot.csv --seed 20261208
+python scripts/build_product_reference_crops.py --triplets bacag_workspace/references/heldout_3shot.csv --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --image-root bacag_workspace/data/raw --output-dir bacag_workspace/data/raw/derived/product_reference_crops --output-csv bacag_workspace/references/heldout_3shot_with_crops.csv
 ```
 
 Support images are conditioning inputs only. They must never enter gradient training or validation/model selection. Report held-out-brand results separately from seen-brand results.
