@@ -22,4 +22,20 @@ class GeneratedCropTests(unittest.TestCase):
             self.assertEqual(proc.returncode,0,proc.stderr)
             self.assertEqual(len(list((root/"crops").glob("*.png"))),2)
 
+    def test_failed_generation_is_preserved_without_dropping_query(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            row={"query_id":"qfail","cluster_id":"brand1","method":"BACAG",
+                 "generation_status":"failed","box_source":"predicted"}
+            (root/"pred.jsonl").write_text(json.dumps(row)+"\n")
+            proc=subprocess.run([sys.executable,"scripts/extract_generated_region_crops.py",
+              "--predictions",str(root/"pred.jsonl"),"--image-root",str(root),
+              "--output-dir",str(root/"crops"),"--output-jsonl",str(root/"crops.jsonl")],
+              capture_output=True,text=True)
+            self.assertEqual(proc.returncode,0,proc.stderr)
+            record=json.loads((root/"crops.jsonl").read_text())
+            self.assertEqual(record["generation_status"],"failed")
+            self.assertIsNone(record["product_crop"])
+            self.assertIsNone(record["brand_crop"])
+
 if __name__=="__main__": unittest.main()
