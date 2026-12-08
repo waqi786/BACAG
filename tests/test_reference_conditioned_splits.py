@@ -66,6 +66,13 @@ class ReferenceConditionedSplitTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "4 are required"):
             build_splits(rows, "unseen_brand", brand_shots=3, heldout_brands=["HELD"])
 
+
+    def test_fails_when_brand_has_too_few_independent_query_products(self):
+        rows = make_rows("A", ["p0", "p1", "p2", "p3", "p4", "p5"], 1)
+        rows += make_rows("A", ["p0"], 3)
+        with self.assertRaisesRegex(ValueError, "at least 3 are required"):
+            build_splits(rows, "seen_brand", brand_shots=1, min_query_products=3)
+
     def test_seen_brand_fails_closed_when_brand_has_too_few_products(self):
         rows = make_rows("A", ["p0", "p1", "p2"], 4)
         with self.assertRaisesRegex(ValueError, "4 are required"):
