@@ -6,6 +6,8 @@
 
 ## Session 1: GPU smoke test (about 1 hour, small)
 
+Ready to run: `kaggle/bacag_session1_smoke.ipynb` (built by `scripts/build_kaggle_session1.py`). It runs `scripts/sdxl_smoke.py`, which covers the identity and brand terms only. Layout and text are reported as not implemented, and the script exits non-zero until they are added and tested. The SDXL path has never run on a GPU in this repository.
+
 Purpose: prove that the renderer objectives produce finite, non-zero gradients to the intended LoRA groups, for both joint and sequential plans.
 
 Inputs: the 28-image pilot (or 4 to 8 images from the repository's tracked PNGs, flagged as unverified), SDXL base, the frozen product and brand encoders, the frozen OCR recogniser.
