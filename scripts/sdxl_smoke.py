@@ -16,8 +16,11 @@ Requires CUDA, diffusers 0.30.0, transformers 4.44.0, peft. Stops with a clear m
 import argparse
 import json
 import math
+import os
 import sys
 from pathlib import Path
+
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
 import torch
 import torch.nn.functional as F
@@ -80,14 +83,20 @@ def load_image(path, size):
 def run(args):
     if not torch.cuda.is_available():
         raise SystemExit("No CUDA device. Run this on Kaggle GPU or the cluster.")
-    from diffusers import StableDiffusionXLPipeline
+    from diffusers import AutoencoderKL, StableDiffusionXLPipeline
     from peft import LoraConfig
     from transformers import CLIPVisionModelWithProjection
 
     device = torch.device("cuda")
-    pipe = StableDiffusionXLPipeline.from_pretrained(args.model, torch_dtype=torch.float16).to(device)
-    pipe.vae.to(torch.float32)
+    vae = AutoencoderKL.from_pretrained(args.vae, torch_dtype=torch.float16)
+    pipe = StableDiffusionXLPipeline.from_pretrained(args.model, vae=vae, torch_dtype=torch.float16).to(device)
+    for p_ in pipe.vae.parameters():
+        p_.requires_grad_(False)
     unet = pipe.unet
+    checkpointing = False
+    if hasattr(unet, "enable_gradient_checkpointing"):
+        unet.enable_gradient_checkpointing()
+        checkpointing = True
     lora_cfg = dict(r=args.rank, lora_alpha=args.rank, target_modules=["to_q", "to_k", "to_v", "to_out.0"])
     for term in IMPLEMENTED:
         unet.add_adapter(LoraConfig(**lora_cfg), adapter_name=term)
@@ -105,7 +114,7 @@ def run(args):
     image = load_image(args.image, args.resolution).to(device)
     with torch.no_grad():
         ref_feat = clip(pixel_values=preview_for_encoder(image.float()).half()).image_embeds.float()
-        latents = pipe.vae.encode(image.float()).latent_dist.mean * pipe.vae.config.scaling_factor
+        latents = pipe.vae.encode(image.half()).latent_dist.mean.float() * pipe.vae.config.scaling_factor
         prompt_embeds, _, pooled, _ = pipe.encode_prompt(
             args.prompt, device=device, num_images_per_prompt=1, do_classifier_free_guidance=False)
 
@@ -123,7 +132,7 @@ def run(args):
     def forward_terms():
         eps = unet(x_t.half(), t, encoder_hidden_states=prompt_embeds.half(), added_cond_kwargs=added).sample
         x0_hat = x0_from_eps(x_t.float(), eps.float(), abar)
-        decoded = pipe.vae.decode(x0_hat / pipe.vae.config.scaling_factor).sample
+        decoded = pipe.vae.decode((x0_hat / pipe.vae.config.scaling_factor).half()).sample
         feat = clip(pixel_values=preview_for_encoder(decoded).half()).image_embeds.float()
         return {"identity": cosine_term(feat, ref_feat), "brand": cosine_term(feat, ref_feat)}
 
@@ -150,6 +159,8 @@ def run(args):
         "model": args.model,
         "resolution": args.resolution,
         "rank": args.rank,
+        "vae": args.vae,
+        "gradient_checkpointing": checkpointing,
         "gpu": torch.cuda.get_device_name(0),
         "peak_memory_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2),
         "joint_groups": joint,
@@ -164,6 +175,7 @@ def main(argv=None):
     ap.add_argument("--image", type=Path, required=True)
     ap.add_argument("--model", default="stabilityai/stable-diffusion-xl-base-1.0")
     ap.add_argument("--clip-model", default="openai/clip-vit-base-patch32")
+    ap.add_argument("--vae", default="madebyollin/sdxl-vae-fp16-fix")
     ap.add_argument("--prompt", default="a product advertisement with a clean background")
     ap.add_argument("--resolution", type=int, default=512)
     ap.add_argument("--rank", type=int, default=4)
