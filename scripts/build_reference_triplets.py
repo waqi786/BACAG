@@ -34,7 +34,7 @@ def main():
         mode = f"{args.brand_shots}-shot reference sets"
     print(f"Wrote {count} {mode} to {args.output}")
     print("Brand references are product-disjoint from the query; product reference is a separate same-product side channel.")
-    print("Reference pool: support-only for all target splits; support images are never gradient-training targets.")
+    print("Reference pool: isolated by target split (train_support/validation_support/test_support/heldout_support); evaluation support is never exposed during training.")
 
 if __name__ == "__main__":
     main()
