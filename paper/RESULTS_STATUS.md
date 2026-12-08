@@ -301,3 +301,31 @@ The arithmetic few-shot capacity script reports 143/165 leaf groups with at leas
 A 64-bit dHash candidate pass has been added to the full-archive audit (Hamming distance <= 4, excluding exact SHA duplicates). Every candidate is labelled for human visual review; it is not automatically deduplicated. A fresh full archive workflow run with dHash, taxonomy, identity, and few-shot reports is currently in progress. Do not report its candidate count until its artifact is available.
 
 The latest research-tooling CI on commit `961b627a87f25263a8ef2cd06d26ff1d2a5c3eb0` passed: Python compilation, notebook validation, unit tests, tracked-asset audit, and legacy-pilot audit. See [CI run](https://github.com/waqi786/BACAG/actions/runs/47940981265).
+
+
+## Research-validity corrections and current gates (2026-12-08)
+
+A direct audit of the notebook and active scripts found several issues that could have invalidated confirmatory results. The following corrections are now on `main`:
+
+- Disabled the legacy four-slot/random-image-split planner training, evaluation, ablation, baseline-cloning, and report cells. These were incompatible with the seven-class planner and could produce misleading metrics.
+- Separated renderer training targets from the generation/evaluation gallery. The notebook now requires `BACAG_REFERENCE_TRIPLETS_CSV` and a distinct `BACAG_EVAL_REFERENCE_TRIPLETS_CSV`; the gallery is generated only from the latter.
+- Added a reference-conditioned split builder. Source/near-duplicate groups remain indivisible, while product IDs may span partitions only for the declared same-product reference channel. The builder reports products that cannot support independent train/validation/test views.
+- Constrained semantic planner box decoding so every normalized rectangle remains inside the image canvas.
+- Added brand- and product-cluster bootstrap options to layout evaluation and exported brand/product IDs with prediction records.
+- Switched generation's global CLIP similarity diagnostic to the frozen pretrained backbone rather than trainable identity adapters. It remains a global similarity proxy, not definitive product/brand retrieval.
+- Deferred clone-only external baselines until official inference is executed with matched inputs and archived outputs.
+
+CI validation passed on commit `b2572fee9b95ba380a40a110aebde9ce5700b6a0`: notebook contract/syntax validation, Python compilation, unit tests, tracked-image audit, and pilot metadata audit. See [CI run 48000427081](https://github.com/waqi786/BACAG/actions/runs/48000427081).
+
+**No new quantitative BACAG performance result is claimed.** The old exploratory layout IoU 0.0932 and brand similarity 0.9561 remain excluded. No semantic planner GPU run, renderer GPU smoke test, renderer multi-seed run, external baseline run, or blinded human evaluation has been completed.
+
+The current hard blockers are:
+1. independently verified corporate brand/product/source-group IDs and image rights;
+2. adjudicated seven-class semantic annotations at sufficient scale;
+3. scene prompts and required copy whose provenance is independent of the target layout (otherwise label the condition as oracle);
+4. multi-instance semantic regions or an explicitly narrowed one-box-per-class task;
+5. independent region-level retrieval/layout/OCR/human evaluation;
+6. authorized GPU smoke tests, checkpoint reload, intervention tests, and multi-seed training;
+7. fair official baseline execution.
+
+See [the 8 December research code audit](../docs/RESEARCH_CODE_AUDIT_2026-12-08.md) and [the reference-conditioned split contract](../docs/REFERENCE_SPLIT_CONTRACT.md).
