@@ -60,9 +60,11 @@ def load_ad_manifest(path: str | Path, image_root: str | Path | None = None) -> 
 
 
 def _validate_group_splits(records: list[AdRecord]) -> None:
-    owners: dict[tuple[str, str], str] = {}
+    owners: dict[str, str] = {}
     for row in records:
-        key = (row.brand_id, row.split_group)
+        # split_group is a global source/near-duplicate identity, not a
+        # brand-scoped label. Cross-brand duplicates must remain in one split.
+        key = row.split_group
         prior = owners.setdefault(key, row.split)
         if prior != row.split:
             raise ValueError(f"near-duplicate split-group leakage: {key} in {prior} and {row.split}")
