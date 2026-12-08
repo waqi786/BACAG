@@ -72,6 +72,11 @@
 - **PosterVerse (AAAI 2026).** Full-workflow poster generation with HTML typography.
 - **Diffusion Self-Distillation (Cai et al., CVPR 2025).** Confirmed venue. The abstract states it works "without requiring test-time optimization" and "without any additional inference-stage training". The proposal's "training-free" wording should be changed to match this sentence.
 
+## Update (full text read, 2026-12-08)
+
+- **BrandFusion (WACV 2026)** full method: BrandVLM uses marketer text only and no reference images. It predicts a verbalised style and a CLIP embedding, and BrandDM is conditioned on them. Data are about 246K images from 183 brands, labelled by a VLM. It is evaluated on 50 seen and 26 unseen brands, and its unseen-brand generalisation uses sector-level visual patterns. See `docs/N1_FINAL_WORDING.md`.
+- **From Pixels to Context (ICCV Workshops 2025)**: only the abstract was readable. The full text was not retrieved, so its metrics and baselines are unknown.
+
 ## Required actions before writing "novel" anywhere
 
 1. Read BrandFusion (WACV 2026) fully and decide whether to include it as a baseline.
