@@ -25,6 +25,7 @@ REQUIRED = {
 def validate_reviews(rows):
     errors = []
     seen_pairs = set()
+    image_identity = {}
     counts = Counter()
     for line_no, row in enumerate(rows, 2):
         missing = REQUIRED - set(row)
@@ -78,6 +79,13 @@ def validate_reviews(rows):
         if adjudicated == "same_product":
             if not brand or not product or not evidence:
                 errors.append(f"line {line_no}: same_product requires brand ID, product ID, and evidence")
+            else:
+                for image_id in (a, b):
+                    previous = image_identity.get(image_id)
+                    current = (brand, product)
+                    if previous is not None and previous != current:
+                        errors.append(f"line {line_no}: image {image_id} has conflicting brand/product assignments {previous} vs {current}")
+                    image_identity[image_id] = current
         elif adjudicated == "same_campaign_different_product":
             if not brand or not campaign or not evidence:
                 errors.append(f"line {line_no}: same_campaign_different_product requires brand ID, campaign group, and evidence")
@@ -88,6 +96,10 @@ def validate_reviews(rows):
                 errors.append(f"line {line_no}: non-same_product decision must not assign same_product_id")
             if adjudicated == "uncertain" and (brand or campaign):
                 errors.append(f"line {line_no}: uncertain pair must not assign brand or campaign IDs")
+            if adjudicated == "different_product":
+                left_identity, right_identity = image_identity.get(a), image_identity.get(b)
+                if left_identity is not None and right_identity is not None and left_identity == right_identity:
+                    errors.append(f"line {line_no}: pair marked different_product shares an existing product assignment")
 
         counts[adjudicated] += 1
 
