@@ -33,6 +33,8 @@ required = [
     "def audit_renderer_component_gradients(trainer, batch):",
     '"rng_state": {',
     'EXPERIMENT_SEED = int(os.environ.get("BACAG_EXPERIMENT_SEED", "2026"))',
+    'BACAG_EVAL_REFERENCE_TRIPLETS_CSV',
+    'INDEPENDENT_EVAL_DATASET = IndependentReferenceRendererDataset(',
     "class SeededEpochSampler(torch.utils.data.Sampler):",
     '"checkpoint_schema": 3',
     '"batch_in_epoch": int(getattr(self, "_checkpoint_batch", 0))',
@@ -47,6 +49,11 @@ if "self.scene_text_encoder.encode_scene(images)" in renderer_cell:
 generation_cell = "".join(notebook["cells"][30].get("source", []))
 if "def generate_one(self, target_image" in generation_cell:
     raise SystemExit("Inference API still accepts target_image as a planner condition.")
+if "generate_for_dataset(INDEPENDENT_EVAL_DATASET" not in generation_cell:
+    raise SystemExit("Generation gallery must use the separate evaluation dataset, never training targets.")
+for index in (20, 21, 22, 23, 24, 32, 33, 34, 35, 36):
+    if notebook["cells"][index].get("cell_type") != "markdown":
+        raise SystemExit(f"Legacy exploratory notebook cell {index} must remain disabled.")
 dataset_cell = "".join(notebook["cells"][27].get("source", []))
 if 'row["brand_reference_image"]' in dataset_cell or 'row["brand_reference_split"]' in dataset_cell:
     raise SystemExit("Renderer dataset still consumes legacy single-reference columns.")
