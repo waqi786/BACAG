@@ -411,3 +411,17 @@ Evidence boundary:
 - The metric exporter consumes predictions; it does not create OCR predictions or identity embeddings.
 - CPU CI can verify code, geometry, text-metric arithmetic, report creation, and local HTTP behavior. It cannot establish image-generation quality or scientific superiority.
 - Confirmatory GPU training, matched baseline generation, held-out-brand testing, human preference evaluation, and statistically supported performance gains remain pending.
+
+
+## Learned brand-set aggregation and HPC execution templates (2026-12-08)
+
+Added a permutation-invariant brand-reference set encoder to the semantic planner:
+- Transformer self-attention over each unordered 1/3/5-reference set without positional embeddings.
+- Learned query pooling produces one brand representation per query.
+- The aggregator is included in planner optimizer parameters and saved in checkpoints.
+- Inference loads the trained set encoder; legacy checkpoints without it explicitly fall back to mean pooling with a warning.
+- Unit tests check reference-order invariance, variable set sizes, and gradient flow.
+
+Added generic one-GPU SLURM templates for three-seed planner and renderer runs, plus HPC execution guidance. These templates have not been submitted to a cluster in this work session. GPU execution still requires verified data manifests, a compatible environment, and sponsor/allocation approval.
+
+Validation boundary: unit tests can establish permutation invariance and gradient connectivity for the set encoder, but only training and matched 1/3/5-shot experiments can establish whether it improves brand fidelity over mean pooling.
