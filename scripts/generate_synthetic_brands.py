@@ -143,7 +143,26 @@ def to_px(box):
     return [round(x * SIZE), round(y * SIZE), round(w * SIZE), round(h * SIZE)]
 
 
-def render(rng, brand, palette, product_name):
+def clear_of(box, prod, margin=12):
+    x, y, w, h = box
+    px, py, pw, ph = prod
+    if x + w <= px or px + pw <= x or y + h <= py or py + ph <= y:
+        return box
+    for nx in (px - w - margin, px + pw + margin):
+        if nx >= 0 and nx + w <= SIZE:
+            return [nx, y, w, h]
+    return None
+
+
+def fit_photo(photo, px):
+    img = photo.convert("RGBA")
+    img.thumbnail((px[2], px[3]))
+    out = Image.new("RGBA", (px[2], px[3]), (0, 0, 0, 0))
+    out.paste(img, ((px[2] - img.width) // 2, (px[3] - img.height) // 2))
+    return out
+
+
+def render(rng, brand, palette, product_name, product_photo=None, clear_overlap=False):
     canvas = Image.new("RGB", (SIZE, SIZE), (255, 255, 255))
     draw_background(canvas, rng, palette)
     d = ImageDraw.Draw(canvas)
@@ -152,9 +171,21 @@ def render(rng, brand, palette, product_name):
     texts = {}
 
     px = to_px(anchors["product"])
-    prod = draw_product(rng, palette, brand, product_name).resize((px[2], px[3]))
+    if product_photo is not None:
+        prod = fit_photo(product_photo, px)
+    else:
+        prod = draw_product(rng, palette, brand, product_name).resize((px[2], px[3]))
     canvas.paste(prod, (px[0], px[1]), prod)
     boxes["product"] = px
+
+    def place(cls):
+        q = to_px(anchors[cls])
+        if clear_overlap:
+            moved = clear_of(q, boxes["product"])
+            if moved is None:
+                raise ValueError(f"cannot clear {cls} from product")
+            q = moved
+        return q
 
     px = to_px(anchors["logo"])
     d.ellipse([px[0], px[1], px[0] + px[2], px[1] + px[3]], fill=palette[1], outline=(20, 20, 20), width=4)
@@ -168,13 +199,13 @@ def render(rng, brand, palette, product_name):
         ("headline", rng.choice(HEADLINES), (20, 20, 20), FONT_BOLD),
         ("body_copy", rng.choice(BODIES), (30, 30, 30), FONT_REG),
     ]:
-        px = to_px(anchors[cls])
+        px = place(cls)
         font, bbox, _ = text_fit(d, text, font_path, px[2], px[3], colour)
         d.text((px[0], px[1]), text, font=font, fill=colour)
         boxes[cls] = px
         texts[cls] = text
 
-    px = to_px(anchors["price"])
+    px = place("price")
     d.rounded_rectangle([px[0], px[1], px[0] + px[2], px[1] + px[3]], radius=px[3] // 2, fill=(255, 255, 255), outline=palette[0], width=4)
     price_text = rng.choice(PRICES)
     font, bbox, _ = text_fit(d, price_text, FONT_BOLD, px[2] * 0.85, px[3] * 0.7, palette[0])
@@ -182,7 +213,7 @@ def render(rng, brand, palette, product_name):
     boxes["price"] = px
     texts["price"] = price_text
 
-    px = to_px(anchors["call_to_action"])
+    px = place("call_to_action")
     d.rounded_rectangle([px[0], px[1], px[0] + px[2], px[1] + px[3]], radius=px[3] // 2, fill=palette[0])
     cta_text = rng.choice(CTAS)
     font, bbox, _ = text_fit(d, cta_text, FONT_BOLD, px[2] * 0.85, px[3] * 0.7, (255, 255, 255))
@@ -196,8 +227,25 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def generate(out, brands, products_per_brand, ads_per_product, seed):
+def load_product_photos(product_dir):
+    if product_dir is None:
+        return []
+    files = sorted(p for p in Path(product_dir).rglob("*") if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"))
+    photos = []
+    for f in files:
+        try:
+            with Image.open(f) as im:
+                im.load()
+                if min(im.size) >= 200:
+                    photos.append((f, im.copy()))
+        except Exception:
+            continue
+    return photos
+
+
+def generate(out, brands, products_per_brand, ads_per_product, seed, product_dir=None, clear_overlap=False):
     rng = random.Random(seed)
+    photos = load_product_photos(product_dir)
     images_dir = out / "images"
     annotations, manifest = [], []
     names = set()
@@ -211,8 +259,18 @@ def generate(out, brands, products_per_brand, ads_per_product, seed):
         for p in range(1, products_per_brand + 1):
             product_name = f"{name} {rng.choice(['Pro', 'Max', 'Lite', 'Plus', 'One'])}"
             product_id = f"{brand_id}_P{p}"
+            photo_path, photo = (None, None)
+            if photos:
+                photo_path, photo = photos[rng.randrange(len(photos))]
             for k in range(1, ads_per_product + 1):
-                canvas, boxes, texts = render(rng, name, palette, product_name)
+                for attempt in range(50):
+                    try:
+                        canvas, boxes, texts = render(rng, name, palette, product_name, photo, clear_overlap)
+                        break
+                    except ValueError:
+                        continue
+                else:
+                    raise RuntimeError(f"no valid layout after 50 attempts for {product_id}_{k:02d}")
                 rel = Path("images") / brand_id / f"{product_id}_{k:02d}.png"
                 path = out / rel
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -220,7 +278,8 @@ def generate(out, brands, products_per_brand, ads_per_product, seed):
                 sample_id = f"{product_id}_{k:02d}"
                 annotations.append({"sample_id": sample_id, "image_path": str(rel), "brand_id": brand_id,
                                     "product_id": product_id, "boxes_px": boxes, "texts": texts, "classes": sorted(boxes),
-                                    "annotator_id": "generator_ground_truth"})
+                                    "annotator_id": "generator_ground_truth",
+                                    "product_source": str(photo_path) if photo_path else "procedural"})
                 manifest.append({"sample_id": sample_id,
                                  "source_dataset": "synthetic procedural advertisements (generated by the authors)",
                                  "image_path": str(rel), "image_sha256": sha256(path),
@@ -244,8 +303,10 @@ def main(argv=None):
     p.add_argument("--products-per-brand", type=int, default=2)
     p.add_argument("--ads-per-product", type=int, default=8)
     p.add_argument("--seed", type=int, default=2026)
+    p.add_argument("--product-dir", type=Path, default=None, help="folder of CC0 product photos (png/jpg/webp); procedural product if omitted")
+    p.add_argument("--clear-overlap", action="store_true", help="move text boxes beside the product so none overlap it; ads that cannot be cleared are redrawn")
     a = p.parse_args(argv)
-    n = generate(a.output, a.brands, a.products_per_brand, a.ads_per_product, a.seed)
+    n = generate(a.output, a.brands, a.products_per_brand, a.ads_per_product, a.seed, a.product_dir, a.clear_overlap)
     print(f"wrote {n} images and annotations to {a.output}")
     return 0
 
