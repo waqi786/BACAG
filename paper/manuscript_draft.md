@@ -57,8 +57,7 @@ The evaluation distinguishes:
 ### 4.1 Reference encoding
 
 The protocol evaluates $k \\in \\{1,3,5\\}$ product-disjoint
-brand-style references per query, sampled from a support-only pool that is
-never used as a target set. A frozen CLIP backbone extracts image features;
+brand-style references per query, sampled from the support-only pool matching the target partition; validation/test support images are never used during training. A frozen CLIP backbone extracts image features;
 learned feature adapters are applied and reference features are mean-aggregated
 within each query. The separate same-product reference is encoded independently.
 The $k$-shot code path is implemented; its empirical behavior remains unverified
