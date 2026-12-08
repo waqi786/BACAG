@@ -26,7 +26,8 @@ import torch
 import torch.nn.functional as F
 
 TERMS = ("identity", "brand", "layout", "text")
-IMPLEMENTED = ("identity", "brand", "layout")
+IMPLEMENTED = ("identity", "brand", "layout", "text")
+OCR_CHECKPOINT = Path(__file__).resolve().parents[1] / "bacag_workspace" / "checkpoints" / "ocr_crnn.pt"
 CLIP_MEAN = (0.48145466, 0.4578275, 0.40821073)
 CLIP_STD = (0.26862954, 0.26130258, 0.27577711)
 
@@ -121,6 +122,13 @@ def run(args):
         unet.enable_gradient_checkpointing()
         checkpointing = True
     from layout_attention import AttentionStore, install_layout_processors, layout_term
+    from ocr_crnn import CRNN, freeze, crop_differentiable, ctc_text_loss, TEXT_CLASSES
+    ocr_path = Path(args.ocr_checkpoint)
+    if not ocr_path.exists():
+        raise SystemExit(f"OCR checkpoint not found: {ocr_path}. Run scripts/train_ocr_crnn.py first.")
+    ocr = CRNN(hidden=128)
+    ocr.load_state_dict(torch.load(ocr_path, map_location="cpu"))
+    ocr = freeze(ocr).to(device)
     store = AttentionStore()
     processors_installed = install_layout_processors(unet, store)
     lora_cfg = dict(r=args.rank, lora_alpha=args.rank, target_modules=["to_q", "to_k", "to_v", "to_out.0"])
@@ -149,6 +157,10 @@ def run(args):
     token_pos = prompt_tokens.index(product_token)
     annotation = find_annotation(args.image)
     target_mask = box_grid_mask(annotation["boxes_px"]["product"], 1024, 4).to(device)
+    text_boxes = [annotation["boxes_px"][c] for c in TEXT_CLASSES if c in annotation.get("texts", {})]
+    text_strings = [annotation["texts"][c] for c in TEXT_CLASSES if c in annotation.get("texts", {})]
+    if not text_strings:
+        raise SystemExit("the sample has no text labels; choose another image")
 
     alphas = pipe.scheduler.alphas_cumprod.to(device)
     t = torch.randint(100, 900, (1,), device=device)
@@ -168,7 +180,11 @@ def run(args):
         decoded = pipe.vae.decode((x0_hat / pipe.vae.config.scaling_factor).half()).sample
         feat = clip(pixel_values=preview_for_encoder(decoded).half()).image_embeds.float()
         layout = layout_term(store.entries, [token_pos], target_mask, grid=4)
-        return {"identity": cosine_term(feat, ref_feat), "brand": cosine_term(feat, ref_feat), "layout": layout}
+        img01 = ((decoded.float().clamp(-1, 1) + 1.0) / 2.0).expand(len(text_boxes), -1, -1, -1)
+        text_crops = crop_differentiable(img01, text_boxes, canvas=1024)
+        text = ctc_text_loss(ocr(text_crops), text_strings)
+        return {"identity": cosine_term(feat, ref_feat), "brand": cosine_term(feat, ref_feat),
+                "layout": layout, "text": text}
 
     isolated = {}
     for term in IMPLEMENTED:
@@ -200,6 +216,8 @@ def run(args):
         "vae": args.vae,
         "layout_processors_installed": processors_installed,
         "layout_token_position": token_pos,
+        "text_strings": text_strings,
+        "ocr_checkpoint": str(args.ocr_checkpoint),
         "gradient_checkpointing": checkpointing,
         "gpu": torch.cuda.get_device_name(0),
         "peak_memory_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2),
@@ -216,6 +234,7 @@ def main(argv=None):
     ap.add_argument("--model", default="stabilityai/stable-diffusion-xl-base-1.0")
     ap.add_argument("--clip-model", default="openai/clip-vit-base-patch32")
     ap.add_argument("--vae", default="madebyollin/sdxl-vae-fp16-fix")
+    ap.add_argument("--ocr-checkpoint", type=Path, default=OCR_CHECKPOINT)
     ap.add_argument("--prompt", default="a product advertisement with a clean background")
     ap.add_argument("--resolution", type=int, default=512)
     ap.add_argument("--rank", type=int, default=4)
