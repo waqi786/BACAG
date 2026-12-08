@@ -376,3 +376,8 @@ All old manifests built under the previous train-reference/product-overlap rule 
 The research-tooling workflow passed on commit `08dc4480c8aa3708f946f4149e6ed701f9b19ad2`: Python compilation, notebook research-contract validation, **88 unit tests**, tracked-image audit, and MAdVerse pilot audit. The subsequent `676341b` change only makes the README split-capacity defaults explicit.
 
 The full MAdVerse DINOv2 candidate-generation workflow is currently running after a correction to the extracted archive root. Its result is not yet available; no candidate-pair artifact or product ID has been claimed.
+
+
+### Reference-support isolation correction
+
+A further leakage audit found that a single shared support pool would let validation/test reference images appear as conditioning inputs during training. The active split builder now creates separate `train_support`, `validation_support`, `test_support`, and `heldout_support` pools. Triplet sampling, planner training/prediction, and renderer loading enforce the pool matching each target split. For (k)-shot style support, every pool must contain at least (k+1) distinct products; the builder automatically raises the minimum target-product capacity to satisfy this requirement. Old manifests using a shared `support` split are invalid and must be regenerated.
