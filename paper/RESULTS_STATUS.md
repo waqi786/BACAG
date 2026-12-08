@@ -329,3 +329,12 @@ The current hard blockers are:
 7. fair official baseline execution.
 
 See [the 8 December research code audit](../docs/RESEARCH_CODE_AUDIT_2026-12-08.md) and [the reference-conditioned split contract](../docs/REFERENCE_SPLIT_CONTRACT.md).
+
+
+### Additional data-integrity safeguards
+
+- Source/near-duplicate `split_group` IDs are now global across brands in the reference sampler, split builder, and dataset-manifest audit. This prevents the same duplicate/campaign group from crossing partitions under different brand labels.
+- The semantic planner dataset reader now rejects individual regions whose verification status is not `adjudicated` or `double_annotator_agreement`, even if the parent image record is marked adjudicated. A regression test covers this failure mode.
+- The manuscript now distinguishes the implemented planner and renderer objectives. It does not claim a renderer text/layout loss that is not implemented. Target-derived OCR copy and reverse-engineered scene prompts must be labelled oracle conditions until their input provenance is independently established.
+
+The region-verification and global source-group regression suite passed on commit `6e91f1e273e21d177836509436213b2e7c41c8b0`: [CI run 48000851133](https://github.com/waqi786/BACAG/actions/runs/48000851133).
