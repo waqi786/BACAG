@@ -66,6 +66,8 @@ Build a curated CSV with `image_path,brand_id,product_id,split_group,split`. Do 
 python scripts/build_reference_conditioned_splits.py --input bacag_workspace/data/curated_manifest.csv --output bacag_workspace/splits/seen_brand_reference_conditioned.csv --protocol seen_brand --brand-shots 3
 python scripts/build_reference_triplets.py --manifest bacag_workspace/splits/seen_brand_reference_conditioned.csv --image-root bacag_workspace/data/raw --target-split train --brand-shots 3 --output bacag_workspace/references/train_3shot.csv
 python scripts/build_reference_triplets.py --manifest bacag_workspace/splits/seen_brand_reference_conditioned.csv --image-root bacag_workspace/data/raw --target-split test --brand-shots 3 --output bacag_workspace/references/test_3shot.csv
+python scripts/build_product_reference_crops.py --triplets bacag_workspace/references/train_3shot.csv --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --image-root bacag_workspace/data/raw --output-dir bacag_workspace/data/raw/derived/product_reference_crops --output-csv bacag_workspace/references/train_3shot_with_crops.csv
+python scripts/build_product_reference_crops.py --triplets bacag_workspace/references/test_3shot.csv --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --image-root bacag_workspace/data/raw --output-dir bacag_workspace/data/raw/derived/product_reference_crops --output-csv bacag_workspace/references/test_3shot_with_crops.csv
 ```
 
 The dedicated split builder preserves source/near-duplicate groups while explicitly reserving independent same-product references for query products. Use separate train and evaluation manifests; do not reuse training targets in the generation gallery. See [the reference split contract](docs/REFERENCE_SPLIT_CONTRACT.md) for seen-brand and held-out-brand commands and eligibility rules.
@@ -85,7 +87,7 @@ python scripts/predict_semantic_layout.py --annotations bacag_workspace/data/ann
 python scripts/evaluate_boxes.py --predictions bacag_workspace/predictions/test_1shot.jsonl --output bacag_workspace/metrics/test_1shot.json --bootstrap 2000 --bootstrap-unit brand
 ```
 
-The renderer notebook requires `BACAG_SEMANTIC_LAYOUT_CHECKPOINT`, `BACAG_REFERENCE_TRIPLETS_CSV` for training, and a separate `BACAG_EVAL_REFERENCE_TRIPLETS_CSV` for validation/test generation. Its gated smoke test is enabled with `BACAG_RUN_RENDERER_SMOKE_TEST=1`. Use `scripts/run_planner_seeds.py` and `scripts/run_renderer_seeds.py` only after a single-seed smoke test passes and both manifests are frozen.
+The renderer notebook requires `BACAG_SEMANTIC_LAYOUT_CHECKPOINT`, crop-enriched `BACAG_REFERENCE_TRIPLETS_CSV` for training, and a separate crop-enriched `BACAG_EVAL_REFERENCE_TRIPLETS_CSV` for validation/test generation. Product references must be crops from adjudicated semantic product boxes, not full reference advertisements. Its gated smoke test is enabled with `BACAG_RUN_RENDERER_SMOKE_TEST=1`. Use `scripts/run_planner_seeds.py` and `scripts/run_renderer_seeds.py` only after a single-seed smoke test passes and both manifests are frozen.
 
 See [docs/ADVANCED_EXPERIMENT_MATRIX.md](docs/ADVANCED_EXPERIMENT_MATRIX.md) for the full baseline/ablation/statistical matrix, [docs/PIPELINE_RUNBOOK.md](docs/PIPELINE_RUNBOOK.md) for the executable workflow, and [paper/RESULTS_STATUS.md](paper/RESULTS_STATUS.md) for the evidence ledger.
 
@@ -126,6 +128,7 @@ The canonical dataset workflow and research governance documents are maintained 
 - [MAdVerse image identity review sheet](scripts/build_madverse_identity_review.py)
 - [DINOv2-assisted product identity review proposals](scripts/propose_product_identity_pairs.py)
 - [Two-reviewer product identity adjudication validator](scripts/validate_product_identity_reviews.py)
+- [Verified product-reference crop builder](scripts/build_product_reference_crops.py)
 - [Semantic annotation guidelines](docs/ANNOTATION_GUIDELINES.md)
 - [Independent annotation review schema](schemas/annotation_review.schema.json)
 - [Inter-annotator agreement validator](scripts/validate_annotation_reviews.py)
