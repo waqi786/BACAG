@@ -159,3 +159,8 @@ python scripts/validate_product_identity_reviews.py \
 ```
 
 A validated pair sheet is still not a complete dataset manifest. Consolidate adjudicated pair decisions into one image-level `normalized_brand_id`, `product_id`, and globally unique `split_group_id` per image, then run the manifest and split-capacity audits.
+
+
+### Automated GitHub Actions run
+
+The repository also has a manual/commit-triggered workflow at [`.github/workflows/propose-madverse-product-identities.yml`](../.github/workflows/propose-madverse-product-identities.yml). It downloads the official Advert Gallery archive, creates the metadata/image audit and identity review sheet, extracts images only on the ephemeral runner, computes DINOv2 candidate pairs, validates the blank two-reviewer schema, and uploads review CSV/JSON artifacts only. It does not commit or upload source images. The workflow may take a while because it downloads and processes the 925.8 MB archive and runs DINOv2 on CPU.
