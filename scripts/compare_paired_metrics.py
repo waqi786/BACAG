@@ -84,11 +84,20 @@ def compare(records, baseline, candidate, direction="higher", bootstrap=5000,
             boot.append(mean([mean(by_cluster[c]) for c in picked]))
         p,test=_signflip_p(cluster_deltas,permutations,rng)
         sd=math.sqrt(sum((x-estimate)**2 for x in cluster_deltas)/(len(cluster_deltas)-1))
+        min_attainable_p = min(1.0, 2.0 / (2 ** len(names)))
+        warnings=[]
+        if min_attainable_p > 0.05:
+            warnings.append("Too few independent clusters for a two-sided exact sign-flip p-value below 0.05.")
+        if len(names) < 10:
+            warnings.append("Cluster-bootstrap intervals are exploratory with fewer than 10 independent clusters.")
         results.append({"metric":metric,"baseline":baseline,"candidate":candidate,
           "direction":metric_direction,"n_queries":len(rows),"n_clusters":len(names),
           "mean_paired_improvement":estimate,
           "cluster_bootstrap_95ci":[quantile(boot,.025),quantile(boot,.975)],
           "paired_cluster_sign_flip_p":p,"permutation_mode":test,
+          "minimum_attainable_two_sided_p":min_attainable_p,
+          "can_resolve_alpha_0_05":min_attainable_p <= 0.05,
+          "warnings":warnings,
           "paired_cluster_effect_dz":estimate/sd if sd>0 else None,"cluster_delta_sd":sd})
     adjusted=holm_adjust([r["paired_cluster_sign_flip_p"] for r in results])
     for row,p_adj in zip(results,adjusted): row["holm_adjusted_p"]=p_adj
