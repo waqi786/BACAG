@@ -99,3 +99,22 @@ python scripts/compare_paired_metrics.py \
 ```
 
 Specify every lower-is-better metric explicitly when mixing directions. The script rejects incomplete paired query/metric rows and mismatched cluster IDs rather than silently dropping them.
+
+
+### Frozen identity-gallery ranking
+
+`scripts/build_identity_retrieval_predictions.py` creates brand/product retrieval rankings for generated region crops using a frozen DINOv2 evaluator. Its episode JSONL must provide generated brand/product crop paths, independently verified gallery IDs and image paths, and human-verified relevant IDs. It never creates identity labels. Example:
+
+```bash
+python scripts/build_identity_retrieval_predictions.py \
+  --episodes artifacts/retrieval/episodes.jsonl \
+  --image-root /path/to/rights-cleared-data \
+  --output artifacts/retrieval/rankings.jsonl \
+  --model facebook/dinov2-base --device cuda
+python scripts/evaluate_creatives.py \
+  --predictions artifacts/retrieval/rankings.jsonl \
+  --output-jsonl artifacts/metrics/per_query.jsonl \
+  --summary artifacts/metrics/summary.json
+```
+
+The gallery must be frozen before test evaluation and include hard negatives. The generated product crop must come from the rendered output, not simply reuse the supplied reference asset; otherwise the test becomes a copy-through check rather than an evaluation of rendered-image identity preservation. DINOv2 retrieval is still a diagnostic and must be complemented by human identity judgments or an independent validated evaluator.
