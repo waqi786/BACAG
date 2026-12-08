@@ -41,8 +41,7 @@ def main():
     output_image=output_dir/"creative.png"
     output_report=output_dir/"composition_report.json"
     with Image.open(background_path) as im: background=im.convert("RGB")
-    with Image.open(product_path) as im: product=im.convert("RGBA") if product_path else None
-    # Avoid opening an optional asset when absent.
+    product=None
     logo=None
     if logo_path:
         with Image.open(logo_path) as im: logo=im.convert("RGBA")
