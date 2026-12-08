@@ -1,0 +1,23 @@
+flowchart TD
+  SRC["Licensed source collections<br/>MAdVerse + approved project datasets"] --> AUDIT["Provenance, rights, checksums<br/>exact / near-duplicate audit"]
+  AUDIT --> ID["Brand and product identity review<br/>two reviewers + adjudication"]
+  ID --> ANN["Semantic annotation<br/>boxes / masks / text / absence"]
+  ANN --> QA["Agreement + quality audit<br/>class-wise support / exclusions"]
+  QA --> FREEZE["Freeze dataset version<br/>manifest + split hashes"]
+  FREEZE --> SPLIT{"Leakage-safe protocol"}
+  SPLIT --> TR["Train targets + train_support"]
+  SPLIT --> VA["Validation targets + validation_support"]
+  SPLIT --> TE["Test targets + test_support"]
+  SPLIT --> HO["Held-out brands + heldout_support"]
+  TR --> TRAIN["Planner / renderer training"]
+  VA --> SELECT["Validation and model selection"]
+  TRAIN --> SELECT
+  SELECT --> LOCK["Freeze checkpoint, config,<br/>seeds and evaluator"]
+  TE --> EVAL["Untouched test evaluation"]
+  HO --> EVAL
+  LOCK --> BASE["Matched baselines + ablations"]
+  BASE --> EVAL
+  EVAL --> MET["Brand / product / layout / text<br/>human quality / efficiency"]
+  MET --> STAT["Cluster bootstrap + paired tests<br/>effect sizes + multiple-test correction"]
+  STAT --> ART["Raw outputs, logs, hashes,<br/>figures, tables and failure cases"]
+  ART --> PAPER["Evidence-gated paper claims"]
