@@ -44,6 +44,21 @@ class GroupReportTests(unittest.TestCase):
         out = s.preview_for_encoder(torch.zeros(1, 3, 512, 512))
         self.assertEqual(tuple(out.shape), (1, 3, s.CLIP_INPUT, s.CLIP_INPUT))
 
+    def test_box_grid_mask_full_canvas_and_quadrant(self):
+        full = s.box_grid_mask([0, 0, 1024, 1024], 1024, 4)
+        self.assertTrue(torch.allclose(full, torch.ones(1, 1, 4, 4)))
+        quad = s.box_grid_mask([0, 0, 512, 512], 1024, 4)
+        expected = torch.zeros(1, 1, 4, 4)
+        expected[0, 0, :2, :2] = 1.0
+        self.assertTrue(torch.allclose(quad, expected, atol=1e-6))
+
+    def test_find_annotation_matches_image_path(self):
+        root = Path(__file__).resolve().parents[1] / "bacag_workspace" / "data" / "synthetic_brands"
+        if not (root / "annotations.jsonl").exists():
+            self.skipTest("synthetic annotations not generated")
+        row = s.find_annotation(root / "images" / "SynBrand01" / "SynBrand01_P1_01.png")
+        self.assertEqual(row["sample_id"], "SynBrand01_P1_01")
+
     def test_gpu_path_refuses_without_cuda(self):
         if torch.cuda.is_available():
             self.skipTest("CUDA present")

@@ -26,7 +26,7 @@ import torch
 import torch.nn.functional as F
 
 TERMS = ("identity", "brand", "layout", "text")
-IMPLEMENTED = ("identity", "brand")
+IMPLEMENTED = ("identity", "brand", "layout")
 CLIP_MEAN = (0.48145466, 0.4578275, 0.40821073)
 CLIP_STD = (0.26862954, 0.26130258, 0.27577711)
 
@@ -68,6 +68,29 @@ def preview_for_encoder(decoded, size=CLIP_INPUT):
     return (img - mean) / std
 
 
+def find_annotation(image_path):
+    image = Path(image_path).resolve()
+    root = image.parents[2]
+    rel = image.relative_to(root).as_posix()
+    for line in open(root / "annotations.jsonl", encoding="utf-8"):
+        row = json.loads(line)
+        if row["image_path"] == rel:
+            return row
+    raise SystemExit(f"no annotation for {rel} in {root}")
+
+
+def box_grid_mask(box, canvas, grid):
+    x, y, w, h = box
+    cell = canvas / grid
+    mask = torch.zeros(1, 1, grid, grid)
+    for i in range(grid):
+        for j in range(grid):
+            ox = max(0.0, min(x + w, (j + 1) * cell) - max(x, j * cell))
+            oy = max(0.0, min(y + h, (i + 1) * cell) - max(y, i * cell))
+            mask[0, 0, i, j] = ox * oy / (cell * cell)
+    return mask
+
+
 def predicate_for(term):
     return lambda name: "lora" in name and f".{term}." in name
 
@@ -97,6 +120,9 @@ def run(args):
     if hasattr(unet, "enable_gradient_checkpointing"):
         unet.enable_gradient_checkpointing()
         checkpointing = True
+    from layout_attention import AttentionStore, install_layout_processors, layout_term
+    store = AttentionStore()
+    processors_installed = install_layout_processors(unet, store)
     lora_cfg = dict(r=args.rank, lora_alpha=args.rank, target_modules=["to_q", "to_k", "to_v", "to_out.0"])
     for term in IMPLEMENTED:
         unet.add_adapter(LoraConfig(**lora_cfg), adapter_name=term)
@@ -118,6 +144,12 @@ def run(args):
         prompt_embeds, _, pooled, _ = pipe.encode_prompt(
             args.prompt, device=device, num_images_per_prompt=1, do_classifier_free_guidance=False)
 
+    prompt_tokens = pipe.tokenizer(args.prompt).input_ids
+    product_token = pipe.tokenizer.encode("product", add_special_tokens=False)[0]
+    token_pos = prompt_tokens.index(product_token)
+    annotation = find_annotation(args.image)
+    target_mask = box_grid_mask(annotation["boxes_px"]["product"], 1024, 4).to(device)
+
     alphas = pipe.scheduler.alphas_cumprod.to(device)
     t = torch.randint(100, 900, (1,), device=device)
     abar = float(alphas[t])
@@ -130,11 +162,13 @@ def run(args):
     named = list(unet.named_parameters())
 
     def forward_terms():
+        store.clear()
         eps = unet(x_t.half(), t, encoder_hidden_states=prompt_embeds.half(), added_cond_kwargs=added).sample
         x0_hat = x0_from_eps(x_t.float(), eps.float(), abar)
         decoded = pipe.vae.decode((x0_hat / pipe.vae.config.scaling_factor).half()).sample
         feat = clip(pixel_values=preview_for_encoder(decoded).half()).image_embeds.float()
-        return {"identity": cosine_term(feat, ref_feat), "brand": cosine_term(feat, ref_feat)}
+        layout = layout_term(store.entries, [token_pos], target_mask, grid=4)
+        return {"identity": cosine_term(feat, ref_feat), "brand": cosine_term(feat, ref_feat), "layout": layout}
 
     isolated = {}
     for term in IMPLEMENTED:
@@ -162,6 +196,8 @@ def run(args):
         "resolution": args.resolution,
         "rank": args.rank,
         "vae": args.vae,
+        "layout_processors_installed": processors_installed,
+        "layout_token_position": token_pos,
         "gradient_checkpointing": checkpointing,
         "gpu": torch.cuda.get_device_name(0),
         "peak_memory_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2),
