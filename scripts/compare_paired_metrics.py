@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Paired, cluster-aware comparisons for BACAG generation metrics.
+
+Input JSONL: {query_id, cluster_id, method, metric, value}.
+The independent resampling unit is cluster_id.
+"""
+from __future__ import annotations
+import argparse, itertools, json, math, random
+from collections import defaultdict
+from pathlib import Path
+
+def mean(xs):
+    return sum(xs) / len(xs) if xs else float("nan")
+
+def quantile(xs, q):
+    ys = sorted(xs)
+    if not ys: return None
+    pos=(len(ys)-1)*q; lo=math.floor(pos); hi=math.ceil(pos)
+    return ys[lo] if lo==hi else ys[lo]*(hi-pos)+ys[hi]*(pos-lo)
+
+def holm_adjust(p_values):
+    order=sorted(range(len(p_values)),key=lambda i:p_values[i])
+    adjusted=[0.0]*len(p_values); running=0.0; m=len(p_values)
+    for rank,idx in enumerate(order):
+        running=max(running,(m-rank)*p_values[idx]); adjusted[idx]=min(1.0,running)
+    return adjusted
+
+def _signflip_p(deltas, permutations, rng):
+    observed=abs(mean(deltas)); n=len(deltas)
+    if n<=16:
+        values=(abs(mean([d*s for d,s in zip(deltas,ss)]))
+                for ss in itertools.product((-1.0,1.0),repeat=n))
+        values=list(values)
+        return sum(v>=observed-1e-15 for v in values)/len(values),"exact"
+    hits=0
+    for _ in range(permutations):
+        statistic=abs(mean([d*rng.choice((-1.0,1.0)) for d in deltas]))
+        hits += statistic>=observed-1e-15
+    return (hits+1)/(permutations+1),"monte_carlo"
+
+def compare(records, baseline, candidate, direction="higher", bootstrap=5000,
+            permutations=20000, seed=2026):
+    if direction not in {"higher","lower"}: raise ValueError("direction must be higher or lower")
+    table=defaultdict(dict); clusters={}
+    for r in records:
+        key=(str(r["query_id"]),str(r["metric"])); method=str(r["method"])
+        if method in table[key]: raise ValueError(f"duplicate method/query/metric row: {key}/{method}")
+        val=float(r["value"])
+        if not math.isfinite(val): raise ValueError(f"non-finite metric value for {key}/{method}")
+        table[key][method]=val; clusters[key]=str(r["cluster_id"])
+    by_metric=defaultdict(list)
+    for (query,metric),vals in table.items():
+        if baseline not in vals or candidate not in vals: continue
+        delta=vals[candidate]-vals[baseline]
+        if direction=="lower": delta=-delta
+        by_metric[metric].append((query,clusters[(query,metric)],delta))
+    if not by_metric: raise ValueError("no paired query/metric observations for both methods")
+    rng=random.Random(seed); results=[]
+    for metric,rows in sorted(by_metric.items()):
+        by_cluster=defaultdict(list)
+        for query,cluster,delta in rows: by_cluster[cluster].append(delta)
+        names=sorted(by_cluster)
+        if len(names)<2: raise ValueError(f"{metric}: at least two independent clusters required")
+        cluster_deltas=[mean(by_cluster[c]) for c in names]; estimate=mean(cluster_deltas)
+        boot=[]
+        for _ in range(bootstrap):
+            picked=[rng.choice(names) for _ in names]
+            boot.append(mean([mean(by_cluster[c]) for c in picked]))
+        p,test=_signflip_p(cluster_deltas,permutations,rng)
+        sd=math.sqrt(sum((x-estimate)**2 for x in cluster_deltas)/(len(cluster_deltas)-1))
+        results.append({"metric":metric,"baseline":baseline,"candidate":candidate,
+          "direction":direction,"n_queries":len(rows),"n_clusters":len(names),
+          "mean_paired_improvement":estimate,
+          "cluster_bootstrap_95ci":[quantile(boot,.025),quantile(boot,.975)],
+          "paired_cluster_sign_flip_p":p,"permutation_mode":test,
+          "paired_cluster_effect_dz":estimate/sd if sd>0 else None,"cluster_delta_sd":sd})
+    adjusted=holm_adjust([r["paired_cluster_sign_flip_p"] for r in results])
+    for row,p_adj in zip(results,adjusted): row["holm_adjusted_p"]=p_adj
+    return {"baseline":baseline,"candidate":candidate,"seed":seed,
+      "bootstrap_replicates":bootstrap,"permutation_budget":permutations,
+      "inference_unit":"cluster_id; equal cluster weighting",
+      "interpretation":"Positive improvement favours candidate after direction normalization.",
+      "comparisons":results}
+
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--input",required=True); ap.add_argument("--baseline",required=True)
+    ap.add_argument("--candidate",required=True); ap.add_argument("--direction",choices=("higher","lower"),default="higher")
+    ap.add_argument("--output",required=True); ap.add_argument("--bootstrap",type=int,default=5000)
+    ap.add_argument("--permutations",type=int,default=20000); ap.add_argument("--seed",type=int,default=2026)
+    args=ap.parse_args()
+    if args.bootstrap<100 or args.permutations<100: raise SystemExit("Use at least 100 bootstrap and permutation replicates.")
+    rows=[json.loads(line) for line in Path(args.input).read_text(encoding="utf-8").splitlines() if line.strip()]
+    for i,row in enumerate(rows,1):
+        missing={"query_id","cluster_id","method","metric","value"}-row.keys()
+        if missing: raise SystemExit(f"line {i}: missing fields {sorted(missing)}")
+    report=compare(rows,args.baseline,args.candidate,args.direction,args.bootstrap,args.permutations,args.seed)
+    out=Path(args.output); out.parent.mkdir(parents=True,exist_ok=True)
+    out.write_text(json.dumps(report,indent=2),encoding="utf-8"); print(json.dumps(report,indent=2))
+
+if __name__=="__main__": main()
