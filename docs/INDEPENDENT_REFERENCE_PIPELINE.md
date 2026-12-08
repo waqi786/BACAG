@@ -206,7 +206,7 @@ counts), then export predictions and calculate image-cluster bootstrap metrics:
 
 ```bash
 python scripts/build_reference_triplets.py --manifest data/curated_manifest.csv --image-root data --target-split validation --brand-shots 3 --output data/val_3shot.csv --seed 2026
-python scripts/train_semantic_layout_planner.py --train-annotations data/annotations_train.jsonl --val-annotations data/annotations_val.jsonl --train-triplets data/train_3shot_with_crops.csv --val-triplets data/val_3shot.csv --image-root data --output runs/planner_3shot_seed_2026 --seed 2026
+python scripts/train_semantic_layout_planner.py --train-annotations data/annotations_train.jsonl --val-annotations data/annotations_val.jsonl --train-triplets data/train_3shot_with_crops.csv --val-triplets data/val_3shot_with_crops.csv --image-root data --output runs/planner_3shot_seed_2026 --seed 2026
 python scripts/build_reference_triplets.py --manifest data/curated_manifest.csv --image-root data --target-split test --brand-shots 3 --output data/test_3shot_with_crops.csv --seed 2026
 python scripts/predict_semantic_layout.py --annotations data/annotations_test.jsonl --triplets data/test_3shot_with_crops.csv --image-root data --checkpoint runs/planner_3shot_seed_2026/best_semantic_layout_planner.pt --output reports/test_3shot_predictions.jsonl
 python scripts/evaluate_boxes.py --predictions reports/test_3shot_predictions.jsonl --output reports/test_3shot_metrics.json --bootstrap 2000 --seed 2026
@@ -234,6 +234,14 @@ First freeze the image identities and split audit:
 python scripts/audit_dataset_manifest.py --manifest data/curated_manifest.csv --image-root data --output reports/dataset_audit.json
 ```
 
+Before training, create verified product-reference crops from adjudicated semantic product boxes. Then use the crop-enriched manifests for both planner and renderer; the full reference advertisement is not allowed into the product-identity channel:
+
+```bash
+python scripts/build_product_reference_crops.py --triplets data/train_3shot.csv --annotations data/semantic_annotations.jsonl --image-root data --output-dir data/derived/product_reference_crops --output-csv data/train_3shot_with_crops.csv
+python scripts/build_product_reference_crops.py --triplets data/val_3shot.csv --annotations data/semantic_annotations.jsonl --image-root data --output-dir data/derived/product_reference_crops --output-csv data/val_3shot_with_crops.csv
+python scripts/build_product_reference_crops.py --triplets data/test_3shot.csv --annotations data/semantic_annotations.jsonl --image-root data --output-dir data/derived/product_reference_crops --output-csv data/test_3shot_with_crops.csv
+```
+
 For planner experiments, create matching 3-shot train/validation manifests and reuse them byte-for-byte for all seeds:
 
 ```bash
@@ -253,6 +261,7 @@ held fixed while the experiment seed and isolated checkpoint directory change:
 python scripts/run_renderer_seeds.py \
   --notebook BACAG_End_to_End.ipynb \
   --triplets data/train_3shot_with_crops.csv \
+  --eval-triplets data/test_3shot_with_crops.csv \
   --planner-checkpoint runs/planner_3shot/seed_17/best_semantic_layout_planner.pt \
   --dataset-audit reports/dataset_audit.json \
   --output runs/renderer_3shot --seeds 17 42 2026
