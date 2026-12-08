@@ -60,8 +60,7 @@ The protocol evaluates $k \\in \\{1,3,5\\}$ product-disjoint
 brand-style references per query, sampled from the support-only pool matching the target partition; validation/test support images are never used during training. A frozen CLIP backbone extracts image features;
 learned feature adapters are applied and reference features are mean-aggregated
 within each query. The separate same-product reference is encoded independently.
-The $k$-shot code path is implemented; its empirical behavior remains unverified
-until GPU smoke tests and multi-seed runs complete. A product encoder maps the separate same-product
+The 1/3/5-shot set-aggregation code path is implemented; permutation-invariance and gradient-flow unit tests are required, and its empirical behavior remains unverified until GPU smoke tests and multi-seed runs complete. A product encoder maps the separate same-product
 reference image to $z_p$. A scene-text encoder maps the human-curated scene prompt
 and required ad copy to separate embeddings. The current prototype uses
 target-associated OCR text as a copy-condition proxy; this must be labelled an
