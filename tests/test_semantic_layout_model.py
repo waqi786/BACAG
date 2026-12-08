@@ -12,6 +12,22 @@ class SemanticLayoutModelTests(unittest.TestCase):
         self.assertTrue(torch.all(out>=0).item() and torch.all(out<=1).item())
 
 
+    def test_predicted_boxes_are_inside_normalized_canvas(self):
+        model=SemanticLayoutPlanner(embed_dim=32,num_heads=4,num_layers=1,num_classes=7)
+        x=torch.randn(64,32)
+        boxes=model(x,x,x,x)
+        self.assertTrue(torch.all(boxes >= 0).item())
+        self.assertTrue(torch.all(boxes <= 1).item())
+        self.assertTrue(torch.all(boxes[...,0] + boxes[...,2] <= 1.0 + 1e-6).item())
+        self.assertTrue(torch.all(boxes[...,1] + boxes[...,3] <= 1.0 + 1e-6).item())
+        target=torch.rand_like(boxes)
+        target[...,2]=torch.minimum(target[...,2],1-target[...,0])
+        target[...,3]=torch.minimum(target[...,3],1-target[...,1])
+        loss,_=masked_layout_loss(boxes,target,torch.ones(64,7,dtype=torch.bool))
+        loss.backward()
+        self.assertTrue(torch.isfinite(loss).item())
+        self.assertIsNotNone(model.box_head[-1].weight.grad)
+
     def test_presence_head_and_masked_bce(self):
         model=SemanticLayoutPlanner(embed_dim=32,num_heads=4,num_layers=1,num_classes=7)
         x=torch.randn(2,32)
