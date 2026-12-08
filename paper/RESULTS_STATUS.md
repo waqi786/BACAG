@@ -425,3 +425,12 @@ Added a permutation-invariant brand-reference set encoder to the semantic planne
 Added generic one-GPU SLURM templates for three-seed planner and renderer runs, plus HPC execution guidance. These templates have not been submitted to a cluster in this work session. GPU execution still requires verified data manifests, a compatible environment, and sponsor/allocation approval.
 
 Validation boundary: unit tests can establish permutation invariance and gradient connectivity for the set encoder, but only training and matched 1/3/5-shot experiments can establish whether it improves brand fidelity over mean pooling.
+
+
+## Matched aggregation ablation execution path (2026-12-08)
+
+The planner training and inference scripts now support two explicitly recorded brand-reference aggregation modes:
+- `attention`: learned permutation-invariant Transformer set encoder with learned query pooling.
+- `mean`: arithmetic mean of normalized per-reference features.
+
+The checkpoint records the aggregation mode and, when applicable, the trained set-encoder weights. The inference script loads the matching path. The planner HPC template runs both modes with seeds 17, 42, and 2026 on identical fixed manifests, producing a matched six-run comparison. This is an executable experiment design, not a completed GPU result; no performance winner is claimed.
