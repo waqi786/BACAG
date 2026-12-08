@@ -138,11 +138,13 @@ def run(args):
 
     isolated = {}
     for term in IMPLEMENTED:
+        unet.set_adapters([term])
         unet.zero_grad(set_to_none=True)
         loss = forward_terms()[term]
         loss.backward()
-        isolated[term] = {"loss": float(loss.detach()),
+        isolated[term] = {"loss": float(loss.detach()), "active_adapter": term,
                           "groups": group_report(named, {t_: predicate_for(t_) for t_ in IMPLEMENTED})}
+    unet.set_adapters(list(IMPLEMENTED))
 
     unet.zero_grad(set_to_none=True)
     total = sum(forward_terms()[t_] for t_ in IMPLEMENTED)
