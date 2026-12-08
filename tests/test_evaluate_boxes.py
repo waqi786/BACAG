@@ -25,6 +25,26 @@ class BoxEvaluationTests(unittest.TestCase):
         self.assertIn("precision",m["bootstrap_95ci"])
         self.assertEqual(report["n_images"],3)
 
+    def test_brand_cluster_bootstrap_resamples_independent_brands(self):
+        rows = [
+            {"image_id":"a1","brand_id":"A","product_id":"A1","class":"product","gt":[0,0,.5,.5],"pred":[0,0,.5,.5],"presence_score":.9},
+            {"image_id":"a2","brand_id":"A","product_id":"A2","class":"product","gt":[0,0,.5,.5],"pred":[0,0,.5,.5],"presence_score":.9},
+            {"image_id":"b1","brand_id":"B","product_id":"B1","class":"product","gt":[0,0,.5,.5],"pred":[0,0,.4,.4],"presence_score":.9},
+        ]
+        report = evaluate(rows, bootstrap=100, seed=11, bootstrap_unit="brand")
+        self.assertEqual(report["bootstrap_unit"], "brand")
+        self.assertEqual(report["n_clusters"], 2)
+        self.assertEqual(report["classes"]["product"]["n_clusters"], 2)
+        self.assertIn("macro_mean", report)
+
+    def test_brand_bootstrap_rejects_missing_brand_identity(self):
+        rows = [
+            {"image_id":"a","class":"logo","gt":[0,0,.2,.2],"pred":[0,0,.2,.2],"presence_score":.9},
+            {"image_id":"b","class":"logo","gt":[0,0,.2,.2],"pred":[0,0,.2,.2],"presence_score":.9},
+        ]
+        with self.assertRaisesRegex(ValueError, "requires non-empty brand_id"):
+            evaluate(rows, bootstrap=100, bootstrap_unit="brand")
+
     def test_duplicate_image_class_is_rejected(self):
         row={"image_id":"a","class":"product","gt":[0,0,.5,.5],"pred":[0,0,.5,.5],"presence_score":.9}
         with self.assertRaises(ValueError):
