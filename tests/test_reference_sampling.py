@@ -8,16 +8,16 @@ from bacag.reference_sampling import (build_reference_triplets, load_ad_manifest
 class ReferenceSamplingTests(unittest.TestCase):
     def _manifest(self, root):
         rows = []
-        # Each product has two distinct views/groups; all refs can be selected
-        # independently while group-level split isolation is maintained.
+        # Each product has one support-only view and one target view. Support
+        # images are never targets, preventing exact-reference target leakage.
         for brand in ("A", "B"):
             for product in ("p1", "p2", "p3", "p4", "p5", "p6", "p7"):
-                for view in (1, 2):
+                for view, split in ((1, "support"), (2, "train")):
                     rows.append({
                         "image_path": f"{brand}/{product}_{view}.jpg",
                         "brand_id": brand,
                         "product_id": product,
-                        "split": "train",
+                        "split": split,
                         "split_group": f"{brand}-{product}-view{view}",
                     })
         path = root / "manifest.csv"
@@ -27,7 +27,7 @@ class ReferenceSamplingTests(unittest.TestCase):
             writer.writerows(rows)
         return path, rows
 
-    def test_refs_are_independent_and_train_only(self):
+    def test_refs_are_independent_and_support_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path, rows = self._manifest(root)
@@ -40,13 +40,14 @@ class ReferenceSamplingTests(unittest.TestCase):
                 self.assertEqual(triplet.brand_reference.brand_id, triplet.target.brand_id)
                 self.assertNotEqual(triplet.brand_reference.product_id, triplet.target.product_id)
                 self.assertEqual(triplet.product_reference.product_id, triplet.target.product_id)
-                self.assertEqual(triplet.brand_reference.split, "train")
-                self.assertEqual(triplet.product_reference.split, "train")
+                self.assertEqual(triplet.brand_reference.split, "support")
+                self.assertEqual(triplet.product_reference.split, "support")
 
-    def test_test_targets_only_use_train_references(self):
+    def test_test_targets_only_use_support_references(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path, rows = self._manifest(root)
+            rows = [r for r in rows if not (r["brand_id"] == "A" and r["product_id"] == "p1" and r["split"] == "train")]
             rows.append({
                 "image_path": "A/p1_test.jpg", "brand_id": "A", "product_id": "p1",
                 "split": "test", "split_group": "A-p1-test",
@@ -58,14 +59,14 @@ class ReferenceSamplingTests(unittest.TestCase):
             triplets = build_reference_triplets(load_ad_manifest(path), "test", 5)
             self.assertEqual(len(triplets), 1)
             self.assertEqual(triplets[0].target.split, "test")
-            self.assertEqual(triplets[0].brand_reference.split, "train")
-            self.assertEqual(triplets[0].product_reference.split, "train")
+            self.assertEqual(triplets[0].brand_reference.split, "support")
+            self.assertEqual(triplets[0].product_reference.split, "support")
 
     def test_skips_targets_without_second_product_view(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path, rows = self._manifest(root)
-            rows = [r for r in rows if not (r["brand_id"] == "A" and r["product_id"] == "p3" and r["image_path"].endswith("_2.jpg"))]
+            rows = [r for r in rows if not (r["brand_id"] == "A" and r["product_id"] == "p3" and r["split"] == "support")]
             with path.open("w", newline="", encoding="utf-8") as stream:
                 writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
                 writer.writeheader()
