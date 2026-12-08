@@ -4,7 +4,7 @@
 
 The current workflow verifies the 1,947 archive images and computes DINOv2 nearest-neighbour candidates within the source leaf-label group. The review queue uses cosine similarity >= 0.95 to prioritize a smaller set for manual inspection. This threshold is only a workload-prioritization rule; it is not a probability, a calibrated confidence, or proof of same-product identity.
 
-The previous unrestricted top-10 run produced 11,270 unique candidate pairs. Its artifact is retained on GitHub Actions run 48015638362 for audit. The updated workflow emits a more manageable high-similarity queue. It must still be reviewed manually.
+The previous unrestricted top-10 run produced 11,270 unique candidate pairs. Filtering that frozen candidate list at cosine similarity >= 0.95 yields 263 priority pairs. Its artifact is retained on GitHub Actions run 48015638362 for audit. The updated workflow reruns the extraction with this threshold to emit a directly validated smaller queue. These 263 pairs are review priorities only and must still be adjudicated manually.
 
 ## Required independent decisions
 
@@ -41,6 +41,6 @@ Only adjudicated, validated decisions may be reconciled into the image-level ide
 
 - Archive integrity: 1,947/1,947 metadata paths matched and decoded in the archive audit.
 - Exact byte duplicates: seven duplicate pairs (1,940 unique SHA-256 contents).
-- Identity candidates: 11,270 in the unrestricted proposal run; the latest workflow is configured to prioritize pairs with DINOv2 cosine similarity >= 0.95.
+- Identity candidates: 11,270 in the unrestricted proposal run; 263 exceed the operational DINOv2 similarity threshold of 0.95 and are included in the downloadable priority review queue.
 - Human reviews, adjudicated product IDs, and product-disjoint benchmark splits: not yet completed.
 - Source image rights must be reviewed separately; archive integrity does not grant redistribution rights.
