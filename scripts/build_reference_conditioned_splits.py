@@ -14,7 +14,7 @@ import csv
 import hashlib
 import json
 import random
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 REQUIRED = {"image_path", "brand_id", "product_id", "split_group"}
@@ -174,7 +174,7 @@ def build_splits(rows, protocol, seed=20261208, brand_shots=1,
                 for row in groups[group]:
                     output.append({**row, "split": target_split})
 
-        counts = CounterLike()
+        counts = Counter()
         for product, target_split in assignments.items():
             counts[target_split] += 1
         brand_capacity[brand] = {
@@ -232,11 +232,6 @@ def build_splits(rows, protocol, seed=20261208, brand_shots=1,
             "and same-product references are drawn from the support pool."
         ),
     }
-
-
-class CounterLike(dict):
-    def __missing__(self, key):
-        return 0
 
 
 def main():
