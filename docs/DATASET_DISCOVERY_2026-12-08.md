@@ -111,4 +111,21 @@ A valid BACAG query requires independent evidence for: (i) a query target, (ii) 
 
 ## 6. Current evidence boundary
 
-The Git-tree inventory is verified. The external dataset sizes and descriptions above are taken from their public project/dataset pages. No external archive has been downloaded in this audit, no new semantic annotations have been verified, and no GPU training or confirmatory metric has been run. These sources improve the acquisition path but do not constitute BACAG experimental results.
+The Git-tree inventory is verified. The external dataset sizes and descriptions above are taken from their public project/dataset pages. The MAdVerse Advert Gallery archive has now been downloaded ephemerally and integrity-audited as described above. No new semantic annotations or product identities have yet been independently adjudicated, no source-image redistribution rights are established by the audit, and no GPU training or confirmatory BACAG performance metric has been run. These sources improve the acquisition path but do not constitute BACAG experimental results.
+
+
+## 7. MAdVerse Advert Gallery archive audit completed (2026-12-08)
+
+A GitHub Actions workflow downloaded the official Advert Gallery archive ephemerally and verified the image archive against its metadata:
+- 1,947 metadata records and 1,947 archive image members matched exactly.
+- 0 missing, ambiguous, or corrupt image files.
+- 1,940 unique SHA-256 contents and 7 exact duplicate pairs.
+- 167 perceptual-hash near-duplicate candidate pairs excluding exact duplicates; these remain visual-review candidates.
+- The metadata hierarchy contains 165 source leaf-label groups across 11 categories and 36 subcategories. These are source taxonomy labels, not necessarily normalized corporate brands or product lines.
+
+A DINOv2-base CPU workflow embedded all 1,947 images and produced 11,270 unique nearest-neighbour candidate pairs in the unrestricted top-10 run. The summary explicitly records zero automatic identity assignments. All 11,270 pairs are pending human adjudication. A subsequent workflow revision applies a cosine-similarity >= 0.95 threshold only to prioritize a smaller manual review queue; the threshold is not a calibrated identity probability and does not assign product IDs.
+
+The review artifact is available from GitHub Actions run [48015638362](https://github.com/waqi786/BACAG/actions/runs/48015638362). It contains image manifests, duplicate candidates, and reviewer CSVs—not the source images. The raw archive was not committed to the repository or uploaded as an artifact.
+
+This is an important source-integrity and candidate-retrieval milestone, but it does not establish gold product identities, independent semantic boxes, license clearance for redistribution, or a valid product-disjoint benchmark. See [the two-reviewer identity review guide](MADVERSE_IDENTITY_REVIEW_GUIDE.md).
+
