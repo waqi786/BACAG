@@ -447,3 +447,6 @@ The CI run covering these additions passed 120 unit tests at commit `dc775e24cac
 ## Layout paired-metric export (2026-12-08)
 
 The box evaluator now exports per-image macro and class-wise layout metrics in the same long-form schema used by paired cluster-aware inference. This enables paired attention-vs-mean and method-vs-baseline layout comparisons on identical query IDs. CI passed 123 unit tests at commit `ea4f1fa6951094a1868a3cb0b8ffb085d90c105a`; the later changes in this area were documentation-only. No layout-generation performance numbers are claimed.
+## Spatial constraint evaluation tooling (2026-12-08)
+
+Added `scripts/evaluate_layout_constraints.py` to export per-query safe-margin violations, product/text overlap, missing required regions, and text-overflow rates in the paired metric schema. The box evaluator also exports per-image macro/class layout outcomes. CI passed 126 unit tests at commit `fedf93ceee616536bad1ca3ff6e5c529962bcc66`. These tests validate metric and pipeline code only; no generated creative was evaluated.
