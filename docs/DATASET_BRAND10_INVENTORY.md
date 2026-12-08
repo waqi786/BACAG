@@ -1,23 +1,46 @@
-# Owner-supplied 10-brand dataset: inventory and handling
+# Brand image set (Dataset.zip): provenance, rights status and handling
 
-**What was received.** `Dataset.zip` (about 90 MB), received 2026-12-08. It holds 10 folders, `Brand1` to `Brand10`, with 217 images in total (190 JPEG, 23 PNG, 3 WEBP, 1 AVIF). Image sizes range from 168 to 2567 px on the shorter side. There is one exact duplicate pair (`Brand7/3.jpg` and `Brand7/21.jpg`). There is no licence file, no label file, and no provenance note inside the zip.
+## Provenance (as stated by the author, 2026-12-08)
 
-**What the images are.** A visual check of a sample from each brand shows commercial advertisements from well-known consumer brands. The visible brands include Coca-Cola, Nike, McDonald's, Dove, Pepsi, Adidas, Samsung, Amazon, Jazz and Foodpanda. These images are copyrighted advertising works and carry trademarks. The proposal (section 20) already names this risk.
+The images were collected by the author by downloading them from two kinds of public web source:
+1. Google image search results.
+2. The brands' or advertisers' own websites, from pages where they publish advertisements.
 
-**Handling decision (default, applied in this repository).**
-1. The image files are not committed to GitHub. The repository is public, and redistributing commercial ads and trademarks there is not acceptable without a licence. `.gitignore` now excludes `bacag_workspace/data/brand10/`.
-2. Only the inventory is committed: `manifests/brand10_inventory.jsonl`. It lists each file's sample ID, brand folder, original name, SHA-256 hash, size, and format. It contains no image content.
-3. Every row is marked `rights_review_status: pending` and `annotation_status: unannotated`. The validator reports these as warnings, and no row can enter an experiment until both are cleared.
-4. Images stay on private storage (a private Kaggle dataset or the HPC workspace) and are referenced by path.
+No licence, permission letter or creator agreement was obtained for any image. The zip does not contain provenance records per image (no source URL, no capture date, no licence field).
 
-**What the author must answer before any use in the paper.**
-- Who created these images, and under what licence or permission were they collected? If they are scraped brand advertising, they cannot be used for a published benchmark without the brands' permission or an equivalent licence.
-- If the images are the author's own design work, say so with evidence (source files, creation records).
-- If the answer is unclear, the paper should use only licensed or public-domain sources, such as the MAdVerse subset with its licence terms, or a synthetic brand set, and this folder should be used for internal debugging only.
+## What the set contains
 
-**Gaps still open in the manifest.**
-- `product_id` and `split_group` are empty. They need human labelling, and filenames must not be used to infer them.
-- Brand 7 has one exact duplicate. Keep one copy in any split, and record the removed row.
-- Brand 8 has only 13 images and Brand 10 has 14. Check that these meet the 1-shot, 3-shot and 5-shot support needs, with product-disjoint targets left over.
+- 10 folders, `Brand1` to `Brand10`, 217 images in total (190 JPEG, 23 PNG, 3 WEBP, 1 AVIF).
+- Image sides range from 168 to 2567 px.
+- One exact duplicate pair: `Brand7/3.jpg` and `Brand7/21.jpg`.
+- A visual check shows commercial advertisements from well-known consumer brands (Coca-Cola, Nike, McDonald's, Dove, Pepsi, Adidas, Samsung, Amazon, Jazz, Foodpanda). The ads carry copyrighted artwork, photography and trademarks owned by those brands and their agencies.
 
-**Other finding from this check.** `scripts/validate_manifest.py` reads JSON Lines, while `configs/pipeline.json` points at `bacag_workspace/data/curated_manifest.csv` (CSV). The two formats do not match, so the pipeline's data gate and the validator cannot both read the same file. This must be fixed before a curated manifest is used. It is a code change, not a data issue.
+## Rights status
+
+**Not cleared.** These images are copyrighted third-party advertising. Collecting them from search results or brand sites does not give the right to redistribute them, to publish them, or to build a public benchmark from them. Fair use or a research exception depends on the jurisdiction and the use. The author should take advice from the university before any use beyond private, internal experiments.
+
+## Handling rules applied in this repository
+
+1. Image files are not committed to GitHub. `.gitignore` excludes `bacag_workspace/data/brand10/`.
+2. Only metadata is committed: `manifests/brand10_inventory.jsonl` (sample ID, brand folder, original name, SHA-256, size, format, and the acquisition note above). It contains no image content.
+3. Every row is marked `rights_review_status: not_cleared` and `annotation_status: unannotated`.
+4. `manifests/brand10_curated_skeleton.csv` is generated by `scripts/inventory_to_curated.py`. Its `product_id` and `split_group` columns are empty and its `license_status` is `not_cleared`. `scripts/preflight.py` rejects it. That rejection is correct, and it stays until a human fills and verifies the fields.
+5. Images stay on private storage and are referenced by path only. They must not be placed in a public Kaggle dataset, a public Hugging Face repo, or the paper's supplementary material.
+
+## Options for the paper (choose one before any run is reported)
+
+- **A. Permission.** Ask each brand or agency for written permission to use its ads for non-commercial research, with a stated release policy. Keep only the brands that agree.
+- **B. Licensed or public-domain sources.** Use data whose licence allows research use and redistribution, such as the MAdVerse subset under its own terms (the image copyright still belongs to the advertisers, so check this in each case).
+- **C. Fictional brands (cleanest for publication).** Create new brands, with invented names, logos and product photos, and generate their reference designs with the author's own tools. Every asset then has a known origin. This also avoids the trademark problem entirely. It needs more work, but it can be released publicly.
+
+Options A and B are the only ways to keep real brands. Option C is the safest route for a public paper and for Kaggle, where datasets are often public.
+
+## Remaining gaps in the inventory
+
+- `product_id` and `split_group` need human labelling. Filenames must not be used to infer them.
+- Brand 8 has 13 images and Brand 10 has 14. Check that these meet the 1-shot, 3-shot and 5-shot support needs, with product-disjoint targets left over.
+- Brand-level and product-level near-duplicates (not only exact duplicates) need a perceptual-hash pass.
+
+## Related finding
+
+The repository already tracks 94 BrandDiffusion dataset images (`Original Paper Datasets/VintageRed` and `PinkVector`). They are candidate source images, and their rights are the same open question. Removing them from the current tree or from git history is a separate decision, and it is not made in this change.
