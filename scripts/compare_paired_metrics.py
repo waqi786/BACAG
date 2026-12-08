@@ -44,10 +44,15 @@ def compare(records, baseline, candidate, direction="higher", bootstrap=5000,
     table=defaultdict(dict); clusters={}
     for r in records:
         key=(str(r["query_id"]),str(r["metric"])); method=str(r["method"])
+        cluster=str(r["cluster_id"]).strip()
+        if not key[0].strip() or not cluster or not method.strip():
+            raise ValueError("query_id, cluster_id, and method must be non-empty")
         if method in table[key]: raise ValueError(f"duplicate method/query/metric row: {key}/{method}")
+        if key in clusters and clusters[key] != cluster:
+            raise ValueError(f"cluster_id mismatch across paired methods for {key}")
         val=float(r["value"])
         if not math.isfinite(val): raise ValueError(f"non-finite metric value for {key}/{method}")
-        table[key][method]=val; clusters[key]=str(r["cluster_id"])
+        table[key][method]=val; clusters[key]=cluster
     by_metric=defaultdict(list)
     for (query,metric),vals in table.items():
         if baseline not in vals or candidate not in vals: continue
