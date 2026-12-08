@@ -20,7 +20,7 @@ for index, cell in enumerate(notebook.get("cells", [])):
     checked += 1
 # Research-critical contract checks: the target image may supervise diffusion,
 # but it must not be a planner conditioning input at training or inference.
-all_source = "\\n".join("".join(c.get("source", [])) for c in notebook.get("cells", []) if c.get("cell_type") == "code")
+all_source = "\n".join("".join(c.get("source", [])) for c in notebook.get("cells", []) if c.get("cell_type") == "code")
 required = [
     "def encode_scene_prompts(self, prompts):",
     'scene_prompt = (row.get("scene_prompt") or "").strip()',
