@@ -39,14 +39,10 @@
         5
       ],
       "primary_endpoint": {
-        "metric": "brand_recall_at_1",
+        "metric": "layout_macro_mean_iou_on_gt",
         "direction": "higher"
       },
       "secondary_endpoints": [
-        {
-          "metric": "layout_macro_mean_iou_on_gt",
-          "direction": "higher"
-        },
         {
           "metric": "layout_macro_f1",
           "direction": "higher"
