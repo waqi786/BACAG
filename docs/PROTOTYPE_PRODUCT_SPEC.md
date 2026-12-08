@@ -83,3 +83,12 @@ The repository now includes a deterministic, command-line campaign composition w
 - `scripts/evaluate_creatives.py` converts frozen OCR and brand/product retrieval outputs into a long-form, per-query metric table that can be passed to the paired statistical comparison script.
 
 This is a working deterministic composition and evaluation slice, not yet the full browser-based campaign editor or the diffusion-conditioned renderer. Those remain explicit integration milestones; no model-generation performance is implied by the CLI passing tests.
+
+
+## Local browser implementation
+
+A runnable local studio is available through `python -m bacag.local_app --root . --host 127.0.0.1 --port 8765`. It accepts relative paths to local background/product/logo/font assets, editable JSON layout regions and copy fields, returns a browser preview, and saves a composition report with validation warnings and SHA-256 provenance. It rejects asset paths outside the configured root. The studio is deliberately loopback-only by default.
+
+Implemented now: local browser composition UI, deterministic asset/text composition, path sandboxing, safe-margin/overlap/text-fit checks, report hashes, and CLI evaluation of OCR/retrieval outputs.
+
+Still required for the complete product: upload/asset-library management, interactive drag/resize canvas, campaign persistence/versioning, background diffusion inference, learned brand/product encoders, trained layout-planner inference integration, cutout creation/harmonization, PDF export, authentication/multi-user storage, and end-to-end GPU-backed generation tests.
