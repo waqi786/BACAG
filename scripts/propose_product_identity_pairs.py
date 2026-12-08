@@ -16,7 +16,6 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 from PIL import Image
-from transformers import AutoImageProcessor, AutoModel
 
 
 def load_review_rows(path: str | Path, image_root: str | Path):
@@ -52,6 +51,9 @@ def embed_images(rows, model_name="facebook/dinov2-base", batch_size=16, device=
         device = "cuda" if torch.cuda.is_available() else "cpu"
     if device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA requested but no CUDA device is available")
+    # Keep the transformer dependency lazy so pure ranking tests run in the
+    # lightweight CI environment without downloading model packages/weights.
+    from transformers import AutoImageProcessor, AutoModel
     processor = AutoImageProcessor.from_pretrained(model_name)
     model = AutoModel.from_pretrained(model_name).to(device).eval()
     for parameter in model.parameters():
