@@ -115,7 +115,7 @@ def build_splits(rows, protocol, seed=20261208, brand_shots=1, heldout_brands=No
                 # Seen-brand training requires two distinct train source groups
                 # for a train target/product reference pair. Validation and test
                 # each require a different query group and reuse only train refs.
-                if len(group_names) >= 4:
+                if protocol == "seen_brand" and len(group_names) >= 4:
                     train_groups = group_names[:2]
                     val_group, test_group = group_names[2], group_names[3]
                     for group in train_groups + group_names[4:]:
@@ -126,15 +126,24 @@ def build_splits(rows, protocol, seed=20261208, brand_shots=1, heldout_brands=No
                     for row in groups[test_group]:
                         output.append({**row, "split": "test"})
                     eligible_query_products += 1
+                elif protocol == "unseen_brand" and len(group_names) >= 3:
+                    # Base brands need train references and a validation query;
+                    # the held-out-brand test is reserved for the support/query pool.
+                    for group in group_names[:2] + group_names[3:]:
+                        for row in groups[group]:
+                            output.append({**row, "split": "train"})
+                    for row in groups[group_names[2]]:
+                        output.append({**row, "split": "validation"})
+                    eligible_query_products += 1
                 else:
                     # Keep insufficient products available as style references,
-                    # but do not create validation/test queries that cannot obtain
-                    # an independent same-product reference from the train pool.
+                    # but do not create queries without an independent product view.
                     for group in group_names:
                         for row in groups[group]:
                             output.append({**row, "split": "train"})
+                    minimum = 4 if protocol == "seen_brand" else 3
                     excluded.append({"brand_id": brand, "product_id": product,
-                                     "reason": "fewer_than_four_source_groups_for_train_validation_test_reference_protocol"})
+                                     "reason": f"fewer_than_{minimum}_source_groups_for_reference_conditioned_query_protocol"})
 
         brand_capacity[brand] = {
             "n_products": len(products),
