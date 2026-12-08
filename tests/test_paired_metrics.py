@@ -45,4 +45,18 @@ class PairedMetricTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"cluster_id mismatch"):
             compare(rows,"base","BACAG",bootstrap=100,permutations=100)
 
+    def test_metric_specific_directions_allow_mixed_metrics(self):
+        rows=[]
+        for c in range(3):
+            for method,recall,cer in (("base",.5,.3),("BACAG",.7,.1)):
+                rows.extend([
+                  {"query_id":str(c),"cluster_id":str(c),"method":method,"metric":"recall","value":recall},
+                  {"query_id":str(c),"cluster_id":str(c),"method":method,"metric":"cer","value":cer}])
+        result=compare(rows,"base","BACAG",bootstrap=200,permutations=200,
+                       metric_directions={"cer":"lower"})
+        values={x["metric"]:x for x in result["comparisons"]}
+        self.assertAlmostEqual(values["recall"]["mean_paired_improvement"],.2)
+        self.assertAlmostEqual(values["cer"]["mean_paired_improvement"],.2)
+        self.assertEqual(values["cer"]["direction"],"lower")
+
 if __name__=="__main__": unittest.main()
