@@ -63,11 +63,12 @@ OCR output and generic layout boxes are not semantic ground truth. Independently
 Build a curated CSV with `image_path,brand_id,product_id,split_group,split`. Do not guess product or brand IDs from filenames or folder names.
 
 ```bash
-python scripts/build_grouped_splits.py --input bacag_workspace/data/curated_manifest.csv --output bacag_workspace/splits/seen_brand.json --protocol seen_brand_grouped
-python scripts/build_reference_triplets.py --manifest bacag_workspace/data/curated_manifest.csv --image-root "Original Paper Datasets" --target-split train --brand-shots 1 --output bacag_workspace/references/train_1shot.csv
+python scripts/build_reference_conditioned_splits.py --input bacag_workspace/data/curated_manifest.csv --output bacag_workspace/splits/seen_brand_reference_conditioned.csv --protocol seen_brand --brand-shots 3
+python scripts/build_reference_triplets.py --manifest bacag_workspace/splits/seen_brand_reference_conditioned.csv --image-root bacag_workspace/data/raw --target-split train --brand-shots 3 --output bacag_workspace/references/train_3shot.csv
+python scripts/build_reference_triplets.py --manifest bacag_workspace/splits/seen_brand_reference_conditioned.csv --image-root bacag_workspace/data/raw --target-split test --brand-shots 3 --output bacag_workspace/references/test_3shot.csv
 ```
 
-Repeat reference-manifest creation for 3-shot and 5-shot. Validation/test targets use training references; held-out-brand queries use a separately declared support pool. The product-reference image remains a separate same-product side channel.
+The dedicated split builder preserves source/near-duplicate groups while explicitly reserving independent same-product references for query products. Use separate train and evaluation manifests; do not reuse training targets in the generation gallery. See [the reference split contract](docs/REFERENCE_SPLIT_CONTRACT.md) for seen-brand and held-out-brand commands and eligibility rules.
 
 ### 4. Train and evaluate
 
@@ -133,6 +134,7 @@ The canonical dataset workflow and research governance documents are maintained 
 - [Manifest integrity validator](scripts/validate_manifest.py)
 - [Brand-disjoint split builder](scripts/make_brand_disjoint_splits.py)
 - [Reviewer stress test and publication evidence gates](docs/REVIEWER_STRESS_TEST.md)
+- [Reference-conditioned split contract](docs/REFERENCE_SPLIT_CONTRACT.md)
 
 
 Tracked PinkVector/VintageRed images and MAdVerse pilot metadata are candidate research assets, not automatically verified benchmark data. Check source provenance, licensing, duplicate groups, brand/product identity, and semantic annotations before using them for training or evaluation. Third-party raw images must not be redistributed unless their applicable terms permit it.
