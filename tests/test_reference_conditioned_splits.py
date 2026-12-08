@@ -30,8 +30,8 @@ class ReferenceConditionedSplitTests(unittest.TestCase):
             prior = target_split_by_product.setdefault(target["product_id"], target["split"])
             self.assertEqual(prior, target["split"])
         self.assertEqual(len({r["product_id"] for r in support}), 12)
-        self.assertEqual(report["brand_capacity"]["A"]["target_products_by_split"]["validation"], 3)
-        self.assertEqual(report["brand_capacity"]["A"]["target_products_by_split"]["test"], 3)
+        self.assertEqual(report["brand_capacity"]["A"]["target_products_by_split"]["validation"], 4)
+        self.assertEqual(report["brand_capacity"]["A"]["target_products_by_split"]["test"], 4)
         self.assertGreaterEqual(len(support_by_product), 4)
         owners = {}
         for row in output:
@@ -54,10 +54,10 @@ class ReferenceConditionedSplitTests(unittest.TestCase):
             self.assertIn(query["product_id"], support_products)
             self.assertGreaterEqual(len(support_products - {query["product_id"]}), 3)
         self.assertEqual(report["n_splits"]["test"], 0)
-        self.assertEqual(report["brand_capacity"]["BASE"]["target_products_by_split"]["validation"], 3)
+        self.assertEqual(report["brand_capacity"]["BASE"]["target_products_by_split"]["validation"], 4)
 
     def test_unseen_brand_fails_when_support_product_capacity_is_insufficient(self):
-        rows = make_rows("BASE", [f"b{i}" for i in range(6)], 2)
+        rows = make_rows("BASE", [f"b{i}" for i in range(8)], 2)
         rows += make_rows("HELD", ["h0", "h1", "h2"], 2)
         with self.assertRaisesRegex(ValueError, "4 are required"):
             build_splits(rows, "unseen_brand", brand_shots=3, heldout_brands=["HELD"])
