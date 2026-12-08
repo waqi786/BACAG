@@ -20,8 +20,8 @@ class ReferenceConditionedSplitTests(unittest.TestCase):
     def test_seen_brand_products_are_disjoint_across_target_splits(self):
         rows = make_rows("A", [f"p{i}" for i in range(12)], 2)
         output, report = build_splits(rows, "seen_brand", seed=17, brand_shots=3)
-        support = [r for r in output if r["split"] == "support"]
-        targets = [r for r in output if r["split"] != "support"]
+        support = [r for r in output if r["split"].endswith("_support")]
+        targets = [r for r in output if not r["split"].endswith("_support")]
         support_by_product = {r["product_id"]: r for r in support}
         target_split_by_product = {}
         for target in targets:
@@ -45,9 +45,9 @@ class ReferenceConditionedSplitTests(unittest.TestCase):
         output, report = build_splits(
             rows, "unseen_brand", seed=23, brand_shots=3, heldout_brands=["HELD"]
         )
-        support = [r for r in output if r["split"] == "support"]
+        support = [r for r in output if r["split"].endswith("_support")]
         queries = [r for r in output if r["split"] == "heldout_brand"]
-        support_products = {r["product_id"] for r in support if r["brand_id"] == "HELD"}
+        support_products = {r["product_id"] for r in support if r["brand_id"] == "HELD" and r["split"] == "heldout_support"}
         self.assertEqual(len(queries), 6)
         self.assertEqual(len(support_products), 6)
         for query in queries:
