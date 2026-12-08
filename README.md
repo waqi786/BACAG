@@ -23,6 +23,7 @@ Editable methodology figures:
 - [End-to-end BACAG architecture](figures/bacag_architecture.mmd)
 - [Dataset, split, and evaluation protocol](figures/bacag_data_and_evaluation.mmd)
 - [Interactive prototype workflow](figures/bacag_prototype_flow.mmd)
+- [Paper figure captions and placement guide](paper/FIGURE_CAPTIONS.md)
 
 The interactive creative-workspace requirements and acceptance criteria are in [PROTOTYPE_PRODUCT_SPEC.md](docs/PROTOTYPE_PRODUCT_SPEC.md).
 
