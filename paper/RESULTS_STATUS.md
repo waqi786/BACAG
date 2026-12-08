@@ -444,5 +444,3 @@ Added:
 - Tests for crop extraction and frozen gallery ranking.
 
 The CI run covering these additions passed 120 unit tests at commit `dc775e24cac07463919e5a49ad7aea57bb31cdca`. These are software validation results, not advertisement-generation performance results. The current branch has subsequent documentation/validation changes and is running fresh CI.
-
-
