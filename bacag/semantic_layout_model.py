@@ -4,6 +4,42 @@ from torch import nn
 import torch.nn.functional as F
 
 
+
+class BrandSetAggregator(nn.Module):
+    """Permutation-invariant attention encoder for 1/3/5 brand-style references.
+
+    No positional embeddings are used. A Transformer encoder processes the
+    unordered reference set and a learned query attends over the encoded set.
+    """
+    def __init__(self, embed_dim=512, num_heads=8, num_layers=2):
+        super().__init__()
+        if embed_dim % num_heads:
+            raise ValueError("embed_dim must be divisible by num_heads")
+        layer = nn.TransformerEncoderLayer(
+            d_model=embed_dim, nhead=num_heads, batch_first=True,
+            dropout=0.0, norm_first=True,
+        )
+        self.encoder = nn.TransformerEncoder(layer, num_layers=num_layers)
+        self.pool_query = nn.Parameter(torch.randn(1, 1, embed_dim) * 0.02)
+        self.pool = nn.MultiheadAttention(embed_dim, num_heads, batch_first=True)
+        self.norm = nn.LayerNorm(embed_dim)
+
+    def forward(self, reference_sets):
+        if not isinstance(reference_sets, (list, tuple)) or not reference_sets:
+            raise ValueError("reference_sets must be a non-empty list of [K,D] tensors")
+        pooled = []
+        for refs in reference_sets:
+            if not isinstance(refs, torch.Tensor) or refs.ndim != 2 or refs.shape[0] < 1:
+                raise ValueError("each brand reference set must have shape [K,D] with K >= 1")
+            if refs.shape[-1] != self.pool_query.shape[-1]:
+                raise ValueError("brand reference embedding dimension mismatch")
+            encoded = self.encoder(refs.unsqueeze(0))
+            query = self.pool_query.expand(1, -1, -1)
+            value, _ = self.pool(query, encoded, encoded, need_weights=False)
+            pooled.append(self.norm(value[:, 0, :]).squeeze(0))
+        return torch.stack(pooled, dim=0)
+
+
 class FeatureAdapter(nn.Module):
     def __init__(self, input_dim=512, output_dim=512):
         super().__init__()
