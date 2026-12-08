@@ -15,22 +15,30 @@ Use `schemas/semantic_annotations.schema.json`. Export one JSON object per line 
 python scripts/validate_annotations.py --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --dataset-root "Original Paper Datasets" --report bacag_workspace/data/annotations/validation.json
 ```
 
-## Stage 3 — Leakage-safe splits
-Populate curated CSV columns `image_path,brand_id,product_id,split_group,source_dataset,license_status,annotation_status`. Product identity must be supported by source metadata. Build grouped seen-brand splits or reserve complete held-out brands before fitting:
+## Stage 3 — Leakage-safe reference-conditioned splits
+
+Populate curated CSV columns `image_path,brand_id,product_id,split_group`. Product identity and source/near-duplicate group must be independently verified. In BACAG's reference-conditioned task, source group is the indivisible leakage unit; product identity is intentionally shared across partitions only to provide a separate same-product reference image. Brand-style references must always use other product IDs.
+
+Use the dedicated builder rather than the legacy generic grouped splitter:
 ```bash
-# Seen-brand evaluation with product/duplicate groups kept intact
-python scripts/build_grouped_splits.py --input bacag_workspace/data/curated_manifest.csv --output bacag_workspace/splits/seen_brand.json --protocol seen_brand_grouped
+# Seen brands: 2 independent train source groups + validation + test per eligible product
+python scripts/build_reference_conditioned_splits.py --input bacag_workspace/data/curated_manifest.csv --output bacag_workspace/splits/seen_brand.csv --protocol seen_brand --brand-shots 3 --seed 20261208
 
-# Or reserve complete brands before model fitting (replace IDs with curated IDs)
-python scripts/build_grouped_splits.py --input bacag_workspace/data/curated_manifest.csv --output bacag_workspace/splits/unseen_brand.json --protocol unseen_brand --heldout-brands BRAND_A,BRAND_B
-
-# For each held-out brand, create product-disjoint 1/3/5-shot support/query partitions
-python scripts/build_fewshot_manifest.py --input bacag_workspace/data/heldout_brand_manifest.csv --output bacag_workspace/splits/fewshot.json --shots 1,3,5 --repeats 5 --image-root bacag_workspace/data/raw
+# Held-out brands: support and query source groups are explicitly separated
+python scripts/build_reference_conditioned_splits.py --input bacag_workspace/data/curated_manifest.csv --output bacag_workspace/splits/unseen_brand.csv --protocol unseen_brand --heldout-brands BRAND_A,BRAND_B --brand-shots 3 --seed 20261208
 ```
-The grouped split script keeps split_group units intact and checks that a product does not span groups. The few-shot script rejects missing product IDs and guarantees disjoint product IDs between support and query for each brand/repeat. The unseen-brand outer split must be frozen before training, validation, or hyperparameter selection. Fail closed if group IDs are missing.
+The builder emits an eligibility summary and fails closed when a brand lacks enough distinct products or a query product lacks enough independent source groups. It does not invent product identities. See [REFERENCE_SPLIT_CONTRACT.md](REFERENCE_SPLIT_CONTRACT.md).
+
+Create separate reference manifests for training and evaluation:
+```bash
+python scripts/build_reference_triplets.py --manifest bacag_workspace/splits/seen_brand.csv --image-root bacag_workspace/data/raw --target-split train --brand-shots 3 --output bacag_workspace/references/train_3shot.csv
+python scripts/build_reference_triplets.py --manifest bacag_workspace/splits/seen_brand.csv --image-root bacag_workspace/data/raw --target-split validation --brand-shots 3 --output bacag_workspace/references/validation_3shot.csv
+python scripts/build_reference_triplets.py --manifest bacag_workspace/splits/seen_brand.csv --image-root bacag_workspace/data/raw --target-split test --brand-shots 3 --output bacag_workspace/references/test_3shot.csv
+```
+For held-out-brand evaluation, generate `heldout_brand` targets whose references come only from `support`. Support images are conditioning inputs only and must never enter gradient training or model selection. The same-product reference channel means this is not product-unseen generalization; state that distinction explicitly.
 
 ## Stage 4 — Training and inference
-The notebook remains the current model implementation. Run only after stages 0–3 pass and inspect every model's training/inference conditioning parity. Save config, split manifest, code commit, checkpoint hashes, logs, and generated images. Validate gradient flow, optimizer membership, checkpoint resume, single-image inference, batch inference, and OOM/failure handling before long training.
+The notebook requires separate `BACAG_REFERENCE_TRIPLETS_CSV` (training) and `BACAG_EVAL_REFERENCE_TRIPLETS_CSV` (validation/test) manifests, plus a verified semantic planner checkpoint. The renderer gallery is generated only from the evaluation manifest. Run only after stages 0–3 pass and inspect every model's training/inference conditioning parity. Save config, split manifest, code commit, checkpoint hashes, logs, and generated images. Validate gradient flow, optimizer membership, checkpoint resume, single-image inference, batch inference, and OOM/failure handling before long training.
 
 ## Stage 5 — Baselines and evaluation
 Use identical query images, prompts, product references, image resolution, inference steps, and compute budget. Implement each baseline as a real condition-removal path; do not report a baseline until its outputs exist. Evaluate independent brand/product retrieval, semantic class-wise box metrics, OCR exact match/CER/WER, human pairwise judgments, runtime, memory, and failure rate. Bootstrap at the brand or product-group level, not correlated crops.
