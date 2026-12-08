@@ -56,7 +56,7 @@ jobs:
           --image-root artifacts/madverse/extracted
           --output artifacts/madverse_archive_audit/product_identity_candidates.csv
           --model facebook/dinov2-base
-          --batch-size 8 --top-k 10 --device cpu
+          --batch-size 8 --top-k 10 --min-similarity 0.95 --device cpu
       - name: Validate pending two-reviewer sheet structure
         run: >-
           python scripts/validate_product_identity_reviews.py
