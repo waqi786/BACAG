@@ -172,7 +172,7 @@ def build_splits(rows, protocol, seed=20261208, brand_shots=1, heldout_brands=No
     # to span splits only for the explicitly documented same-product channel.
     group_owner = {}
     for row in output:
-        key = (row["brand_id"], row["split_group"])
+        key = row["split_group"]
         prior = group_owner.setdefault(key, row["split"])
         if prior != row["split"]:
             raise RuntimeError(f"source group leakage: {key} in {prior} and {row['split']}")
