@@ -106,8 +106,9 @@ def main():
         for idx,cls in enumerate(SEMANTIC_CLASSES):
             if not bool(presence_mask[idx]): continue
             gt=xywh_to_xyxy(gt_boxes[idx].tolist()) if bool(gt_mask[idx]) else None
-            output.append({"image_id":image_id,"class":cls,"gt":gt,
-                "pred":xyxy_from_sigmoid(pred[idx]),"presence_score":scores[idx]})
+            output.append({"image_id":image_id,"brand_id":row["brand_id"],
+                "product_id":row["product_id"],"class":cls,"gt":gt,
+                "pred":xywh_to_xyxy(pred[idx]),"presence_score":scores[idx]})
     if not output: raise SystemExit("No reviewed class labels overlap the supplied target reference manifest.")
     Path(args.output).parent.mkdir(parents=True,exist_ok=True)
     with open(args.output,"w",encoding="utf-8") as stream:
