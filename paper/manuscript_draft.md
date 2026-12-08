@@ -46,7 +46,7 @@ Let a training collection contain advertisements with images and verified semant
 - a human-curated scene prompt $s$ describing the intended composition;
 - a semantic layout specification $L$ with target regions and optional constraints.
 
-The planner predicts layout from independent brand, product, text, and scene-prompt embeddings. The target advertisement image is used only as a supervision target and annotation source, never as a planner conditioning input. The generator produces an image $\\hat I = G(R_b, I_p, c, s, L)$. The desired output should preserve brand characteristics, retain the product's visual identity, satisfy semantic spatial constraints, and render required text accurately.
+The planner predicts layout from independent brand, product, text, and scene-prompt embeddings. The target advertisement image is used only as a supervision target and annotation source, never as a planner conditioning input. The generator produces an image $\\hat I = G(R_b, I_p, c, s, \\hat L)$, where $\\hat L$ is the planner output. Required copy and scene prompts must be prepared independently of the target's visual layout. Until this provenance is established for every evaluation example, target-derived OCR copy or reverse-engineered scene prompts must be reported as oracle conditions rather than evidence of general user-brief understanding. The desired output should preserve brand characteristics, retain the product's visual identity, satisfy semantic spatial constraints, and render required text accurately; exact text rendering remains an empirical requirement, not an assumed capability.
 
 The evaluation distinguishes:
 - **Base-brand reference-conditioned evaluation:** target images are held out from gradient training; brand-style references are from the base training pool and have product IDs different from the query. A separate product-reference side channel may intentionally contain another image of the same query product.
@@ -57,13 +57,18 @@ The evaluation distinguishes:
 ### 4.1 Reference encoding
 
 The protocol evaluates $k \\in \\{1,3,5\\}$ product-disjoint
-brand-style references per query and aggregates their frozen CLIP features
+brand-style references per query. A frozen CLIP backbone extracts image features;
+learned feature adapters are applied and reference features are mean-aggregated
 within each query. The separate same-product reference is encoded independently.
 The $k$-shot code path is implemented; its empirical behavior remains unverified
 until GPU smoke tests and multi-seed runs complete. A product encoder maps the separate same-product
 reference image to $z_p$. A scene-text encoder maps the human-curated scene prompt
-and required ad copy to separate embeddings. Neither encoder receives the target
-advertisement image as a conditioning input. Encoders used as evaluation metrics must be independent of the trainable encoders wherever possible.
+and required ad copy to separate embeddings. The current prototype uses
+target-associated OCR text as a copy-condition proxy; this must be labelled an
+oracle-copy setting unless the copy is independently supplied as part of the
+campaign brief. Neither encoder receives the target advertisement image as a
+conditioning input. Encoders used as evaluation metrics must be independent of
+the trainable encoders wherever possible.
 
 ### 4.2 Semantic layout representation
 
@@ -107,7 +112,7 @@ Evaluate prompt-only, product-only, brand-only, brand+product, layout-only, and 
 
 ### 5.4 Metrics
 
-Report brand retrieval/consistency, product retrieval/identity, per-class layout IoU and center error, class-wise presence precision/recall/F1 at a predeclared presence threshold and IoU threshold, OCR exact match/CER/WER, blinded human judgments, latency, peak memory, and failure rate. Compute layout/presence 95% bootstrap intervals by resampling image IDs as clusters; unknown/unreviewed classes are excluded. Report every metric independently; avoid an arbitrary composite score.
+Report brand retrieval/consistency, product retrieval/identity, per-class layout IoU and center error, class-wise presence precision/recall/F1 at a predeclared presence threshold and IoU threshold, OCR exact match/CER/WER, blinded human judgments, latency, peak memory, and failure rate. Compute layout/presence 95% bootstrap intervals by resampling the independent unit matching the claim: image, product/source group, or brand. Unknown/unreviewed classes are excluded. Report every metric independently; avoid an arbitrary composite score.
 
 ### 5.5 Statistical analysis
 
