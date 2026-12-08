@@ -35,6 +35,8 @@ The interactive creative-workspace requirements and acceptance criteria are in [
 - `bacag/` — reference sampling, semantic annotation reader/model, and renderer contracts.
 - `bacag/compositor.py` — deterministic product/logo and exact-copy composition stage (tested independently of diffusion rendering).
 - `bacag/evaluation.py` — reusable OCR text, retrieval, box-geometry, and layout-constraint metrics.
+- `scripts/run_compositor.py` — executable local campaign composition pipeline from a JSON project manifest.
+- `scripts/evaluate_creatives.py` — converts frozen OCR and identity-retrieval predictions into paired, per-query metric records.
 - `scripts/` — dataset audit, split/reference manifest construction, training, prediction, evaluation, and multi-seed orchestration.
 - `schemas/semantic_annotations.schema.json` — semantic annotation contract.
 - `docs/` — dataset audit, experimental protocol, independent-reference design, and runbook.
@@ -108,6 +110,25 @@ python scripts/evaluate_boxes.py --predictions bacag_workspace/predictions/test_
 The renderer notebook requires `BACAG_SEMANTIC_LAYOUT_CHECKPOINT`, crop-enriched `BACAG_REFERENCE_TRIPLETS_CSV` for training, and a separate crop-enriched `BACAG_EVAL_REFERENCE_TRIPLETS_CSV` for validation/test generation. Product references must be crops from adjudicated semantic product boxes, not full reference advertisements. Its gated smoke test is enabled with `BACAG_RUN_RENDERER_SMOKE_TEST=1`. Use `scripts/run_planner_seeds.py` and `scripts/run_renderer_seeds.py` only after a single-seed smoke test passes and both manifests are frozen.
 
 See [docs/ADVANCED_EXPERIMENT_MATRIX.md](docs/ADVANCED_EXPERIMENT_MATRIX.md) for the full baseline/ablation/statistical matrix, [docs/PIPELINE_RUNBOOK.md](docs/PIPELINE_RUNBOOK.md) for the executable workflow, and [paper/RESULTS_STATUS.md](paper/RESULTS_STATUS.md) for the evidence ledger.
+
+## Run the deterministic prototype
+
+A portable example project is provided at `configs/example_campaign.json`. Put your own background, product cutout, approved logo, and licensed font at the referenced paths (or edit the paths), then run:
+
+```bash
+python scripts/run_compositor.py --project configs/example_campaign.json
+```
+
+The command writes `creative.png` and `composition_report.json`, including input/output SHA-256 hashes, copy fields, text overflow, safe-margin and protected-overlap warnings. Add `--strict` to return a non-zero exit code when validation warnings remain. This is the deterministic composition prototype; it does not run diffusion or establish brand/product fidelity by itself.
+
+To evaluate generated-image OCR and frozen identity-retrieval predictions, prepare JSONL as documented in `scripts/evaluate_creatives.py` and run:
+
+```bash
+python scripts/evaluate_creatives.py --predictions predictions.jsonl --output-jsonl artifacts/metrics/per_query.jsonl --summary artifacts/metrics/summary.json
+python scripts/compare_paired_metrics.py --input artifacts/metrics/per_query.jsonl --baseline prompt_only --candidate BACAG --output artifacts/metrics/paired_comparison.json
+```
+
+Use the exact same held-out query IDs and the correct independent `cluster_id` for every method. OCR hypotheses must come from the same frozen OCR engine/version for all methods. See `docs/METRICS_EVALUATION_STANDARD.md` before interpreting any result.
 
 ## Dataset discovery and claim limitations
 
