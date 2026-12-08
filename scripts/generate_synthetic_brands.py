@@ -27,6 +27,18 @@ CLASSES = ("product", "logo", "headline", "body_copy", "call_to_action", "price"
 SIZE = 1024
 FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 FONT_REG = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+FONT_FALLBACK_DIRS = ["/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/TTF", "/usr/share/fonts/dejavu"]
+
+
+def load_font(path, size):
+    candidates = [path] + [str(Path(d) / Path(path).name) for d in FONT_FALLBACK_DIRS]
+    for candidate in candidates:
+        if Path(candidate).is_file():
+            return ImageFont.truetype(candidate, size)
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        return ImageFont.load_default()
 HEADLINES = [
     "Brighter every day", "Made for you", "Taste the change", "Feel the difference",
     "Bold by nature", "Born to move", "Fresh start, fresh you", "Simply better",
@@ -57,12 +69,12 @@ def brand_name(rng):
 def text_fit(draw, text, font_path, max_w, max_h, fill):
     size = 120
     while size > 12:
-        font = ImageFont.truetype(font_path, size)
+        font = load_font(font_path, size)
         bbox = draw.textbbox((0, 0), text, font=font)
         if bbox[2] - bbox[0] <= max_w and bbox[3] - bbox[1] <= max_h:
             return font, bbox, fill
         size -= 4
-    font = ImageFont.truetype(font_path, 12)
+    font = load_font(font_path, 12)
     return font, draw.textbbox((0, 0), text, font=font), fill
 
 
@@ -91,9 +103,9 @@ def draw_product(rng, palette, brand, product_name):
     body = palette[rng.randint(0, 1)] + (255,)
     d.rounded_rectangle([0, int(h * 0.12), w, h], radius=40, fill=body, outline=(20, 20, 20, 255), width=5)
     d.rounded_rectangle([int(w * 0.3), 0, int(w * 0.7), int(h * 0.14)], radius=12, fill=(40, 40, 40, 255))
-    label_font = ImageFont.truetype(FONT_BOLD, 46)
+    label_font = load_font(FONT_BOLD, 46)
     d.text((w // 2, int(h * 0.5)), brand, font=label_font, fill=(255, 255, 255, 255), anchor="mm")
-    d.text((w // 2, int(h * 0.62)), product_name, font=ImageFont.truetype(FONT_REG, 30), fill=(255, 255, 255, 255), anchor="mm")
+    d.text((w // 2, int(h * 0.62)), product_name, font=load_font(FONT_REG, 30), fill=(255, 255, 255, 255), anchor="mm")
     return img
 
 
