@@ -57,6 +57,26 @@ class ProductIdentityReviewValidationTests(unittest.TestCase):
         report = validate_reviews([row(), row(image_id_a="b", image_id_b="a")])
         self.assertTrue(any("duplicate image pair" in e for e in report["errors"]))
 
+
+    def test_conflicting_transitive_product_assignments_are_rejected(self):
+        first = row()
+        second = row(image_id_a="b", image_id_b="c", same_product_id="product-2")
+        report = validate_reviews([first, second])
+        self.assertTrue(any("conflicting brand/product assignments" in e for e in report["errors"]))
+
+    def test_different_product_pair_cannot_contradict_existing_same_product_mapping(self):
+        first = row()
+        second = row(
+            image_id_a="a", image_id_b="b",
+            reviewer_1_decision="different_product",
+            reviewer_2_decision="different_product",
+            adjudicated_decision="different_product",
+            same_product_id="",
+            evidence_reference="",
+        )
+        report = validate_reviews([first, second])
+        self.assertTrue(any("shares an existing product assignment" in e for e in report["errors"]))
+
     def test_adjudication_requires_two_reviewers(self):
         value = row(reviewer_2_decision="", reviewer_2_id="")
         report = validate_reviews([value])
