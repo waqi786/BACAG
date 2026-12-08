@@ -73,3 +73,13 @@ Build a usable advertisement-creation workspace demonstrating the complete BACAG
 - Storage: local/object-store project assets with checksum manifests; never commit raw third-party images.
 - Research mode: expose raw predictions, model revisions, metric definitions, and run IDs.
 - Demo mode: use only licensed/owned sample assets and label illustrative outputs as demo outputs until confirmatory evaluation exists.
+
+## Runnable engineering slice
+
+The repository now includes a deterministic, command-line campaign composition workflow:
+- `configs/example_campaign.json` is the editable campaign manifest.
+- `scripts/run_compositor.py` loads local assets, applies the normalized layout, places the supplied product/logo assets, renders exact supplied copy, and writes a PNG plus a JSON provenance/validation report.
+- `--strict` fails the command when layout, missing-region, or text-overflow warnings remain.
+- `scripts/evaluate_creatives.py` converts frozen OCR and brand/product retrieval outputs into a long-form, per-query metric table that can be passed to the paired statistical comparison script.
+
+This is a working deterministic composition and evaluation slice, not yet the full browser-based campaign editor or the diffusion-conditioned renderer. Those remain explicit integration milestones; no model-generation performance is implied by the CLI passing tests.
