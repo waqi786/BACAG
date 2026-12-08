@@ -59,4 +59,11 @@ class PairedMetricTests(unittest.TestCase):
         self.assertAlmostEqual(values["cer"]["mean_paired_improvement"],.2)
         self.assertEqual(values["cer"]["direction"],"lower")
 
+    def test_small_cluster_count_reports_inference_resolution_warning(self):
+        result=compare(self._rows(),"base","BACAG",bootstrap=200,permutations=200)
+        item=result["comparisons"][0]
+        self.assertAlmostEqual(item["minimum_attainable_two_sided_p"],.125)
+        self.assertFalse(item["can_resolve_alpha_0_05"])
+        self.assertTrue(any("Too few independent clusters" in x for x in item["warnings"]))
+
 if __name__=="__main__": unittest.main()
