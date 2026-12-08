@@ -92,8 +92,11 @@ def main():
     resolved=[]
     for row in episodes:
         item={"row":row}
+        item["generation_status"]=row.get("generation_status","success")
         for key in ("brand_crop","product_crop"):
-            item[key]=resolve_image(root,row[key]); paths.add(item[key])
+            value=row.get(key)
+            item[key]=resolve_image(root,value) if value else None
+            if item[key] is not None: paths.add(item[key])
         for channel in ("brand","product"):
             gallery=row[f"{channel}_gallery"]
             ids=[str(x["id"]) for x in gallery]
@@ -107,18 +110,24 @@ def main():
                 raise ValueError(f"{row['query_id']}: relevant {channel} IDs must be non-empty and present in gallery")
         resolved.append(item)
     ordered=sorted(paths)
-    embeddings,device=embed_paths(ordered,args.model,args.batch_size,args.device)
+    embeddings,device=embed_paths(ordered,args.model,args.batch_size,args.device) if ordered else ({},args.device if args.device!="auto" else ("cuda" if torch.cuda.is_available() else "cpu"))
     output=[]
     for item in resolved:
         row=item["row"]; result={k:row[k] for k in ("query_id","cluster_id","method")}
+        result["generation_status"]=item["generation_status"]
         for channel in ("brand","product"):
             gallery=item[f"{channel}_gallery"]
             ids=[x[0] for x in gallery]
-            ranked=rank_gallery(embeddings[item[f"{channel}_crop"]],
-                                np.stack([embeddings[p] for _,p in gallery]),ids)
+            crop_key=f"{channel}_crop"
+            if item[crop_key] is None:
+                ranked=[]
+            else:
+                ranked=rank_gallery(embeddings[item[crop_key]],
+                                    np.stack([embeddings[p] for _,p in gallery]),ids)
             result[channel]={"ranked_ids":[x["id"] for x in ranked],
                 "ranked_scores":[x["score"] for x in ranked],
-                "relevant_ids":list(map(str,row[f"{channel}_relevant_ids"]))}
+                "relevant_ids":list(map(str,row[f"{channel}_relevant_ids"])),
+                "crop_missing":item[crop_key] is None}
         result["evaluator"]={"model":args.model,"device":device,
             "warning":"Frozen DINOv2 similarity is a retrieval diagnostic; human-verified gallery identities are the ground truth."}
         output.append(result)
