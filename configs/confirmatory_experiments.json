@@ -44,11 +44,11 @@
       },
       "secondary_endpoints": [
         {
-          "metric": "layout_miou",
+          "metric": "layout_macro_mean_iou_on_gt",
           "direction": "higher"
         },
         {
-          "metric": "layout_presence_macro_f1",
+          "metric": "layout_macro_f1",
           "direction": "higher"
         }
       ],
@@ -76,11 +76,11 @@
           "direction": "higher"
         },
         {
-          "metric": "layout_miou",
+          "metric": "layout_macro_mean_iou_on_gt",
           "direction": "higher"
         },
         {
-          "metric": "text_cer",
+          "metric": "headline_text_cer",
           "direction": "lower"
         }
       ],
@@ -96,7 +96,7 @@
         "oracle_layout_diagnostic"
       ],
       "primary_endpoint": {
-        "metric": "layout_miou",
+        "metric": "layout_macro_mean_iou_on_gt",
         "direction": "higher"
       },
       "secondary_endpoints": [
@@ -121,16 +121,16 @@
         "hybrid"
       ],
       "primary_endpoint": {
-        "metric": "text_cer",
+        "metric": "headline_text_cer",
         "direction": "lower"
       },
       "secondary_endpoints": [
         {
-          "metric": "text_exact_match",
+          "metric": "headline_text_exact_match",
           "direction": "higher"
         },
         {
-          "metric": "text_wer",
+          "metric": "headline_text_wer",
           "direction": "lower"
         },
         {
@@ -161,11 +161,11 @@
           "direction": "higher"
         },
         {
-          "metric": "layout_miou",
+          "metric": "layout_macro_mean_iou_on_gt",
           "direction": "higher"
         },
         {
-          "metric": "text_cer",
+          "metric": "headline_text_cer",
           "direction": "lower"
         },
         {
