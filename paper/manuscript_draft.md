@@ -28,14 +28,27 @@ The contributions will be stated narrowly and only after implementation and expe
 
 ## 2. Related Work
 
-This section must be completed with a verified literature search and exact bibliographic metadata before submission. Organize the review around:
-1. text-to-image diffusion and parameter-efficient adaptation;
-2. reference-image and identity conditioning;
-3. controllable generation and spatial/layout conditioning;
-4. advertisement-specific datasets and generation systems;
-5. text rendering and OCR-based evaluation.
+### 2.1 Product-centric advertising and poster generation
 
-Do not claim that BACAG is the first brand-aware or advertisement-generation framework. Explicitly compare the scope, inputs, outputs, training data, and evaluation protocol of the closest systems.
+Product-poster generation has moved beyond generic text-to-image synthesis. PosterMaker explicitly targets product posters that combine a subject, scene, and supplied text; it separates text rendering and scene generation and introduces subject-fidelity feedback \\cite{gao2025postermaker}. T-Stars-Poster studies product-centric advertising image design and releases the PITA dataset, whose records include product masks, foreground/background prompts, and graphic/non-graphic layout boxes \\cite{chen2025tstars}. These works establish that product fidelity, text rendering, and structured layout are already recognized as central advertising-generation problems. BACAG therefore does not claim to introduce product-poster generation or exact text composition. Its intended distinction is the controlled separation of reusable brand-style evidence from a separate query-product reference, together with a leakage-aware few-shot evaluation protocol. A direct comparison against PosterMaker and T-Stars-Poster/PITA is necessary wherever compatible checkpoints, licenses, and inputs are available.
+
+### 2.2 Personalized and reliable advertising generation
+
+Design Your Ad (Uni-AdGen) jointly generates advertising images and text in a unified autoregressive framework and studies personalization from historical user behaviours; it also introduces PAd1M and a product-background similarity metric \\cite{xu2026designyourad}. ReliableAd instead focuses on the availability and quality of generated advertisements: its feedback network, recurrent generation, and feedback-based fine-tuning are designed to reduce unusable outputs, supported by the human-annotated RF1M dataset \\cite{du2024reliablead}. These are important contemporary advertising-generation systems and must be discussed as direct task neighbours. Their primary emphasis—user-preference personalization and output availability—differs from BACAG's proposed focus on separating brand style, exact product identity, semantic placement, and supplied copy. That distinction is only meaningful if BACAG evaluates those factors independently rather than relying on a single aesthetic score.
+
+### 2.3 Multi-reference identity and layout-conditioned generation
+
+Reference-conditioned diffusion methods provide relevant building blocks. MS-Diffusion uses grounding tokens and layout guidance to personalize multiple subjects while controlling their spatial regions \\cite{wang2025msdiffusion}. EasyRef uses multimodal language-model representations and adapters to aggregate group-image references and capture consistent visual attributes across a reference set \\cite{zong2025easyref}. These methods make it inappropriate to claim that multi-reference aggregation or layout-conditioned personalization is novel in isolation. BACAG's research question is narrower: whether product-disjoint brand-style support can be separated from a same-product identity channel, and whether that factorization improves advertisement-specific brand/product/layout/text outcomes under matched 1/3/5-shot and held-out-brand evaluation. EasyRef and MS-Diffusion are therefore relevant external baselines, not merely background citations.
+
+### 2.4 Advertisement datasets and evaluation
+
+MAdVerse contributes a large multilingual advertisement collection organized by a hierarchical taxonomy of categories, subcategories, and fine-grained brand labels \\cite{sagar2024madverse}. Its taxonomy is useful for source discovery and brand-level grouping, but its source metadata does not by itself provide stable within-brand product identities or verified semantic layout annotations. PITA offers more direct product-mask and layout supervision, while RF1M supplies human feedback for advertisement availability. These datasets serve different claims and should not be merged into one undifferentiated benchmark. BACAG must report provenance, license status, annotation completeness, identity evidence, and split eligibility separately for every source.
+
+### 2.5 Positioning and novelty boundary
+
+The closest work already covers product-poster generation (PosterMaker and T-Stars-Poster), joint/personalized advertising generation (Design Your Ad), advertising reliability feedback (ReliableAd), multi-reference feature aggregation (EasyRef), and layout-guided multi-subject personalization (MS-Diffusion). Consequently, the paper must not claim to be the first advertisement generator, first product-preserving generator, first text-rendering method, first multi-reference method, or first layout-guided personalization system.
+
+The defensible contribution, if confirmed experimentally, is an **evaluation-backed factorization of advertisement conditioning**: (i) brand-style references from different products, (ii) a separate same-product reference, (iii) independently supplied copy and scene brief, and (iv) a semantic layout planner, evaluated with strict support/query isolation and claim-specific brand/product/layout/text metrics. The contribution must be supported by a dataset with verified identity labels, an attention-versus-mean aggregation ablation, channel ablations, matched external baselines, held-out-brand results, and uncertainty estimates. If the curated data cannot support product-disjoint brand references or the renderer cannot consume the conditions consistently, narrow the claim rather than presenting the factorization as established.
 
 ## 3. Task Formulation
 
