@@ -41,7 +41,7 @@ The interactive creative-workspace requirements and acceptance criteria are in [
 - `scripts/` — dataset audit, split/reference manifest construction, training, prediction, evaluation, and multi-seed orchestration.
 - `schemas/semantic_annotations.schema.json` — semantic annotation contract.
 - `docs/` — dataset audit, experimental protocol, independent-reference design, and runbook.
-- `paper/` — manuscript draft and evidence ledger.
+- `paper/` — manuscript draft, evidence ledger, figure captions, and bibliography (`paper/references.bib`).
 
 ## Environment
 
