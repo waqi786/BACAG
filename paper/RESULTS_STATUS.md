@@ -360,3 +360,12 @@ The MAdVerse curation pipeline now also includes a DINOv2 nearest-neighbour cand
 A further architecture audit found that the product-reference encoder was receiving a full advertisement, which could leak brand/logo/typography/layout information into the product-identity stream. The active planner and renderer pipelines now reject full-ad product references and require a separate crop produced by `scripts/build_product_reference_crops.py` from exactly one adjudicated semantic product region. Crop path, annotation ID, and SHA-256 are stored in the manifest and checked at training, prediction, renderer loading, and generation evaluation. Multi-instance product ads remain excluded under the current one-box-per-class design.
 
 This is an implementation safeguard only. No crop-enriched gold manifest or GPU experiment has yet been produced.
+
+
+### Stronger target-disjoint support protocol (supersedes earlier split notes)
+
+The earlier reference-conditioned split design allowed product IDs to appear among training and evaluation targets. That design is superseded and must not be used. The active `build_reference_conditioned_splits.py` now assigns one support-only source group per product and places all remaining source groups for that product into exactly one target partition. Product IDs are disjoint across train/validation/test targets; support images are never targets. Both brand-style references and the same-product crop are drawn from the support pool.
+
+Default capacity gates require at least three train products, three validation products, and three test products per seen brand, plus at least (k+1) support product IDs for (k)-shot style references. Held-out-brand evaluation uses the same support-only pool and product-disjoint held-out query targets. This is product-unseen generation conditioned on a separate product reference, not generation without product references.
+
+All old manifests built under the previous train-reference/product-overlap rule are invalid for confirmatory experiments and must be regenerated. Crop-enriched manifests must then be rebuilt from adjudicated product-region annotations.
