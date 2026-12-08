@@ -148,12 +148,16 @@ def build_splits(rows, protocol, seed=20261208, brand_shots=1, heldout_brands=No
         brand_capacity[brand] = {
             "n_products": len(products),
             "eligible_query_products": eligible_query_products,
+            "support_product_ids": len(products),
         }
-        if is_held and eligible_query_products < brand_shots + 1:
+        if is_held and len(products) < brand_shots + 1:
             raise ValueError(
-                f"held-out brand {brand} has only {eligible_query_products} products "
-                f"with support/query views; {brand_shots + 1} are required for "
-                f"{brand_shots}-shot product-disjoint brand support"
+                f"held-out brand {brand} has only {len(products)} support product IDs; "
+                f"{brand_shots + 1} are required for {brand_shots}-shot product-disjoint brand support"
+            )
+        if is_held and eligible_query_products < 1:
+            raise ValueError(
+                f"held-out brand {brand} has no product with separate support and query source groups"
             )
         if not is_held:
             if len(products) < brand_shots + 1:
