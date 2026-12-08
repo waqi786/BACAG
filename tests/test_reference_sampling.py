@@ -89,6 +89,21 @@ class ReferenceSamplingTests(unittest.TestCase):
                 load_ad_manifest(path)
 
 
+    def test_rejects_global_source_group_leakage_across_brands(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rows = [
+                {"image_path":"A/a.png","brand_id":"A","product_id":"p1","split":"train","split_group":"global-duplicate-1"},
+                {"image_path":"B/b.png","brand_id":"B","product_id":"p2","split":"test","split_group":"global-duplicate-1"},
+            ]
+            path = root / "manifest.csv"
+            with path.open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+                writer.writeheader()
+                writer.writerows(rows)
+            with self.assertRaisesRegex(ValueError, "near-duplicate split-group leakage"):
+                load_ad_manifest(path)
+
     def test_heldout_brand_uses_explicit_support_not_base_training(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
