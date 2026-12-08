@@ -50,8 +50,8 @@ class TripletLayoutDataset(Dataset):
                 brand_groups=json.loads(row["brand_reference_split_groups"])
                 if len(brand_splits)!=len(brand_refs) or len(brand_ids)!=len(brand_refs) or len(brand_products)!=len(brand_refs) or len(brand_groups)!=len(brand_refs):
                     raise ValueError("Brand reference metadata lengths do not match reference images")
-                if any(v!="train" for v in brand_splits) or row.get("product_reference_split")!="train":
-                    raise ValueError("Planner references must come from training split")
+                if any(v!="support" for v in brand_splits) or row.get("product_reference_split")!="support":
+                    raise ValueError("Planner references must come from the target-disjoint support split")
                 if any(v!=row.get("brand_id") for v in brand_ids):
                     raise ValueError("Brand reference brand_id mismatch")
                 if any(v==row.get("product_id") for v in brand_products) or len(set(brand_products))!=len(brand_products):
