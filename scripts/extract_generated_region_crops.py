@@ -28,6 +28,8 @@ def main():
     args=ap.parse_args()
     if not 0<=args.padding<=.5: raise SystemExit("padding must be in [0,0.5]")
     root=Path(args.image_root).resolve(); out=Path(args.output_dir).resolve()
+    if not out.is_relative_to(root):
+        raise SystemExit("output-dir must be inside image-root so the crop manifest can be consumed safely")
     out.mkdir(parents=True,exist_ok=True)
     rows=[]; seen=set()
     for line_no,line in enumerate(Path(args.predictions).read_text(encoding="utf-8").splitlines(),1):
