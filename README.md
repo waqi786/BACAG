@@ -135,6 +135,7 @@ The canonical dataset workflow and research governance documents are maintained 
 - [Brand-disjoint split builder](scripts/make_brand_disjoint_splits.py)
 - [Reviewer stress test and publication evidence gates](docs/REVIEWER_STRESS_TEST.md)
 - [Reference-conditioned split contract](docs/REFERENCE_SPLIT_CONTRACT.md)
+- [Research code audit and publication blockers](docs/RESEARCH_CODE_AUDIT_2026-12-08.md)
 
 
 Tracked PinkVector/VintageRed images and MAdVerse pilot metadata are candidate research assets, not automatically verified benchmark data. Check source provenance, licensing, duplicate groups, brand/product identity, and semantic annotations before using them for training or evaluation. Third-party raw images must not be redistributed unless their applicable terms permit it.
