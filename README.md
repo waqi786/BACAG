@@ -72,7 +72,7 @@ python scripts/build_product_reference_crops.py --triplets bacag_workspace/refer
 python scripts/build_product_reference_crops.py --triplets bacag_workspace/references/test_3shot.csv --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --image-root bacag_workspace/data/raw --output-dir bacag_workspace/data/raw/derived/product_reference_crops --output-csv bacag_workspace/references/test_3shot_with_crops.csv
 ```
 
-The dedicated split builder preserves source/near-duplicate groups while explicitly reserving independent same-product references for query products. Use separate train and evaluation manifests; do not reuse training targets in the generation gallery. See [the reference split contract](docs/REFERENCE_SPLIT_CONTRACT.md) for seen-brand and held-out-brand commands and eligibility rules.
+The dedicated split builder preserves global source/near-duplicate groups and product-disjoint target partitions. A separate support-only pool provides brand-style references from other products and a same-product crop. Support images are never training or evaluation targets. Use separate train and evaluation manifests; do not reuse training targets in the generation gallery. See [the reference split contract](docs/REFERENCE_SPLIT_CONTRACT.md) for seen-brand and held-out-brand commands and eligibility rules.
 
 ### 4. Train and evaluate
 
