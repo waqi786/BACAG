@@ -97,7 +97,7 @@
       },
       "secondary_endpoints": [
         {
-          "metric": "constraint_violation_rate",
+          "metric": "layout_constraint_violation_rate",
           "direction": "lower"
         },
         {
@@ -127,6 +127,10 @@
         },
         {
           "metric": "headline_text_wer",
+          "direction": "lower"
+        },
+        {
+          "metric": "text_overflow_rate",
           "direction": "lower"
         },
         {
