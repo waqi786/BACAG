@@ -1,7 +1,7 @@
 flowchart TD
-  SRC["Licensed source collections<br/>MAdVerse + approved project datasets"] --> AUDIT["Provenance, rights, checksums<br/>exact / near-duplicate audit"]
-  AUDIT --> ID["Brand and product identity review<br/>two reviewers + adjudication"]
-  ID --> ANN["Semantic annotation<br/>boxes / masks / text / absence"]
+  SRC["Candidate source collections<br/>rights review required"] --> AUDIT["Provenance, rights, checksums<br/>exact / near-duplicate audit"]
+  AUDIT --> ID["Brand/product identity review<br/>two reviewers + adjudication pending"]
+  ID --> ANN["Verified semantic annotation<br/>boxes / masks / text / absence pending"]
   ANN --> QA["Agreement + quality audit<br/>class-wise support / exclusions"]
   QA --> FREEZE["Freeze dataset version<br/>manifest + split hashes"]
   FREEZE --> SPLIT{"Leakage-safe protocol"}
@@ -9,13 +9,13 @@ flowchart TD
   SPLIT --> VA["Validation targets + validation_support"]
   SPLIT --> TE["Test targets + test_support"]
   SPLIT --> HO["Held-out brands + heldout_support"]
-  TR --> TRAIN["Planner / renderer training"]
+  TR --> TRAIN["Planner / renderer training<br/>GPU runs pending"]
   VA --> SELECT["Validation and model selection"]
   TRAIN --> SELECT
   SELECT --> LOCK["Freeze checkpoint, config,<br/>seeds and evaluator"]
-  TE --> EVAL["Untouched test evaluation"]
+  TE --> EVAL["Untouched test evaluation<br/>not yet executed"]
   HO --> EVAL
-  LOCK --> BASE["Matched baselines + ablations"]
+  LOCK --> BASE["Matched baselines + ablations<br/>execution pending"]
   BASE --> EVAL
   EVAL --> MET["Brand / product / layout / text<br/>human quality / efficiency"]
   MET --> STAT["Cluster bootstrap + paired tests<br/>effect sizes + multiple-test correction"]
