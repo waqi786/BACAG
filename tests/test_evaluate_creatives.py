@@ -22,5 +22,6 @@ class CreativeEvaluationCliTests(unittest.TestCase):
             rows=[json.loads(x) for x in out.read_text().splitlines()]
             self.assertTrue(any(x["metric"]=="headline_text_exact_match" and x["method"]=="BACAG" and x["value"]==1.0 for x in rows))
             self.assertTrue(any(x["metric"]=="brand_recall_at_1" for x in rows))
+            self.assertFalse(any(x["metric"].endswith("gallery_size") or x["metric"].endswith("relevant_count") for x in rows))
 
 if __name__=="__main__": unittest.main()
