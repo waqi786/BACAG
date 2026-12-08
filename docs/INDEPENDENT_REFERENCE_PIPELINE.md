@@ -1,261 +1,123 @@
-# Independent-reference renderer experiment
+# Independent-reference BACAG pipeline
 
-## Why this change exists
+## 1. Research validity contract
 
-The previous renderer path used the target advertisement as its own brand and
-product reference. That is reconstruction/self-conditioning, not independent
-reference-conditioned generation. The research branch now disables that
-training path and requires a curated k-shot reference-set CSV through
-`BACAG_REFERENCE_TRIPLETS_CSV`.
+BACAG has two distinct conditioning channels:
+- **Brand-style support:** (k\in\{1,3,5\}) images from the same brand but different product IDs.
+- **Product identity:** one separate crop from the same query product, derived from an adjudicated semantic product box.
 
-## Required curated image manifest
+The product channel must never receive a full reference advertisement. Full ads contain logos, typography, and layout cues that would contaminate the product-identity stream.
 
-Create a CSV with these columns:
+The split protocol also isolates support pools by target partition:
+- `train_support` for train targets;
+- `validation_support` for validation targets;
+- `test_support` for test targets;
+- `heldout_support` for held-out-brand queries.
 
-- `image_path`: path relative to dataset root
-- `brand_id`: normalized source-supported brand identity
-- `product_id`: human-verified product identity
-- `split`: one of train, validation, test, support, heldout_brand
-- `split_group`: near-duplicate/source group; one group cannot cross splits
+Validation/test/held-out support images are never exposed to training as conditioning inputs. Support images are never target images. Product IDs are disjoint across train/validation/test target partitions, and globally unique source/near-duplicate groups never cross partitions.
 
-Do not infer `brand_id` or `product_id` from filenames. A human/source audit
-must establish identity. Product images must be distinct views/files; duplicate
-views or crops of the same source image do not count as independent references.
+## 2. Curated manifest and split construction
 
-## Build 1/3/5-shot reference sets
+The human-curated image manifest must contain:
 
-From the repository root:
+- `image_path`: path relative to the image root;
+- `brand_id`: normalized, source-supported brand identity;
+- `product_id`: human-verified product identity;
+- `split_group`: globally unique source/near-duplicate group.
 
-```bash
-python scripts/build_reference_triplets.py \
-  --manifest data/curated_manifest.csv \
-  --image-root data \
-  --target-split train \
-  --output data/train_triplets.csv \
-  --seed 2026
-```
+Do not infer brand or product identity from filenames or DINOv2 similarity. The DINOv2 candidate-pair tool only proposes pairs for human review; two independent reviewers and adjudication are required before product IDs are accepted.
 
-Set the environment variable before running the notebook:
+Build the seen-brand target-disjoint split:
 
 ```bash
-export BACAG_REFERENCE_TRIPLETS_CSV=data/train_1shot.csv
+python scripts/build_reference_conditioned_splits.py \
+  --input data/curated_manifest.csv \
+  --output data/seen_brand_splits.csv \
+  --protocol seen_brand --brand-shots 3 \
+  --min-train-products 3 --min-query-products 3 --seed 20261208
 ```
 
-The reference-set builder selects exactly 1, 3, or 5 brand-style images from
-distinct product IDs of the same brand, excluding the query product. It also
-selects one separate, different image of the same query product for the product
-identity side channel. It skips targets without enough distinct brand products
-or without an independent product view. Brand references are stored as JSON
-arrays in their own manifest columns; product references have separate columns.
-For validation/test targets, both references are selected from the training
-partition. It never falls back to the target image itself.
+The builder automatically raises the per-partition product minimum to at least (k+1), because each support pool needs (k) distinct other products for every query. With 3-shot support, each seen brand therefore needs at least four products in each of train, validation, and test target partitions. The default three-product statistical minimum is only a capacity gate, not a guarantee of adequate statistical power.
 
-This protocol intentionally exposes a support product reference for a query
-of that same product. Report it as reference-conditioned product identity
-evaluation, not as a product-unseen generalization test. The separate
-brand-few-shot support/query protocol remains governed by
-`docs/EXPERIMENT_PROTOCOL.md`.
-
-## Notebook behavior
-
-The renderer notebook now:
-- requires `BACAG_REFERENCE_TRIPLETS_CSV` and fails closed if absent;
-- trains on distinct target, brand-reference, and product-reference images;
-- computes product identity against the independent product reference;
-- computes brand consistency against the independent brand reference;
-- uses the independent product reference for IP-Adapter;
-- exposes `GenerationRunner.generate_one` for explicit independent references;
-- saves a final checkpoint after training and supports bounded one-batch smoke
-  execution with checkpoint reload and independent-reference inference.
-
-The old target-as-own-reference dataset remains only as a diagnostic object;
-it is not used as the renderer training dataloader or generation gallery.
-
-## Annotation agreement
-
-Two annotators should independently annotate the same sampled images using
-the schema in `docs/EXPERIMENT_PROTOCOL.md`. Validate each file first, then
-run:
+Audit the emitted manifest before building episodes:
 
 ```bash
-python scripts/audit_annotation_agreement.py \
-  --annotator-a data/annotations_a.jsonl \
-  --annotator-b data/annotations_b.jsonl \
-  --output reports/annotation_agreement.json
+python scripts/audit_dataset_manifest.py \
+  --manifest data/seen_brand_splits.csv --image-root data \
+  --output reports/dataset_manifest_audit.json
 ```
 
-The report includes per-class matched IoU, unmatched regions, and exact text
-agreement among matched regions. It uses greedy IoU matching, so describe this
-matching procedure and adjudication process in the paper. Agreement does not
-replace adjudication: unresolved disagreements must be reviewed and corrected
-by an adjudicator before annotations are marked verified.
+## 3. Build reference triplets
 
-## GPU smoke test and full runs
-
-After the curated manifest and verified annotations are ready, run the notebook
-from a clean kernel on an authorized GPU. Call
-`run_renderer_engineering_smoke(...)` with one batch from the independent
-reference dataloader and one explicit target/brand-reference/product-reference
-triple. The function checks finite one-batch loss, ControlNet checkpoint
-presence, loading into a fresh optimizer, and an output image from independent
-reference inference.
-
-The smoke function is implemented but has not been run in this repository
-session. A successful CPU CI test is not evidence of SDXL/ControlNet GPU
-execution. Full multi-seed experiments must use frozen manifests, checkpoints,
-raw predictions, and predeclared metrics.
-
-
-## Verified semantic layout planner training
-
-The old four-slot CGL proxy planner is no longer accepted by the renderer
-notebook. Train the seven-class planner using adjudicated JSONL annotations
-and independent-reference triplets:
+All references for a target must come from its matching support pool. Create base triplet manifests:
 
 ```bash
-python scripts/build_reference_triplets.py --manifest data/curated_manifest.csv --image-root data --target-split train --output data/train_triplets.csv
-python scripts/build_reference_triplets.py --manifest data/curated_manifest.csv --image-root data --target-split validation --output data/val_triplets.csv
-python scripts/train_semantic_layout_planner.py \
-  --train-annotations data/annotations_train.jsonl \
-  --val-annotations data/annotations_val.jsonl \
-  --train-triplets data/train_triplets.csv \
-  --val-triplets data/val_triplets.csv \
-  --image-root data --output runs/layout_seed_2026 --seed 2026
+python scripts/build_reference_triplets.py --manifest data/seen_brand_splits.csv --image-root data --target-split train --brand-shots 3 --output data/train_3shot.csv --seed 20261208
+python scripts/build_reference_triplets.py --manifest data/seen_brand_splits.csv --image-root data --target-split validation --brand-shots 3 --output data/validation_3shot.csv --seed 20261208
+python scripts/build_reference_triplets.py --manifest data/seen_brand_splits.csv --image-root data --target-split test --brand-shots 3 --output data/test_3shot.csv --seed 20261208
 ```
 
-The planner predicts one box for each of the seven schema classes. It receives
-brand-reference, product-reference, OCR/text-content and human-curated scene-prompt
-embeddings. The target advertisement image is used only as the supervised renderer
-target / annotation source, never as a planner conditioning input. This removes
-target-image leakage and makes planner training consistent with generation-time
-conditioning. The dataset
-reader rejects unverified annotations and multiple boxes of the same class;
-extend the model's query representation if multi-instance classes are needed.
-The training script jointly fits the planner and four CLIP feature adapters,
-then saves all five modules in one checkpoint. The notebook loads those exact
-adapter weights into its brand/product/scene/text encoders, preserving feature
-parity between planner training and renderer training/inference.
+For every query:
+- brand references must be from the same target partition's support pool, from (k) distinct products other than the query product;
+- product reference must be from the same target partition's support pool and the exact query product;
+- target, brand references, and product reference must have distinct source groups.
 
-Set `BACAG_SEMANTIC_LAYOUT_CHECKPOINT` to the resulting
-`best_semantic_layout_planner.pt` before running the renderer notebook.
-Use separate seeds/output directories for multi-seed planner experiments.
-The planner script is implemented but has not been run on a GPU in this
-session; no layout IoU result is claimed.
+## 4. Create verified product-reference crops
 
-
-## Held-out-brand few-shot protocol (important distinction)
-
-For base-brand validation/test queries, reference images are drawn only from
-`train`. For a genuinely unseen brand, this is impossible by definition:
-the model has no training images for that identity. Such queries therefore use
-a separately curated `support` split containing the explicitly supplied
-few-shot brand/product references. These support images are conditioning inputs
-only; they must never enter gradient-based training or model selection.
-
-Example manifest rows for a held-out brand use:
-- `support`: few-shot references supplied at evaluation time;
-- `heldout_brand`: target queries, with distinct image paths and split groups.
-
-Generate those triplets with:
-```bash
-python scripts/build_reference_triplets.py --manifest data/curated_manifest.csv --image-root data --target-split heldout_brand --output data/heldout_triplets.csv --seed 2026
-```
-
-Before generating any triplets, run:
-```bash
-python scripts/audit_dataset_manifest.py --manifest data/curated_manifest.csv --image-root data --output reports/dataset_manifest_audit.json
-```
-
-The audit checks missing files, exact duplicate image hashes, split-group
-leakage, and held-out brand contamination. It separately reports same-product
-overlap across train/evaluation because reference-conditioned product identity
-may intentionally require a product view. That overlap must not be described as
-product-disjoint evaluation. Report the exact product-disjoint protocol
-separately, with disjoint support/query product IDs and a clearly stated
-conditioning task. Do not conflate image-disjoint reference conditioning with
-product-identity-disjoint evaluation.
-
-### Two distinct reference roles
-
-The sampler enforces two different roles for each target:
-- **Brand-style reference:** same brand, different product ID, different image,
-  and different split group. This prevents the brand-style reference from
-  leaking the query product identity.
-- **Product reference:** same brand and same product ID, but a different image
-  and split group. This is a separate query-specific conditioning input, not
-  one of the brand-style few-shot support examples.
-
-Consequently, report two axes separately: product-disjoint brand support, and
-same-product reference-image conditioning. Do not describe the complete input
-set as product-identity-disjoint because the product-reference side channel
-intentionally shares the query product ID.
-
-
-## Presence annotation contract and class-wise evaluation
-
-Every semantic annotation may include `complete_classes`, the list of classes
-that the annotator explicitly checked for presence or absence. A class with a
-box is a positive presence label automatically. A class listed in
-`complete_classes` but without a box is a verified negative. A class absent
-from both is unknown and excluded from presence loss and precision/recall.
-This distinction prevents missing annotation from being mislabeled as a
-negative example.
-
-Train the planner with a k-shot manifest (use matching train/validation shot
-counts), then export predictions and calculate image-cluster bootstrap metrics:
-
-```bash
-python scripts/build_reference_triplets.py --manifest data/curated_manifest.csv --image-root data --target-split validation --brand-shots 3 --output data/val_3shot.csv --seed 2026
-python scripts/train_semantic_layout_planner.py --train-annotations data/annotations_train.jsonl --val-annotations data/annotations_val.jsonl --train-triplets data/train_3shot_with_crops.csv --val-triplets data/val_3shot_with_crops.csv --image-root data --output runs/planner_3shot_seed_2026 --seed 2026
-python scripts/build_reference_triplets.py --manifest data/curated_manifest.csv --image-root data --target-split test --brand-shots 3 --output data/test_3shot_with_crops.csv --seed 2026
-python scripts/predict_semantic_layout.py --annotations data/annotations_test.jsonl --triplets data/test_3shot_with_crops.csv --image-root data --checkpoint runs/planner_3shot_seed_2026/best_semantic_layout_planner.pt --output reports/test_3shot_predictions.jsonl
-python scripts/evaluate_boxes.py --predictions reports/test_3shot_predictions.jsonl --output reports/test_3shot_metrics.json --bootstrap 2000 --seed 2026
-```
-
-For fixed-split planner multi-seed runs, use `scripts/run_planner_seeds.py`.
-For the full renderer notebook, `scripts/run_renderer_seeds.py` executes each
-seed with identical reference-manifest and planner-checkpoint hashes and an
-isolated checkpoint/output directory. The notebook's split generation remains
-fixed at seed 42; the experiment seed controls model and sampling randomness.
-Do not change the split seed between runs.
-
-The renderer smoke test now includes independent gradient audits for diffusion,
-product-identity and brand-identity losses. Each objective must produce finite,
-non-zero gradients to trainable renderer parameters before the one-batch update
-and checkpoint/inference checks proceed. This audit is implemented but still
-requires execution on an authorized CUDA GPU.
-
-
-## Multi-seed execution commands
-
-First freeze the image identities and split audit:
-
-```bash
-python scripts/audit_dataset_manifest.py --manifest data/curated_manifest.csv --image-root data --output reports/dataset_audit.json
-```
-
-Before training, create verified product-reference crops from adjudicated semantic product boxes. Then use the crop-enriched manifests for both planner and renderer; the full reference advertisement is not allowed into the product-identity channel:
+The semantic annotation JSONL must contain independently adjudicated product regions for every selected product-reference image. The crop builder fails closed if the image or product region is unverified, if there is not exactly one product region, or if the box is invalid.
 
 ```bash
 python scripts/build_product_reference_crops.py --triplets data/train_3shot.csv --annotations data/semantic_annotations.jsonl --image-root data --output-dir data/derived/product_reference_crops --output-csv data/train_3shot_with_crops.csv
-python scripts/build_product_reference_crops.py --triplets data/val_3shot.csv --annotations data/semantic_annotations.jsonl --image-root data --output-dir data/derived/product_reference_crops --output-csv data/val_3shot_with_crops.csv
+python scripts/build_product_reference_crops.py --triplets data/validation_3shot.csv --annotations data/semantic_annotations.jsonl --image-root data --output-dir data/derived/product_reference_crops --output-csv data/validation_3shot_with_crops.csv
 python scripts/build_product_reference_crops.py --triplets data/test_3shot.csv --annotations data/semantic_annotations.jsonl --image-root data --output-dir data/derived/product_reference_crops --output-csv data/test_3shot_with_crops.csv
 ```
 
-For planner experiments, create matching 3-shot train/validation manifests and reuse them byte-for-byte for all seeds:
+The crop-enriched manifest records crop path, SHA-256, source annotation ID, and normalized/pixel box. Planner training/prediction and renderer loading verify the checksum and reject full-ad product references.
+
+## 5. Train and evaluate the semantic planner
+
+Use the same crop-enriched reference protocol for planner training, validation, and test:
 
 ```bash
 python scripts/run_planner_seeds.py \
   --train-annotations data/annotations_train.jsonl \
   --val-annotations data/annotations_val.jsonl \
   --train-triplets data/train_3shot_with_crops.csv \
-  --val-triplets data/val_3shot.csv \
-  --image-root data --dataset-audit reports/dataset_audit.json \
+  --val-triplets data/validation_3shot_with_crops.csv \
+  --image-root data --dataset-audit reports/dataset_manifest_audit.json \
   --output runs/planner_3shot --seeds 17 42 2026
 ```
 
-For renderer runs, the same k-shot manifest and semantic planner checkpoint are
-held fixed while the experiment seed and isolated checkpoint directory change:
+For one fixed seed, planner training can also be run directly with `scripts/train_semantic_layout_planner.py`. The planner receives brand references, the verified same-product crop, OCR/copy condition, and scene prompt. The target advertisement is used as supervision only, never as a conditioning image.
+
+Export test predictions:
+
+```bash
+python scripts/predict_semantic_layout.py \
+  --annotations data/annotations_test.jsonl \
+  --triplets data/test_3shot_with_crops.csv \
+  --image-root data \
+  --checkpoint runs/planner_3shot/seed_17/best_semantic_layout_planner.pt \
+  --output reports/test_3shot_predictions.jsonl
+python scripts/evaluate_boxes.py \
+  --predictions reports/test_3shot_predictions.jsonl \
+  --output reports/test_3shot_metrics.json \
+  --bootstrap 2000 --bootstrap-unit brand --seed 2026
+```
+
+Choose the bootstrap unit to match the claim: brand clusters for cross-brand claims, product clusters for product-level claims, and image clusters only for image-level claims. Report class-wise metrics and uncertainty.
+
+## 6. Renderer training and independent generation
+
+Set the crop-enriched train and test manifests separately:
+
+```bash
+export BACAG_REFERENCE_TRIPLETS_CSV=data/train_3shot_with_crops.csv
+export BACAG_EVAL_REFERENCE_TRIPLETS_CSV=data/test_3shot_with_crops.csv
+export BACAG_SEMANTIC_LAYOUT_CHECKPOINT=runs/planner_3shot/seed_17/best_semantic_layout_planner.pt
+```
+
+Then run renderer seeds only after a one-batch CUDA smoke test passes:
 
 ```bash
 python scripts/run_renderer_seeds.py \
@@ -263,19 +125,38 @@ python scripts/run_renderer_seeds.py \
   --triplets data/train_3shot_with_crops.csv \
   --eval-triplets data/test_3shot_with_crops.csv \
   --planner-checkpoint runs/planner_3shot/seed_17/best_semantic_layout_planner.pt \
-  --dataset-audit reports/dataset_audit.json \
+  --dataset-audit reports/dataset_manifest_audit.json \
   --output runs/renderer_3shot --seeds 17 42 2026
 ```
 
-Repeat the planner and renderer orchestration for 1-shot and 5-shot manifests.
-The renderer runner enables the gated GPU smoke test at the end of each
-notebook execution. It requires Jupyter/nbconvert, the curated dataset, the
-semantic checkpoint, and a working authorized CUDA environment. These
-orchestration scripts are not evidence that any seed has already completed.
+The renderer notebook enforces target-partition-specific support pools, product crop provenance, separate train/evaluation manifests, and generation only on the evaluation gallery. The smoke test checks finite losses, non-zero gradients, checkpoint reload, and independent-reference inference. CPU CI does not count as a GPU smoke test.
 
+## 7. Held-out-brand evaluation
 
-## Separate evaluation manifest (required)
+Held-out brands are excluded from base-model fitting and model selection. Their support images are placed in `heldout_support`; query targets are placed in `heldout_brand`. Base brands use separate `train_support` and `validation_support` pools.
 
-The renderer notebook now requires both a crop-enriched training manifest and an independent crop-enriched evaluation manifest. Product references must be verified product-region crops, not full reference advertisements. Set `BACAG_REFERENCE_TRIPLETS_CSV` to train targets and `BACAG_EVAL_REFERENCE_TRIPLETS_CSV` to validation/test or held-out-brand targets. The notebook rejects an evaluation manifest containing any `train` targets. The generation gallery uses only the evaluation manifest. The renderer seed runner requires `--eval-triplets` and hashes both files. Never evaluate on the training triplets.
+```bash
+python scripts/build_reference_conditioned_splits.py \
+  --input data/curated_manifest.csv \
+  --output data/unseen_brand_splits.csv \
+  --protocol unseen_brand --heldout-brands BRAND_A,BRAND_B \
+  --brand-shots 3 --min-train-products 3 --min-query-products 3 \
+  --seed 20261208
+python scripts/build_reference_triplets.py --manifest data/unseen_brand_splits.csv --image-root data --target-split heldout_brand --brand-shots 3 --output data/heldout_3shot.csv --seed 20261208
+python scripts/build_product_reference_crops.py --triplets data/heldout_3shot.csv --annotations data/semantic_annotations.jsonl --image-root data --output-dir data/derived/product_reference_crops --output-csv data/heldout_3shot_with_crops.csv
+```
 
-Use `scripts/build_reference_conditioned_splits.py` to create a split layout that can actually supply independent same-product reference views. The legacy `build_grouped_splits.py` product-group restriction is incompatible with this particular reference-conditioned protocol. See [REFERENCE_SPLIT_CONTRACT.md](REFERENCE_SPLIT_CONTRACT.md).
+This tests generalization to unseen brands and products when an explicit same-product reference is supplied. It does not test generation without product references.
+
+## 8. Annotation and claim discipline
+
+- Every image record and every semantic region used for training must be independently verified/adjudicated.
+- The current planner supports one region per semantic class. Multi-instance product/logo/text advertisements must be excluded or handled by a future set-prediction model.
+- Target-derived OCR text is an oracle-copy condition unless independently supplied as campaign brief copy.
+- Human-curated scene prompts must be authored without inspecting the target layout; otherwise label them as oracle scene conditions.
+- The renderer currently has no deterministic exact-text compositor or separate text-fidelity loss. OCR is an evaluation diagnostic, not a training objective.
+- Global CLIP similarity is diagnostic only; product-gallery retrieval, region-level evaluation, OCR audit, and blinded human evaluation are still required.
+
+## 9. Current execution status
+
+The split builder, support sampler, crop builder, planner/renderer data loaders, notebook contracts, and tests are implemented. The full MAdVerse DINOv2 identity-candidate workflow is being run separately. No crop-enriched gold manifest, planner GPU run, renderer GPU smoke test, multi-seed generation experiment, external baseline comparison, or final quantitative BACAG result is claimed yet.
