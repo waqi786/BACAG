@@ -338,3 +338,18 @@ See [the 8 December research code audit](../docs/RESEARCH_CODE_AUDIT_2026-12-08.
 - The manuscript now distinguishes the implemented planner and renderer objectives. It does not claim a renderer text/layout loss that is not implemented. Target-derived OCR copy and reverse-engineered scene prompts must be labelled oracle conditions until their input provenance is independently established.
 
 The region-verification and global source-group regression suite passed on commit `6e91f1e273e21d177836509436213b2e7c41c8b0`: [CI run 48000851133](https://github.com/waqi786/BACAG/actions/runs/48000851133).
+
+
+### Latest repository validation — 8 December 2026
+
+The current `main` head `cc1b330f9b943fc6941b1074ad8f28e2d5007532` passed the full GitHub Actions job:
+- Python compilation;
+- notebook contract validation;
+- **84 unit tests passed**;
+- tracked source-image inventory audit;
+- MAdVerse pilot image/metadata audit;
+- audit artifacts uploaded.
+
+Run: [CI 48002055484](https://github.com/waqi786/BACAG/actions/runs/48002055484).
+
+The MAdVerse curation pipeline now also includes a DINOv2 nearest-neighbour candidate-pair generator and a two-reviewer/adjudication validator. These tools propose and validate human identity decisions; they do not automatically assign product IDs. No GPU model training or confirmatory generation experiment has been run.
