@@ -381,3 +381,16 @@ The full MAdVerse DINOv2 candidate-generation workflow is currently running afte
 ### Reference-support isolation correction
 
 A further leakage audit found that a single shared support pool would let validation/test reference images appear as conditioning inputs during training. The active split builder now creates separate `train_support`, `validation_support`, `test_support`, and `heldout_support` pools. Triplet sampling, planner training/prediction, and renderer loading enforce the pool matching each target split. For (k)-shot style support, every pool must contain at least (k+1) distinct products; the builder automatically raises the minimum target-product capacity to satisfy this requirement. Old manifests using a shared `support` split are invalid and must be regenerated.
+
+
+## Metrics/evaluation tooling extension (2026-12-08)
+
+Added a claim-aligned metrics standard covering brand/product retrieval, semantic layout, OCR text fidelity, spatial constraints, blinded human evaluation, diversity, efficiency, matched baselines, and required artifacts. Added dependency-light metric primitives for normalized text exact match/CER/WER, retrieval Recall@k/AP/MRR, box IoU/GIoU/center error, and layout safe-margin/protected-overlap violations.
+
+Added paired cluster-aware statistical comparison tooling with cluster bootstrap confidence intervals, exact sign-flip tests for up to 16 clusters (Monte Carlo above that), paired effect sizes, and Holm correction. Inputs require matched query IDs and the same independent cluster identity across methods.
+
+Validation boundary:
+- CI run 48017650569 passed on commit f4d3faddac48af3f23d02a1c1da69e2c0df01475, including the paired-statistics tooling and its unit tests.
+- The subsequent metric-primitives module and tests were committed after that successful run; their fresh CI runs were queued/in progress at the time of this note.
+- These are evaluation tools and protocol improvements only. They do not constitute model evaluation or generation results.
+- No new GPU training, matched baseline generation, human study, or confirmatory BACAG performance numbers are claimed.
