@@ -49,13 +49,18 @@ def main():
     dim=clip.config.projection_dim
     model=SemanticLayoutPlanner(embed_dim=dim,num_classes=len(SEMANTIC_CLASSES)).to(device)
     model.load_state_dict(checkpoint["model"]); model.eval()
-    brand_set_aggregator=BrandSetAggregator(embed_dim=dim).to(device)
-    if "brand_set_aggregator" in checkpoint:
-        brand_set_aggregator.load_state_dict(checkpoint["brand_set_aggregator"])
+    aggregation=checkpoint.get("brand_aggregation","mean")
+    brand_set_aggregator=None
+    if aggregation=="attention":
+        state=checkpoint.get("brand_set_aggregator")
+        if not state: raise ValueError("Attention-aggregation checkpoint is missing its trained set encoder.")
+        brand_set_aggregator=BrandSetAggregator(embed_dim=dim).to(device)
+        brand_set_aggregator.load_state_dict(state); brand_set_aggregator.eval()
+    elif aggregation=="mean":
+        if "brand_aggregation" not in checkpoint:
+            print("WARNING: legacy checkpoint has no aggregation metadata; assuming historical arithmetic mean.")
     else:
-        print("WARNING: legacy checkpoint has no learned brand-set aggregator; using arithmetic mean baseline.")
-        brand_set_aggregator=None
-    brand_set_aggregator.eval() if brand_set_aggregator is not None else None
+        raise ValueError(f"Unsupported checkpoint brand aggregation: {aggregation}")
     adapters={k:FeatureAdapter(dim,dim).to(device) for k in ("brand","product","scene","text")}
     for k,m in adapters.items(): m.load_state_dict(checkpoint["adapters"][k]); m.eval()
     def image_features(images):
