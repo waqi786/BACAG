@@ -27,6 +27,7 @@ class ReferenceConditionedSplitTests(unittest.TestCase):
         for target in targets:
             self.assertIn(target["product_id"], support_by_product)
             self.assertNotEqual(target["split_group"], support_by_product[target["product_id"]]["split_group"])
+            self.assertEqual(support_by_product[target["product_id"]]["split"], f'{target["split"]}_support')
             prior = target_split_by_product.setdefault(target["product_id"], target["split"])
             self.assertEqual(prior, target["split"])
         self.assertEqual(len({r["product_id"] for r in support}), 12)
