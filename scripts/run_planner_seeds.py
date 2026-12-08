@@ -19,6 +19,7 @@ def main():
     ap.add_argument("--epochs",type=int,default=30)
     ap.add_argument("--batch-size",type=int,default=8)
     ap.add_argument("--lr",type=float,default=2e-4)
+    ap.add_argument("--brand-aggregation",choices=["attention","mean"],default="attention")
     ap.add_argument("--dataset-audit",default=None,help="Optional audit JSON containing per-image SHA256 hashes")
     args=ap.parse_args()
     if len(set(args.seeds))!=len(args.seeds): raise SystemExit("Seeds must be unique.")
@@ -31,6 +32,7 @@ def main():
     manifest={"created_utc":datetime.now(timezone.utc).isoformat(),"seeds":args.seeds,
               "fixed_input_sha256":input_hashes,"fixed_image_root":str(Path(args.image_root).resolve()),
               "epochs":args.epochs,"batch_size":args.batch_size,"learning_rate":args.lr,
+              "brand_aggregation":args.brand_aggregation,
               "split_policy":"All seeds reuse byte-identical annotations and triplet manifests; no per-seed resplitting."}
     (out/"experiment_manifest.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
     results=[]
@@ -41,7 +43,7 @@ def main():
              "--train-triplets",args.train_triplets,"--val-triplets",args.val_triplets,
              "--image-root",args.image_root,"--output",str(run_dir),
              "--epochs",str(args.epochs),"--batch-size",str(args.batch_size),
-             "--lr",str(args.lr),"--seed",str(seed)]
+             "--lr",str(args.lr),"--brand-aggregation",args.brand_aggregation,"--seed",str(seed)]
         proc=subprocess.run(cmd,check=False)
         item={"seed":seed,"output":str(run_dir),"returncode":proc.returncode}
         results.append(item)
