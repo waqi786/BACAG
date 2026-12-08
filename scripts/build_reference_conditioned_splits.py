@@ -78,6 +78,14 @@ def build_splits(rows, protocol, seed=20261208, brand_shots=1,
         raise ValueError("min_query_products and min_train_products must be at least 1")
     if brand_shots not in SHOTS:
         raise ValueError(f"brand_shots must be one of {SHOTS}")
+    effective_train_min = max(min_train_products, brand_shots + 1)
+    effective_query_min = max(min_query_products, brand_shots + 1)
+    support_for_target = {
+        "train": "train_support",
+        "validation": "validation_support",
+        "test": "test_support",
+        "heldout_brand": "heldout_support",
+    }
     heldout_brands = set(heldout_brands or [])
     grouped = grouped_products(rows)
     known_brands = set(grouped)
@@ -122,17 +130,18 @@ def build_splits(rows, protocol, seed=20261208, brand_shots=1,
                 )
             assignments = {product: "heldout_brand" for product in query_products}
         elif protocol == "seen_brand":
-            minimum = min_train_products + 2 * min_query_products
+            minimum = effective_train_min + 2 * effective_query_min
             if len(query_products) < minimum:
                 raise ValueError(
                     f"brand {brand} has only {len(query_products)} products with separate "
                     f"support/target views; at least {minimum} are required "
-                    f"({min_train_products} train, {min_query_products} validation, "
-                    f"{min_query_products} test)"
+                    f"({effective_train_min} train, {effective_query_min} validation, "
+                    f"{effective_query_min} test; each support pool needs at least "
+                    f"{brand_shots + 1} distinct products for {brand_shots}-shot style references)"
                 )
             ordered = _choose_products(query_products, seed, f"{brand}|seen-target-products")
-            validation_products = set(ordered[:min_query_products])
-            test_products = set(ordered[min_query_products:2 * min_query_products])
+            validation_products = set(ordered[:effective_query_min])
+            test_products = set(ordered[effective_query_min:2 * effective_query_min])
             assignments = {
                 product: (
                     "validation" if product in validation_products
@@ -142,37 +151,76 @@ def build_splits(rows, protocol, seed=20261208, brand_shots=1,
                 for product in query_products
             }
         else:
-            minimum = min_train_products + min_query_products
+            minimum = effective_train_min + effective_query_min
             if len(query_products) < minimum:
                 raise ValueError(
                     f"base brand {brand} has only {len(query_products)} products with separate "
                     f"support/target views; at least {minimum} are required "
-                    f"({min_train_products} train, {min_query_products} validation)"
+                    f"({effective_train_min} train, {effective_query_min} validation; each support "
+                    f"pool needs at least {brand_shots + 1} distinct products)"
                 )
             ordered = _choose_products(query_products, seed, f"{brand}|base-target-products")
-            validation_products = set(ordered[:min_query_products])
+            validation_products = set(ordered[:effective_query_min])
             assignments = {
                 product: ("validation" if product in validation_products else "train")
                 for product in query_products
             }
 
+        support_only_pool = {}
+        if is_held:
+            for product in support_only_products:
+                support_only_pool[product] = "heldout_support"
+        else:
+            candidate_pools = (
+                ["train_support", "validation_support"]
+                if protocol == "unseen_brand"
+                else ["train_support", "validation_support", "test_support"]
+            )
+            pool_counts = {
+                pool: sum(support_for_target[target] == pool for target in assignments.values())
+                for pool in candidate_pools
+            }
+            for product in _choose_products(support_only_products, seed, f"{brand}|support-only-products"):
+                chosen = min(
+                    candidate_pools,
+                    key=lambda pool: (pool_counts[pool], stable_seed(seed, f"{brand}|{product}|{pool}")),
+                )
+                support_only_pool[product] = chosen
+                pool_counts[chosen] += 1
+
+        support_pool_products = defaultdict(set)
         for product in product_ids:
             groups = products[product]
             group_names = _choose_groups(groups, seed, f"{brand}|{product}")
             support_group = group_names[0]
+            target_split = assignments.get(product)
+            support_split = support_for_target[target_split] if target_split else support_only_pool[product]
+            support_pool_products[support_split].add(product)
             for row in groups[support_group]:
-                output.append({**row, "split": "support"})
-            if product not in assignments:
+                output.append({**row, "split": support_split})
+            if target_split is None:
                 excluded.append({
                     "brand_id": brand,
                     "product_id": product,
                     "reason": "single_source_group_support_only_no_independent_query_view",
+                    "support_split": support_split,
                 })
                 continue
-            target_split = assignments[product]
             for group in group_names[1:]:
                 for row in groups[group]:
                     output.append({**row, "split": target_split})
+
+        required_pools = (
+            ["heldout_support"] if is_held
+            else ["train_support", "validation_support"] if protocol == "unseen_brand"
+            else ["train_support", "validation_support", "test_support"]
+        )
+        for pool in required_pools:
+            if len(support_pool_products[pool]) < brand_shots + 1:
+                raise ValueError(
+                    f"brand {brand} support pool {pool} has only {len(support_pool_products[pool])} "
+                    f"distinct products; {brand_shots + 1} are required for {brand_shots}-shot style support"
+                )
 
         counts = Counter()
         for product, target_split in assignments.items():
@@ -184,6 +232,9 @@ def build_splits(rows, protocol, seed=20261208, brand_shots=1,
             "support_only_products": len(support_only_products),
             "minimum_query_products": min_query_products,
             "minimum_train_products": min_train_products,
+            "effective_query_products": effective_query_min,
+            "effective_train_products": effective_train_min,
+            "support_product_ids_by_pool": {pool: len(ids) for pool, ids in support_pool_products.items()},
         }
 
         if is_held and counts["heldout_brand"] < min_query_products:
@@ -217,13 +268,15 @@ def build_splits(rows, protocol, seed=20261208, brand_shots=1,
         "brand_shots": brand_shots,
         "min_query_products": min_query_products,
         "min_train_products": min_train_products,
+        "effective_query_products": effective_query_min,
+        "effective_train_products": effective_train_min,
         "heldout_brands": sorted(heldout_brands),
         "brand_capacity": brand_capacity,
         "support_only_products": excluded,
         "n_rows": len(output),
         "n_splits": {
             split: sum(row["split"] == split for row in output)
-            for split in ("train", "validation", "test", "support", "heldout_brand")
+            for split in ("train", "validation", "test", "train_support", "validation_support", "test_support", "heldout_support", "heldout_brand")
         },
         "design_note": (
             "Every product has a support-only source group. Remaining source groups "
