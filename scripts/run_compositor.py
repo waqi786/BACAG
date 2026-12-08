@@ -3,6 +3,9 @@
 from __future__ import annotations
 import argparse, hashlib, json
 from pathlib import Path
+import sys
+ROOT=Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path: sys.path.insert(0,str(ROOT))
 from PIL import Image
 from bacag.compositor import compose_creative, save_composition_report
 from bacag.evaluation import layout_constraint_violations
