@@ -139,7 +139,7 @@ The repository now includes `scripts/propose_product_identity_pairs.py`. After e
 ```bash
 python scripts/propose_product_identity_pairs.py \
   --review-csv artifacts/madverse_archive_audit/identity_review.csv \
-  --image-root /path/to/Advert_Gallery \
+  --image-root /path/to/extracted_archive_root \
   --output artifacts/madverse_archive_audit/product_identity_candidates.csv \
   --model facebook/dinov2-base --top-k 10 --device cuda
 ```
