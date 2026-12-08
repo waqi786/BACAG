@@ -15,15 +15,11 @@ The legacy `scripts/build_grouped_splits.py` requires every product to belong to
 
 Each product receives one globally unique support source group in the support pool corresponding to its target partition: `train_support`, `validation_support`, or `test_support`. These pools are mutually isolated. A validation/test support image is never used as a training reference, and support images are never target images. All remaining source groups for that product are assigned to exactly one target partition: `train`, `validation`, or `test`. Product IDs therefore do not cross target partitions.
 
-By default, each brand needs at least:
-- 3 products with target views in `train`;
-- 3 different products with target views in `validation`;
-- 3 different products with target views in `test`;
-- (k+1) total support product IDs for (k)-shot brand-style support.
+For each target partition, the corresponding support pool must contain at least (k+1) distinct products so every query can receive (k) other-product brand references. The builder therefore enforces at least (max(3,k+1)) target products in each of `train`, `validation`, and `test` by default. Each partition's support pool is populated only by products assigned to that partition.
 
 The target partition's own support pool supplies both reference roles: (k) brand-style images from distinct products other than the query product, and one crop from the same query product. This prevents validation/test reference images from appearing in training as conditioning inputs. Thus support images are never target images, and the same-product reference is not an image that the model has previously optimized as a target.
 
-Products with only one source group are assigned to one support pool only and cannot be target queries. The three-query minimum is only a basic episode-capacity gate, not enough by itself for narrow confidence intervals or strong statistical power; report actual independent product counts.
+Products with only one source group are assigned to exactly one partition-specific support pool and cannot be target queries. The (max(3,k+1)) minimum is only a basic episode-capacity gate, not enough by itself for narrow confidence intervals or strong statistical power; report actual independent product counts.
 
 ```bash
 python scripts/build_reference_conditioned_splits.py \
@@ -56,11 +52,11 @@ The planner is trained on `train_3shot_with_crops.csv`, selected on `validation_
 
 Held-out brands are excluded from base-model fitting and model selection. For each held-out product, one source group is assigned to `heldout_support` and the remaining source groups are assigned to `heldout_brand` query. Products with only one source group may serve as support but cannot be query products.
 
-The `heldout_support` pool supplies both reference roles:
+The `heldout_support` pool supplies both reference roles and must contain at least (k+1) distinct products:
 - (k) brand-style images from (k) distinct products other than the query product;
 - one separate, adjudicated product-region crop from the query's same product.
 
-Support images are conditioning inputs only. They never enter gradient training or validation/model selection. The base brands use product-disjoint train/validation target partitions and separate `train_support` and `validation_support` pools.
+Support images are conditioning inputs only. They never enter gradient training or validation/model selection. The base brands use product-disjoint train/validation target partitions and separate `train_support` and `validation_support` pools, each with at least (k+1) products.
 
 ```bash
 python scripts/build_reference_conditioned_splits.py \
