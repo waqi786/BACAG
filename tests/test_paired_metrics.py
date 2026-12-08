@@ -29,7 +29,7 @@ class PairedMetricTests(unittest.TestCase):
     def test_duplicate_rows_rejected(self):
         row={"query_id":"q","cluster_id":"c","method":"m","metric":"x","value":1}
         with self.assertRaisesRegex(ValueError,"duplicate"):
-            compare([row,row],"m","m",bootstrap=100,permutations=100)
+            compare([row,row],"m","n",bootstrap=100,permutations=100)
     def test_holm_adjustment(self):
         self.assertEqual(holm_adjust([.03,.01,.04]),[.06,.03,.06])
 
