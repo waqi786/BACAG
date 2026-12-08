@@ -43,7 +43,7 @@ The planner is trained on `train_3shot.csv`, selected on `validation_3shot.csv`,
 
 Held-out brands are excluded from base-model training and model selection. For each held-out product with at least two independent source groups, the builder assigns one group to `support` and the remaining groups to `heldout_brand` query. Products with only one group may serve as support but cannot be query products with an independent same-product reference.
 
-A held-out brand must have at least (k+1) products with both support and query views for a (k)-shot product-disjoint brand-support episode. The support pool supplies:
+A held-out brand must have at least (k+1) distinct support product IDs and at least one product with both a support view and an independent query view. A product with only one source group can still contribute a brand-style support image, but cannot be a query product. The support pool supplies:
 - (k) brand-style images from (k) distinct products other than the query product;
 - one separate image of the query's same product.
 
