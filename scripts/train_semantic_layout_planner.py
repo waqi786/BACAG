@@ -58,7 +58,9 @@ class TripletLayoutDataset(Dataset):
                     raise ValueError("Brand references must be product-disjoint and use distinct products")
                 if row.get("product_reference_brand_id") != row.get("brand_id") or row.get("product_reference_product_id") != row.get("product_id"):
                     raise ValueError("Product reference brand/product identity mismatch")
-                if target in brand_refs or product_ref in brand_refs or target==product_ref or not all(p.is_file() for p in brand_refs+[target,product_ref]):
+                if (target in brand_refs or product_ref in brand_refs or target==product_ref
+                    or product_ref_crop in brand_refs or target==product_ref_crop or product_ref_crop==product_ref
+                    or not all(p.is_file() for p in brand_refs+[target,product_ref,product_ref_crop])):
                     raise ValueError("Target and all independent references must be distinct existing files")
                 if (any(g==row.get("target_split_group") for g in brand_groups)
                     or row.get("product_reference_split_group")==row.get("target_split_group")
