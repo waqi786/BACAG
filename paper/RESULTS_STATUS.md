@@ -444,3 +444,6 @@ Added:
 - Tests for crop extraction and frozen gallery ranking.
 
 The CI run covering these additions passed 120 unit tests at commit `dc775e24cac07463919e5a49ad7aea57bb31cdca`. These are software validation results, not advertisement-generation performance results. The current branch has subsequent documentation/validation changes and is running fresh CI.
+## Layout paired-metric export (2026-12-08)
+
+The box evaluator now exports per-image macro and class-wise layout metrics in the same long-form schema used by paired cluster-aware inference. This enables paired attention-vs-mean and method-vs-baseline layout comparisons on identical query IDs. CI passed 123 unit tests at commit `ea4f1fa6951094a1868a3cb0b8ffb085d90c105a`; the later changes in this area were documentation-only. No layout-generation performance numbers are claimed.
