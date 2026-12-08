@@ -92,10 +92,12 @@ def create_handler(root: Path):
             if self.path=="/":
                 body=PAGE.encode(); self.send_response(200); self.send_header("Content-Type","text/html; charset=utf-8")
                 self.send_header("Content-Length",str(len(body))); self.end_headers(); self.wfile.write(body); return
-            if self.path.split("?")[0]=="/output/creative.png":
-                path=out_dir/"creative.png"
+            route=self.path.split("?")[0]
+            if route in {"/output/creative.png","/output/report.json"}:
+                path=out_dir/("creative.png" if route.endswith(".png") else "composition_report.json")
                 if not path.is_file(): self._json(404,{"error":"Generate a creative first"}); return
-                body=path.read_bytes(); self.send_response(200); self.send_header("Content-Type","image/png")
+                body=path.read_bytes(); self.send_response(200)
+                self.send_header("Content-Type","image/png" if route.endswith(".png") else "application/json")
                 self.send_header("Cache-Control","no-store"); self.send_header("Content-Length",str(len(body)))
                 self.end_headers(); self.wfile.write(body); return
             self._json(404,{"error":"Not found"})
