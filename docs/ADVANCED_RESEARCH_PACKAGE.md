@@ -220,8 +220,8 @@ A result is not paper-ready merely because a script runs. A full result requires
 
 ## 12. Current versus proposed status
 
-**Existing engineering:** split/reference contracts, product crop provenance checks, seven-class planner, masked unknown labels, planner evaluation/bootstrap tooling, renderer notebook contracts, identity review pipeline, and CI tests.
+**Existing engineering:** split/reference contracts, product crop provenance checks, seven-class planner, masked unknown labels, planner evaluation/bootstrap tooling, renderer notebook contracts, identity review pipeline, and a newly added deterministic Pillow compositor for exact supplied copy and product/logo assets. The compositor has dedicated regression tests in the current CI run.
 
-**Still required for the stronger target method:** complete gold product identities and semantic annotations; verify scene/copy provenance; implement and test true spatial-control path; implement deterministic text/logo compositor; validate product cutout/compositing; run GPU smoke and multi-seed experiments; reproduce fair baselines; run blinded human evaluation; archive raw artifacts.
+**Still required for the stronger target method:** complete gold product identities and semantic annotations; verify scene/copy provenance; implement and test true spatial-control path; integrate the compositor with renderer inference and the interactive editor; validate product cutout/harmonization; run GPU smoke and multi-seed experiments; reproduce fair baselines; run blinded human evaluation; archive raw artifacts.
 
 No numerical performance improvement is claimed by this proposal.
