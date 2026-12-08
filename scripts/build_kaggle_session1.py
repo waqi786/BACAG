@@ -22,8 +22,9 @@ if not os.path.isdir(REPO):
 os.chdir(REPO)
 print(subprocess.run(["git", "log", "--oneline", "-1"], capture_output=True, text=True).stdout)"""),
     ("code", """import subprocess, sys
+REPO = "/kaggle/working/BACAG"
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "diffusers==0.30.0", "peft", "accelerate", "safetensors"], check=True)
-subprocess.run([sys.executable, "-m", "unittest", "tests.test_sdxl_smoke", "tests.test_renderer_objectives", "tests.test_renderer_train", "tests.test_preflight", "tests.test_generate_synthetic_brands", "-v"], check=True)"""),
+subprocess.run([sys.executable, "-m", "unittest", "tests.test_sdxl_smoke", "tests.test_renderer_objectives", "tests.test_renderer_train", "tests.test_preflight", "tests.test_generate_synthetic_brands", "-v"], check=True, cwd=REPO)"""),
     ("code", """import subprocess, sys, torch
 print("cuda:", torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else "none")
 if not torch.cuda.is_available():
