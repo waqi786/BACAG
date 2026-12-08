@@ -49,6 +49,7 @@ for marker in required:
 renderer_cell = "".join(notebook["cells"][28].get("source", []))
 if "self.scene_text_encoder.encode_scene(images)" in renderer_cell:
     raise SystemExit("Target-image scene conditioning remains in renderer training.")
+dataset_cell = "".join(notebook["cells"][27].get("source", []))
 generation_cell = "".join(notebook["cells"][30].get("source", []))
 if "def generate_one(self, target_image" in generation_cell:
     raise SystemExit("Inference API still accepts target_image as a planner condition.")
@@ -56,12 +57,11 @@ if "generate_for_dataset(INDEPENDENT_EVAL_DATASET" not in generation_cell:
     raise SystemExit("Generation gallery must use the separate evaluation dataset, never training targets.")
 if 'Image.open(product_ref_crop_path)' not in dataset_cell:
     raise SystemExit("Product identity conditioning must use verified product-region crops, not full reference advertisements.")
-if 'product_reference_crop_path' not in notebook_source:
+if 'product_reference_crop_path' not in all_source:
     raise SystemExit("Notebook is missing product crop provenance.");
 for index in (20, 21, 22, 23, 24, 32, 33, 34, 35, 36):
     if notebook["cells"][index].get("cell_type") != "markdown":
         raise SystemExit(f"Legacy exploratory notebook cell {index} must remain disabled.")
-dataset_cell = "".join(notebook["cells"][27].get("source", []))
 if 'row["brand_reference_image"]' in dataset_cell or 'row["brand_reference_split"]' in dataset_cell:
     raise SystemExit("Renderer dataset still consumes legacy single-reference columns.")
 print(f"Notebook syntax and research contracts OK: {checked} code cells")
