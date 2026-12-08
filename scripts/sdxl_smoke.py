@@ -181,8 +181,10 @@ def run(args):
     unet.set_adapters(list(IMPLEMENTED))
 
     unet.zero_grad(set_to_none=True)
-    total = sum(forward_terms()[t_] for t_ in IMPLEMENTED)
+    joint_terms = forward_terms()
+    total = sum(joint_terms[t_] for t_ in IMPLEMENTED)
     total.backward()
+    del joint_terms, total
     joint = group_report(named, {t_: predicate_for(t_) for t_ in IMPLEMENTED})
 
     not_implemented = [t_ for t_ in TERMS if t_ not in IMPLEMENTED]
