@@ -206,9 +206,9 @@ counts), then export predictions and calculate image-cluster bootstrap metrics:
 
 ```bash
 python scripts/build_reference_triplets.py --manifest data/curated_manifest.csv --image-root data --target-split validation --brand-shots 3 --output data/val_3shot.csv --seed 2026
-python scripts/train_semantic_layout_planner.py --train-annotations data/annotations_train.jsonl --val-annotations data/annotations_val.jsonl --train-triplets data/train_3shot.csv --val-triplets data/val_3shot.csv --image-root data --output runs/planner_3shot_seed_2026 --seed 2026
-python scripts/build_reference_triplets.py --manifest data/curated_manifest.csv --image-root data --target-split test --brand-shots 3 --output data/test_3shot.csv --seed 2026
-python scripts/predict_semantic_layout.py --annotations data/annotations_test.jsonl --triplets data/test_3shot.csv --image-root data --checkpoint runs/planner_3shot_seed_2026/best_semantic_layout_planner.pt --output reports/test_3shot_predictions.jsonl
+python scripts/train_semantic_layout_planner.py --train-annotations data/annotations_train.jsonl --val-annotations data/annotations_val.jsonl --train-triplets data/train_3shot_with_crops.csv --val-triplets data/val_3shot.csv --image-root data --output runs/planner_3shot_seed_2026 --seed 2026
+python scripts/build_reference_triplets.py --manifest data/curated_manifest.csv --image-root data --target-split test --brand-shots 3 --output data/test_3shot_with_crops.csv --seed 2026
+python scripts/predict_semantic_layout.py --annotations data/annotations_test.jsonl --triplets data/test_3shot_with_crops.csv --image-root data --checkpoint runs/planner_3shot_seed_2026/best_semantic_layout_planner.pt --output reports/test_3shot_predictions.jsonl
 python scripts/evaluate_boxes.py --predictions reports/test_3shot_predictions.jsonl --output reports/test_3shot_metrics.json --bootstrap 2000 --seed 2026
 ```
 
@@ -240,7 +240,7 @@ For planner experiments, create matching 3-shot train/validation manifests and r
 python scripts/run_planner_seeds.py \
   --train-annotations data/annotations_train.jsonl \
   --val-annotations data/annotations_val.jsonl \
-  --train-triplets data/train_3shot.csv \
+  --train-triplets data/train_3shot_with_crops.csv \
   --val-triplets data/val_3shot.csv \
   --image-root data --dataset-audit reports/dataset_audit.json \
   --output runs/planner_3shot --seeds 17 42 2026
@@ -252,7 +252,7 @@ held fixed while the experiment seed and isolated checkpoint directory change:
 ```bash
 python scripts/run_renderer_seeds.py \
   --notebook BACAG_End_to_End.ipynb \
-  --triplets data/train_3shot.csv \
+  --triplets data/train_3shot_with_crops.csv \
   --planner-checkpoint runs/planner_3shot/seed_17/best_semantic_layout_planner.pt \
   --dataset-audit reports/dataset_audit.json \
   --output runs/renderer_3shot --seeds 17 42 2026
@@ -267,6 +267,6 @@ orchestration scripts are not evidence that any seed has already completed.
 
 ## Separate evaluation manifest (required)
 
-The renderer notebook now requires both a training manifest and an independent evaluation manifest. Set `BACAG_REFERENCE_TRIPLETS_CSV` to train targets and `BACAG_EVAL_REFERENCE_TRIPLETS_CSV` to validation/test or held-out-brand targets. The notebook rejects an evaluation manifest containing any `train` targets. The generation gallery uses only the evaluation manifest. The renderer seed runner requires `--eval-triplets` and hashes both files. Never evaluate on the training triplets.
+The renderer notebook now requires both a crop-enriched training manifest and an independent crop-enriched evaluation manifest. Product references must be verified product-region crops, not full reference advertisements. Set `BACAG_REFERENCE_TRIPLETS_CSV` to train targets and `BACAG_EVAL_REFERENCE_TRIPLETS_CSV` to validation/test or held-out-brand targets. The notebook rejects an evaluation manifest containing any `train` targets. The generation gallery uses only the evaluation manifest. The renderer seed runner requires `--eval-triplets` and hashes both files. Never evaluate on the training triplets.
 
 Use `scripts/build_reference_conditioned_splits.py` to create a split layout that can actually supply independent same-product reference views. The legacy `build_grouped_splits.py` product-group restriction is incompatible with this particular reference-conditioned protocol. See [REFERENCE_SPLIT_CONTRACT.md](REFERENCE_SPLIT_CONTRACT.md).
