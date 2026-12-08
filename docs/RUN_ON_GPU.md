@@ -29,7 +29,16 @@ The unit tests must pass before you start. They run on CPU.
 
 If these files are missing, the pipeline stops at the data gate and writes the reason to `results/STATUS.md`.
 
-## Run
+## Run on HPC (one Slurm job)
+
+```bash
+cd /absolute/path/to/BACAG
+BACAG_ROOT=/absolute/path/to/BACAG BACAG_VENV=/absolute/path/to/venv sbatch hpc/run_full_pipeline.sbatch
+```
+
+The job requests one GPU and never runs on a login node. The pipeline detects the GPU itself. The job's log shows the GPU name and the final `results/STATUS.md`.
+
+## Run on a single machine
 
 ```bash
 python scripts/run_pipeline.py
@@ -46,7 +55,7 @@ The runner executes these stages in order:
 | planner_inputs | Per-split annotation files |
 | planner_train_attention, planner_train_mean | Planner training for seeds 17, 42, 2026 |
 | planner_eval_attention, planner_eval_mean | Validation predictions and class-wise box metrics |
-| renderer | Renderer training through the notebook (set `"gpu_available": true` in `configs/pipeline.json`) |
+| renderer | Renderer training through the notebook. Runs only when a CUDA GPU is detected; otherwise it is blocked and recorded |
 | report | Tables, figures and `results/RESULTS.md` |
 
 A run that is interrupted can be restarted with the same command. Stages whose inputs have not changed are skipped.

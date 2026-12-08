@@ -47,6 +47,14 @@ def fingerprint(paths: list[Path]) -> str:
     return h.hexdigest()
 
 
+def gpu_present() -> bool:
+    try:
+        import torch
+    except ImportError:
+        return False
+    return bool(torch.cuda.is_available())
+
+
 def load_config(path: Path) -> dict:
     config = json.loads(path.read_text(encoding="utf-8"))
     required = ["curated_manifest", "image_root", "annotations", "workspace", "results_dir", "seeds"]
@@ -289,8 +297,8 @@ class Pipeline:
         return f"planner evaluated ({aggregation}, validation split)"
 
     def stage_renderer(self) -> str:
-        if not self.config.get("gpu_available", False):
-            raise Gate("renderer training and generation need a GPU; set gpu_available=true on the GPU machine")
+        if not gpu_present():
+            raise Gate("renderer training and generation need a CUDA GPU; none was detected on this machine")
         ref_dir = self.workspace / "references"
         out = self.workspace / "renderer_runs"
         self.run_cmd(["scripts/run_renderer_seeds.py",

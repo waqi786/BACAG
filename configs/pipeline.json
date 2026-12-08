@@ -12,6 +12,5 @@
   "planner_batch_size": 8,
   "planner_lr": 0.0002,
   "bootstrap_replicates": 2000,
-  "renderer_timeout_seconds": 14400,
-  "gpu_available": false
+  "renderer_timeout_seconds": 14400
 }
