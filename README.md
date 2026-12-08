@@ -148,7 +148,7 @@ The verified Git-tree inventory and external dataset acquisition strategy are do
 
 ### MAdVerse pilot audit and recovery
 
-The legacy 28-record pilot has a reproducible audit in [docs/MADVERSE_PILOT_AUDIT.md](docs/MADVERSE_PILOT_AUDIT.md). The official Zenodo web and Advert Gallery annotation metadata have been downloaded with checksum verification. All 28 legacy pilot filenames match exactly one Advert Gallery metadata row, and all 28 leaf labels match the legacy brand-group keys. The 28/28 pilot source images have since passed byte-level archive verification (SHA-256, dimensions, successful decode). Product IDs remain unavailable, so this does not establish product-disjoint episodes or semantic ground truth.
+The legacy 28-record pilot has a reproducible audit in [docs/MADVERSE_PILOT_AUDIT.md](docs/MADVERSE_PILOT_AUDIT.md). The full archive's DINOv2 identity-candidate workflow and two-reviewer adjudication rules are described in [docs/MADVERSE_IDENTITY_REVIEW_GUIDE.md](docs/MADVERSE_IDENTITY_REVIEW_GUIDE.md). The official Zenodo web and Advert Gallery annotation metadata have been downloaded with checksum verification. All 28 legacy pilot filenames match exactly one Advert Gallery metadata row, and all 28 leaf labels match the legacy brand-group keys. The 28/28 pilot source images have since passed byte-level archive verification (SHA-256, dimensions, successful decode). Product IDs remain unavailable, so this does not establish product-disjoint episodes or semantic ground truth.
 
 - Regenerate the legacy pilot audit: `python scripts/audit_madverse_pilot.py`
 - Acquire official metadata: `python scripts/acquire_madverse_metadata.py`
