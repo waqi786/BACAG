@@ -6,6 +6,10 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/propose-madverse-product-identities.yml"
+      - "scripts/propose_product_identity_pairs.py"
+      - "scripts/build_madverse_identity_review.py"
+      - "scripts/audit_madverse_archive.py"
+      - "scripts/validate_product_identity_reviews.py"
 
 permissions:
   contents: read
