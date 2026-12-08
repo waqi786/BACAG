@@ -33,4 +33,16 @@ class PairedMetricTests(unittest.TestCase):
     def test_holm_adjustment(self):
         self.assertEqual(holm_adjust([.03,.01,.04]),[.06,.03,.06])
 
+    def test_incomplete_pairs_are_rejected(self):
+        rows=self._rows()
+        rows=[r for r in rows if not (r["query_id"]=="0-0" and r["method"]=="BACAG")]
+        with self.assertRaisesRegex(ValueError,"incomplete paired design"):
+            compare(rows,"base","BACAG",bootstrap=100,permutations=100)
+
+    def test_cluster_mismatch_is_rejected(self):
+        rows=self._rows()
+        rows[1]["cluster_id"]="wrong-brand"
+        with self.assertRaisesRegex(ValueError,"cluster_id mismatch"):
+            compare(rows,"base","BACAG",bootstrap=100,permutations=100)
+
 if __name__=="__main__": unittest.main()
