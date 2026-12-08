@@ -120,7 +120,7 @@ Start the local-only creative studio from the repository root:
 python -m bacag.local_app --root . --host 127.0.0.1 --port 8765
 ```
 
-Open `http://127.0.0.1:8765`, place your licensed images in `assets/`, and enter their relative paths, layout regions, and exact copy. The app writes a PNG and JSON report under `outputs/local_app/`. It binds to loopback by default and rejects asset paths that escape the repository root. This is a functional local composition UI, not yet the complete drag-and-drop campaign editor or diffusion inference interface.
+Open `http://127.0.0.1:8765`, place your licensed images in `assets/`, and enter their relative paths, layout regions, and exact copy. The app writes a PNG and JSON report under `outputs/local_app/`. The image preview and JSON report are served locally. It binds to loopback by default and rejects asset paths that escape the repository root. This is a functional local composition UI, not yet the complete drag-and-drop campaign editor or diffusion inference interface.
 
 ## Run the deterministic prototype
 
@@ -136,7 +136,7 @@ To evaluate generated-image OCR and frozen identity-retrieval predictions, prepa
 
 ```bash
 python scripts/evaluate_creatives.py --predictions predictions.jsonl --output-jsonl artifacts/metrics/per_query.jsonl --summary artifacts/metrics/summary.json
-python scripts/compare_paired_metrics.py --input artifacts/metrics/per_query.jsonl --baseline prompt_only --candidate BACAG --output artifacts/metrics/paired_comparison.json
+python scripts/compare_paired_metrics.py --input artifacts/metrics/per_query.jsonl --baseline prompt_only --candidate BACAG --lower-is-better headline_text_cer headline_text_wer --output artifacts/metrics/paired_comparison.json
 ```
 
 Use the exact same held-out query IDs and the correct independent `cluster_id` for every method. OCR hypotheses must come from the same frozen OCR engine/version for all methods. See `docs/METRICS_EVALUATION_STANDARD.md` before interpreting any result.
