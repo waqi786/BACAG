@@ -1,5 +1,5 @@
 import unittest
-from scripts.evaluate_boxes import evaluate, iou
+from scripts.evaluate_boxes import evaluate, iou, per_image_metric_rows
 
 
 class BoxEvaluationTests(unittest.TestCase):
@@ -54,6 +54,25 @@ class BoxEvaluationTests(unittest.TestCase):
         row={"image_id":"a","class":"product","gt":[0,0,.5,.5],"pred":[0,0,.5,.5],"presence_score":.9}
         with self.assertRaises(ValueError):
             evaluate([row],bootstrap=100)
+
+    def test_per_image_rows_are_exported_for_paired_cluster_comparison(self):
+        rows=[
+          {"image_id":"q1","brand_id":"B1","class":"product","gt":[0,0,.5,.5],"pred":[0,0,.5,.5],"presence_score":.9},
+          {"image_id":"q1","brand_id":"B1","class":"logo","gt":None,"pred":[.6,.6,.8,.8],"presence_score":.9},
+        ]
+        output=per_image_metric_rows(rows,cluster_field="brand_id",method="attention")
+        values={r["metric"]:r["value"] for r in output}
+        self.assertAlmostEqual(values["layout_macro_f1"],.5)
+        self.assertAlmostEqual(values["layout_macro_mean_iou_on_gt"],1.0)
+        self.assertTrue(all(r["cluster_id"]=="B1" and r["method"]=="attention" for r in output))
+
+    def test_per_image_export_rejects_inconsistent_cluster_ids(self):
+        rows=[
+          {"image_id":"q1","brand_id":"B1","class":"product","gt":[0,0,.5,.5],"pred":[0,0,.5,.5],"presence_score":.9},
+          {"image_id":"q1","brand_id":"B2","class":"logo","gt":None,"pred":None,"presence_score":.1},
+        ]
+        with self.assertRaisesRegex(ValueError,"expected exactly one brand_id"):
+            per_image_metric_rows(rows,cluster_field="brand_id")
 
 
 if __name__=="__main__":
