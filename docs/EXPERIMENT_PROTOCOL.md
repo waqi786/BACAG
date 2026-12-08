@@ -31,15 +31,21 @@ Each record should include `complete_classes`: classes explicitly reviewed for b
 
 ## 3. Splits and few-shot protocol
 
-Use two complementary protocols and report them separately. The current notebook implements only a provisional within-brand image split; the unseen-brand protocol below remains future work:
+Use the dedicated [reference-conditioned split contract](REFERENCE_SPLIT_CONTRACT.md). The active renderer notebook requires separate frozen training and evaluation reference manifests and rejects training targets in the evaluation gallery.
 
-### A. Seen-brand composition
-The current notebook uses a deterministic within-brand image-level split so every represented brand has training and test examples. This is only a provisional image-level protocol: product IDs and near-duplicate groups are not available, so product leakage cannot be ruled out. Before confirmatory results, add product/source grouping metadata and split by those groups. Do not call this an unseen-brand or product-disjoint evaluation.
+BACAG has two independent reference roles:
+- **Brand-style support:** same brand, different product IDs from the query; the exact 1/3/5-shot count refers only to these images.
+- **Product-identity reference:** a separate image of the same query product, from a different source/near-duplicate group.
 
-### B. Unseen-brand few-shot adaptation
-Hold out complete brands from all model fitting and hyperparameter selection. For each held-out brand, sample exactly 1, 3, or 5 reference images as adaptation support; evaluate on disjoint query images from that brand. Repeat support sampling with at least five fixed seeds where data volume permits. The support images must never appear in the query set. If a brand lacks enough query images, mark that condition as not evaluable rather than reusing support images.
+Because the product-reference channel intentionally shares product identity with the query, the indivisible leakage unit is the source/near-duplicate `split_group`, not the product ID. Product IDs may span train/evaluation only to supply this declared same-product reference. Do not describe the complete input set as product-identity-disjoint or claim product-unseen generalization.
 
-For each query, brand-style support references must be from distinct product IDs and exclude the query product. If the task additionally supplies a same-product reference image, treat it as a separate product-identity side channel, not as one of the brand-style shots. Report both input roles explicitly. Report per-brand results and macro-average across held-out brands. With only seven groups, confidence intervals and conclusions about unseen brands will be weak; increase the number of independent brands before making broad generalization claims.
+### A. Seen-brand reference-conditioned composition
+For every eligible query product, reserve two independent source groups in `train` (one for a train target and one as its same-product reference), one source group in `validation`, and one in `test`. Brand-style references are drawn only from other product IDs in the training pool. Products without enough independent source groups are retained only as training/style-reference material and excluded from evaluation queries. The builder writes an eligibility report and fails closed when the brand lacks at least (k+1) distinct product IDs for (k)-shot support.
+
+### B. Unseen-brand few-shot evaluation
+Hold out complete brands from base-model fitting and hyperparameter selection. For each eligible held-out product, reserve one independent source group in `support` and one or more separate groups as `heldout_brand` queries. The support pool supplies both (k) brand-style images from distinct products other than the query product and a separate same-product image. Products with only one source group cannot be query products under this protocol. Support images are conditioning inputs only and must never enter gradient training or model selection.
+
+Report seen-brand and unseen-brand results separately, including per-brand metrics and macro-averages. With only seven brand groups, uncertainty and broad generalization claims remain weak; expand independent brand coverage before making such claims.
 
 ## 4. Baselines
 
@@ -70,7 +76,7 @@ Aesthetic preference is supplementary and cannot substitute for product, brand, 
 
 ## 6. Statistical analysis
 
-Use paired comparisons on identical query items. Report mean, standard deviation, sample count, and 95% bootstrap confidence intervals with resampling at the independent unit (brand or product group), not individual correlated crops. For class-wise layout metrics, resample image IDs as clusters and report the number of independent images supporting each class. Predefine primary outcomes. Correct for multiple comparisons when testing multiple baselines/metrics. Do not treat repeated seeds on the same tiny dataset as independent brands.
+Use paired comparisons on identical query items. Report mean, standard deviation, sample count, and 95% bootstrap confidence intervals with resampling at the independent unit: brand clusters for cross-brand claims and product/source groups for product-level claims. The layout evaluator supports image-, brand-, and product-cluster bootstrap; select and report the unit that matches the claim, and report the number of independent clusters supporting each class. Predefine primary outcomes. Correct for multiple comparisons when testing multiple baselines/metrics. Do not treat repeated seeds on the same tiny dataset as independent brands.
 
 ## 7. Ablations
 
@@ -117,7 +123,10 @@ labels. Positive classes are those with verified boxes; negative classes must
 be explicitly included in `complete_classes`. Unknown classes are masked.
 Class-wise precision/recall require prediction records for each reviewed
 image/class and a declared presence threshold and IoU threshold. Bootstrap
-confidence intervals resample image IDs, not individual boxes.
+confidence intervals must resample the independent unit matching the claim
+(image, brand, or product), not individual boxes. The prediction export includes
+brand and product IDs so the evaluator can perform brand/product-cluster
+resampling.
 
 For the renderer, audit gradients for diffusion, product-identity and
 brand-identity losses independently. Each must yield finite, non-zero gradients
