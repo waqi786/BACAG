@@ -43,7 +43,7 @@ def main():
         if vals["split"] not in ALLOWED:
             errors.append(f"line {line}: invalid split {vals['split']}"); continue
         by_brand[vals["brand_id"]].add(vals["split"])
-        by_group[(vals["brand_id"],vals["split_group"])].add(vals["split"])
+        by_group[vals["split_group"]].add(vals["split"])
         by_product[(vals["brand_id"],vals["product_id"])].add(vals["split"])
         p=root/vals["image_path"]
         if not p.is_file():
