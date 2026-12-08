@@ -64,7 +64,10 @@ def _choose_groups(groups, seed, key):
     return names
 
 
-def build_splits(rows, protocol, seed=20261208, brand_shots=1, heldout_brands=None):
+def build_splits(rows, protocol, seed=20261208, brand_shots=1, heldout_brands=None,
+                 min_query_products=3):
+    if min_query_products < 1:
+        raise ValueError("min_query_products must be at least 1")
     if brand_shots not in SHOTS:
         raise ValueError(f"brand_shots must be one of {SHOTS}")
     heldout_brands = set(heldout_brands or [])
@@ -149,7 +152,13 @@ def build_splits(rows, protocol, seed=20261208, brand_shots=1, heldout_brands=No
             "n_products": len(products),
             "eligible_query_products": eligible_query_products,
             "support_product_ids": len(products),
+            "minimum_query_products": min_query_products,
         }
+        if eligible_query_products < min_query_products:
+            raise ValueError(
+                f"brand {brand} has only {eligible_query_products} eligible query products; "
+                f"at least {min_query_products} are required for a minimally useful evaluation split"
+            )
         if is_held and len(products) < brand_shots + 1:
             raise ValueError(
                 f"held-out brand {brand} has only {len(products)} support product IDs; "
@@ -181,6 +190,7 @@ def build_splits(rows, protocol, seed=20261208, brand_shots=1, heldout_brands=No
         "protocol": protocol,
         "seed": seed,
         "brand_shots": brand_shots,
+        "min_query_products": min_query_products,
         "heldout_brands": sorted(heldout_brands),
         "brand_capacity": brand_capacity,
         "excluded_product_queries": excluded,
@@ -202,12 +212,14 @@ def main():
     ap.add_argument("--protocol", choices=["seen_brand", "unseen_brand"], required=True)
     ap.add_argument("--heldout-brands", default="")
     ap.add_argument("--brand-shots", type=int, choices=SHOTS, default=1)
+    ap.add_argument("--min-query-products", type=int, default=3)
     ap.add_argument("--seed", type=int, default=20261208)
     args = ap.parse_args()
     rows = read_rows(args.input)
     held = [x.strip() for x in args.heldout_brands.split(",") if x.strip()]
     split_rows, report = build_splits(
-        rows, args.protocol, args.seed, args.brand_shots, held
+        rows, args.protocol, args.seed, args.brand_shots, held,
+        min_query_products=args.min_query_products
     )
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
