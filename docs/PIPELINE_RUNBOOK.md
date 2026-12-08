@@ -7,14 +7,14 @@ Use Python 3.10/3.11, record CUDA/driver/GPU, package lock, repository commit, m
 
 ## Stage 1 — Inventory and audit
 ```bash
-python scripts/audit_dataset.py --root "Original Paper Datasets" --output bacag_workspace/data/audit/image_manifest.csv --source-dataset "repository_assets" --license-status unknown
+python scripts/audit_dataset.py --root "bacag_workspace/data/images" --output bacag_workspace/data/audit/image_manifest.csv --source-dataset "repository_assets" --license-status unknown
 ```
 The output deliberately leaves brand/product IDs blank. Curate them only from trustworthy provenance. Review exact duplicates and inspect near-duplicates manually or with a documented perceptual-hash threshold. Do not infer brand from folder names.
 
 ## Stage 2 — Semantic annotations
 Use `schemas/semantic_annotations.schema.json`. Export one JSON object per line to JSONL. Coordinates are normalized xyxy. Classes: product, logo, headline, body_copy, price, call_to_action, background, other. Record annotator and verification status. Independently double-annotate a predeclared subset, calculate agreement, and adjudicate. OCR text is a suggestion, not ground truth.
 ```bash
-python scripts/validate_annotations.py --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --dataset-root "Original Paper Datasets" --report bacag_workspace/data/annotations/validation.json
+python scripts/validate_annotations.py --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --dataset-root "bacag_workspace/data/images" --report bacag_workspace/data/annotations/validation.json
 ```
 
 ## Stage 3 — Leakage-safe reference-conditioned splits

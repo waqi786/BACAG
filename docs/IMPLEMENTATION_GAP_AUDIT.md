@@ -4,7 +4,7 @@ This document records issues identified in the repository notebook and methodolo
 
 | Area | Observed issue | Required correction / verification |
 |---|---|---|
-| Data availability | Notebook expects local VintageRed and PinkVector ZIP archives, while the repository tracks 43 PinkVector and 50 VintageRed PNG files under Original Paper Datasets. | Reconcile notebook archive expectations with tracked image directories; inventory, hash, deduplicate, verify provenance/rights, and add clear missing-data errors. Clean checkout must support a data-free smoke test. |
+| Data availability | Notebook expects local VintageRed and PinkVector ZIP archives, while the repository previously tracked 43 PinkVector and 50 VintageRed PNG files. These were removed from the current tree (copyrighted third-party ads); the notebook reads owner-supplied ZIPs. | Reconcile notebook archive expectations with tracked image directories; inventory, hash, deduplicate, verify provenance/rights, and add clear missing-data errors. Clean checkout must support a data-free smoke test. |
 | Annotation scale | Current annotation JSON contains 28 images across 7 brands. | Treat as pilot data; expand and manually audit before benchmark claims. |
 | Annotation quality | Saliency and OCR box heuristics are used as semantic product/headline/CTA labels. | Mark heuristic proposals as noisy labels; create annotation guide and verified evaluation subset. |
 | Layout-to-renderer path | Renderer trainer assigns layout embedding from scene embedding; predicted semantic boxes are not demonstrably consumed by the renderer. | Implement and unit-test explicit spatial conditioning; verify that changing boxes changes the spatial condition. |

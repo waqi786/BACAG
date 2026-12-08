@@ -43,4 +43,4 @@ Options A and B are the only ways to keep real brands. Option C is the safest ro
 
 ## Related finding
 
-The repository already tracks 94 BrandDiffusion dataset images (`Original Paper Datasets/VintageRed` and `PinkVector`). They are candidate source images, and their rights are the same open question. Removing them from the current tree or from git history is a separate decision, and it is not made in this change.
+The 94 BrandDiffusion dataset images (`VintageRed` and `PinkVector`) were removed from the current tree because they are copyrighted third-party advertisements that cannot be redistributed. They remain in earlier git history; rewriting history was not done. The notebook reads them only from ZIP files the owner supplies.

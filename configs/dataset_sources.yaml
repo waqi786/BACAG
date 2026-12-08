@@ -34,12 +34,12 @@ sources:
     status: optional_large_download_terms_review_required
   vintagered:
     role: project_specific_brand_ads
-    status: tracked_source_images_present
+    status: not_in_repository
     tracked_file_count: 51
     unique_content_count: 50
-    note: 'Tracked images exist in Original Paper Datasets/VintageRed; verify provenance and rights before use.'
+    note: 'Images are not stored in this repository. Place licensed copies under bacag_workspace/data/images and verify provenance and rights first.'
   pinkvector:
     role: project_specific_brand_ads
-    status: tracked_source_images_present
+    status: not_in_repository
     tracked_image_count: 43
-    note: 'Tracked images exist in Original Paper Datasets/PinkVector; verify provenance and rights before use.'
+    note: 'Images are not stored in this repository. Place licensed copies under bacag_workspace/data/images and verify provenance and rights first.'

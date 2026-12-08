@@ -66,7 +66,7 @@ GPU training requires a compatible CUDA/PyTorch environment and an approved GPU 
 ### 1. Inventory source images
 
 ```bash
-python scripts/audit_dataset.py --root "Original Paper Datasets" --output bacag_workspace/data/audit/image_manifest.csv --source-dataset repository_assets --license-status unknown
+python scripts/audit_dataset.py --root "bacag_workspace/data/images" --output bacag_workspace/data/audit/image_manifest.csv --source-dataset repository_assets --license-status unknown
 ```
 
 The audit does not infer brand or product identity. Curate these fields from trustworthy provenance, document licenses, inspect near-duplicates, and record exclusions.
@@ -76,7 +76,7 @@ The audit does not infer brand or product identity. Curate these fields from tru
 Create JSONL annotations using `schemas/semantic_annotations.schema.json`. Each record needs image metadata, top-level verification, region boxes in normalized xyxy coordinates, and explicit `complete_classes` for classes reviewed as present or absent.
 
 ```bash
-python scripts/validate_annotations.py --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --dataset-root "Original Paper Datasets" --report bacag_workspace/data/annotations/validation.json
+python scripts/validate_annotations.py --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --dataset-root "bacag_workspace/data/images" --report bacag_workspace/data/annotations/validation.json
 ```
 
 OCR output and generic layout boxes are not semantic ground truth. Independently double-annotate a predeclared subset and adjudicate disagreements.
@@ -102,13 +102,13 @@ The dedicated split builder preserves global source/near-duplicate groups and pr
 Train the semantic planner only after verified annotations and reference manifests exist:
 
 ```bash
-python scripts/train_semantic_layout_planner.py --train-annotations bacag_workspace/data/annotations/train.jsonl --val-annotations bacag_workspace/data/annotations/validation.jsonl --train-triplets bacag_workspace/references/train_1shot.csv --val-triplets bacag_workspace/references/validation_1shot.csv --image-root "Original Paper Datasets" --output bacag_workspace/checkpoints/planner_seed17 --seed 17
+python scripts/train_semantic_layout_planner.py --train-annotations bacag_workspace/data/annotations/train.jsonl --val-annotations bacag_workspace/data/annotations/validation.jsonl --train-triplets bacag_workspace/references/train_1shot.csv --val-triplets bacag_workspace/references/validation_1shot.csv --image-root "bacag_workspace/data/images" --output bacag_workspace/checkpoints/planner_seed17 --seed 17
 ```
 
 Then export predictions and compute class-wise precision, recall, F1, IoU, and image-cluster bootstrap confidence intervals:
 
 ```bash
-python scripts/predict_semantic_layout.py --annotations bacag_workspace/data/annotations/test.jsonl --triplets bacag_workspace/references/test_1shot.csv --image-root "Original Paper Datasets" --checkpoint bacag_workspace/checkpoints/planner_seed17/best_semantic_layout_planner.pt --output bacag_workspace/predictions/test_1shot.jsonl
+python scripts/predict_semantic_layout.py --annotations bacag_workspace/data/annotations/test.jsonl --triplets bacag_workspace/references/test_1shot.csv --image-root "bacag_workspace/data/images" --checkpoint bacag_workspace/checkpoints/planner_seed17/best_semantic_layout_planner.pt --output bacag_workspace/predictions/test_1shot.jsonl
 python scripts/evaluate_boxes.py --predictions bacag_workspace/predictions/test_1shot.jsonl --output bacag_workspace/metrics/test_1shot.json --bootstrap 2000 --bootstrap-unit brand
 ```
 
