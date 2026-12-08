@@ -130,4 +130,4 @@ python scripts/extract_generated_region_crops.py \
   --output-jsonl artifacts/retrieval/generated_crops.jsonl
 ```
 
-The crop manifest supplies generated `product_crop` and `brand_crop` paths. Join these rows with a frozen human-verified product/brand gallery and relevant-ID list to create the retrieval episode JSONL. Oracle-box crops may be reported only as an upper-bound diagnostic and must not replace predicted-layout primary results.
+The crop manifest supplies generated `product_crop` and `brand_crop` paths. It also preserves failed generations and missing predicted regions with null crop paths; the retrieval evaluator emits an empty ranking for those cases, producing zero Recall/AP/MRR rather than silently dropping the query. Join these rows with a frozen human-verified product/brand gallery and relevant-ID list to create the retrieval episode JSONL. Oracle-box crops may be reported only as an upper-bound diagnostic and must not replace predicted-layout primary results.
