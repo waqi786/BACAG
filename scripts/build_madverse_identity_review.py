@@ -8,19 +8,26 @@ remain blank until evidence-backed human review.
 from __future__ import annotations
 import argparse, csv, hashlib
 from collections import Counter
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 
 def build_identity_review(manifest_rows):
     hash_counts = Counter(r.get("sha256", "") for r in manifest_rows if r.get("sha256"))
     output = []
     for row in sorted(manifest_rows, key=lambda r: r.get("relative_path", "").casefold()):
-        path = row.get("relative_path", "")
-        image_id = "madverse_img_" + hashlib.sha256(path.casefold().encode("utf-8")).hexdigest()[:12]
+        normalized_path = row.get("relative_path", "")
+        archive_member = (row.get("archive_member") or "").replace("\\", "/")
+        member_parts = list(PurePosixPath(archive_member).parts)
+        if "Advert_Gallery" in member_parts:
+            member_parts = member_parts[member_parts.index("Advert_Gallery") + 1:]
+        local_relative_path = "/".join(member_parts) if member_parts else normalized_path
+        image_id = "madverse_img_" + hashlib.sha256(normalized_path.casefold().encode("utf-8")).hexdigest()[:12]
         digest = row.get("sha256", "")
         output.append({
             "image_id": image_id,
-            "relative_path": path,
+            "relative_path": local_relative_path,
+            "normalized_relative_path": normalized_path,
+            "archive_member": archive_member,
             "image_sha256": digest,
             "exact_duplicate_group_id": "sha256_" + digest if digest and hash_counts[digest] > 1 else "",
             "source_leaf_label": row.get("brand", ""),
