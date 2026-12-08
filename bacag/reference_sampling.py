@@ -82,8 +82,9 @@ def build_reference_triplets(
 ) -> list[ReferenceTriplet]:
     """Build independent references with strict, declared reference pools.
 
-    All target partitions use a dedicated support pool. Support records are
-    never gradient-training targets. Brand reference: different
+    All target partitions use an isolated support pool. Support records are
+    never gradient-training targets, and evaluation support is never exposed
+    to training as a conditioning image. Brand reference: different
     image, same brand but a different product, selected reference split, and
     different split_group from target. This makes brand-style support product-
     disjoint from the query. Product reference is a separate side-channel input:
@@ -91,7 +92,12 @@ def build_reference_triplets(
     different split_group from target. If unavailable, target is skipped;
     there is no same-image fallback.
     """
-    reference_split = "support"
+    reference_split = {
+        "train": "train_support",
+        "validation": "validation_support",
+        "test": "test_support",
+        "heldout_brand": "heldout_support",
+    }[target_split]
     reference_pool = [r for r in records if r.split == reference_split]
     targets = [r for r in records if r.split == target_split]
     by_brand: dict[str, list[AdRecord]] = defaultdict(list)
@@ -144,12 +150,17 @@ def build_reference_sets(
     Brand-style references must share the target brand, have distinct product
     IDs (including from the query product), and come from the declared reference
     pool. The product reference is a different image of the exact query product.
-    Both reference roles come from the support-only partition; support images
-    are never targets in train, validation, test, or heldout_brand.
+    Both reference roles come from the target partition's isolated support pool;
+    support images are never targets in train, validation, test, or heldout_brand.
     """
     if brand_shots not in (1, 3, 5):
         raise ValueError("brand_shots must be one of 1, 3, or 5")
-    reference_split = "support"
+    reference_split = {
+        "train": "train_support",
+        "validation": "validation_support",
+        "test": "test_support",
+        "heldout_brand": "heldout_support",
+    }[target_split]
     pool = [r for r in records if r.split == reference_split]
     targets = [r for r in records if r.split == target_split]
     by_brand: dict[str, list[AdRecord]] = defaultdict(list)
