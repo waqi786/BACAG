@@ -1,0 +1,237 @@
+{
+  "schema_version": "1.0",
+  "status": "pre-registration template; experiments are not yet executed",
+  "global_protocol": {
+    "fixed_splits": "Freeze source-group, brand, product, support/query manifests before any training.",
+    "training_seeds": [
+      17,
+      42,
+      2026
+    ],
+    "few_shot_values": [
+      1,
+      3,
+      5
+    ],
+    "same_query_set": true,
+    "same_generation_seeds": true,
+    "failed_generations_in_denominator": true,
+    "test_set_used_for_model_selection": false,
+    "human_study_required_for_preference_claims": true
+  },
+  "experiments": [
+    {
+      "id": "E1_brand_reference_aggregation",
+      "question": "Does learned permutation-invariant set aggregation improve over arithmetic mean pooling?",
+      "conditions": [
+        "attention",
+        "mean"
+      ],
+      "runner": "scripts/run_planner_seeds.py",
+      "training_seeds": [
+        17,
+        42,
+        2026
+      ],
+      "few_shot_values": [
+        1,
+        3,
+        5
+      ],
+      "primary_endpoint": {
+        "metric": "brand_recall_at_1",
+        "direction": "higher"
+      },
+      "secondary_endpoints": [
+        {
+          "metric": "layout_miou",
+          "direction": "higher"
+        },
+        {
+          "metric": "layout_presence_macro_f1",
+          "direction": "higher"
+        }
+      ],
+      "cluster_unit": "brand_id",
+      "status": "runner and checkpoint mode implemented; GPU runs pending"
+    },
+    {
+      "id": "E2_condition_channel_ablation",
+      "question": "What does each independent conditioning channel contribute?",
+      "conditions": [
+        "prompt_only",
+        "brand_only",
+        "product_only",
+        "brand_plus_product",
+        "brand_plus_product_plus_layout",
+        "full_bacag"
+      ],
+      "primary_endpoint": {
+        "metric": "product_recall_at_1",
+        "direction": "higher"
+      },
+      "secondary_endpoints": [
+        {
+          "metric": "brand_recall_at_1",
+          "direction": "higher"
+        },
+        {
+          "metric": "layout_miou",
+          "direction": "higher"
+        },
+        {
+          "metric": "text_cer",
+          "direction": "lower"
+        }
+      ],
+      "cluster_unit": "product_id",
+      "status": "conditions documented; fair renderer implementations and GPU runs pending"
+    },
+    {
+      "id": "E3_layout_control",
+      "question": "Does predicted semantic layout improve spatial fidelity over no-layout conditioning?",
+      "conditions": [
+        "no_layout",
+        "predicted_layout",
+        "oracle_layout_diagnostic"
+      ],
+      "primary_endpoint": {
+        "metric": "layout_miou",
+        "direction": "higher"
+      },
+      "secondary_endpoints": [
+        {
+          "metric": "constraint_violation_rate",
+          "direction": "lower"
+        },
+        {
+          "metric": "product_text_overlap_rate",
+          "direction": "lower"
+        }
+      ],
+      "cluster_unit": "source_group_id",
+      "status": "layout evaluator and constraint checks implemented; renderer integration and GPU runs pending"
+    },
+    {
+      "id": "E4_copy_rendering",
+      "question": "Does deterministic or hybrid typography improve rendered text fidelity?",
+      "conditions": [
+        "diffusion_text",
+        "deterministic_compositor",
+        "hybrid"
+      ],
+      "primary_endpoint": {
+        "metric": "text_cer",
+        "direction": "lower"
+      },
+      "secondary_endpoints": [
+        {
+          "metric": "text_exact_match",
+          "direction": "higher"
+        },
+        {
+          "metric": "text_wer",
+          "direction": "lower"
+        },
+        {
+          "metric": "text_overflow_rate",
+          "direction": "lower"
+        }
+      ],
+      "cluster_unit": "query_id",
+      "status": "deterministic compositor implemented; OCR-on-output and hybrid integration pending"
+    },
+    {
+      "id": "E5_external_baselines",
+      "question": "How does BACAG compare with closest compatible product-poster and reference-conditioning methods?",
+      "conditions": [
+        "PosterMaker",
+        "T-Stars-Poster",
+        "EasyRef",
+        "MS-Diffusion",
+        "BACAG"
+      ],
+      "primary_endpoint": {
+        "metric": "product_recall_at_1",
+        "direction": "higher"
+      },
+      "secondary_endpoints": [
+        {
+          "metric": "brand_recall_at_1",
+          "direction": "higher"
+        },
+        {
+          "metric": "layout_miou",
+          "direction": "higher"
+        },
+        {
+          "metric": "text_cer",
+          "direction": "lower"
+        },
+        {
+          "metric": "human_pairwise_preference",
+          "direction": "higher"
+        }
+      ],
+      "cluster_unit": "product_id",
+      "fairness_requirements": [
+        "same query images and product identities",
+        "same permitted references and copy",
+        "matched output resolution and generation budget",
+        "official checkpoints or clearly documented reimplementations",
+        "all failures retained"
+      ],
+      "status": "baseline matrix documented; reproduction and runs pending"
+    },
+    {
+      "id": "E6_human_preference",
+      "question": "Do independent raters prefer BACAG outputs while preserving brand/product/text constraints?",
+      "conditions": [
+        "BACAG",
+        "best_executable_baseline"
+      ],
+      "primary_endpoint": {
+        "metric": "paired_preference_rate",
+        "direction": "higher"
+      },
+      "secondary_endpoints": [
+        {
+          "metric": "brand_fit_rating",
+          "direction": "higher"
+        },
+        {
+          "metric": "product_match_rating",
+          "direction": "higher"
+        },
+        {
+          "metric": "readability_rating",
+          "direction": "higher"
+        },
+        {
+          "metric": "artifact_rate",
+          "direction": "lower"
+        }
+      ],
+      "cluster_unit": "creative_and_rater",
+      "status": "protocol documented; study not run"
+    }
+  ],
+  "statistical_policy": {
+    "paired_queries_required": true,
+    "bootstrap": "cluster bootstrap, 5000 replicates, 95% interval",
+    "permutation": "two-sided paired cluster sign-flip; exact when <=16 clusters",
+    "multiple_comparisons": "Holm correction within predeclared endpoint family",
+    "report": [
+      "raw per-query values",
+      "cluster means",
+      "mean paired improvement",
+      "95% CI",
+      "p-value",
+      "Holm-adjusted p",
+      "effect size",
+      "failure denominator",
+      "warnings"
+    ],
+    "power": "Use pilot variance to determine confirmatory cluster count; do not use test outcomes for sample-size tuning."
+  }
+}
