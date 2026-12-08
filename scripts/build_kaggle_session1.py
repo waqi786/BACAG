@@ -23,7 +23,7 @@ if not os.path.isdir(REPO):
 else:
     subprocess.run(["git", "-C", REPO, "pull", "-q", "origin", "main"], check=True)
 subprocess.run(["git", "-C", REPO, "log", "--oneline", "-1"], check=True)
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "diffusers==0.30.0", "peft", "accelerate", "safetensors", "pytest"], check=True)
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "diffusers", "transformers", "peft", "accelerate", "safetensors", "pytest"], check=True)
 import torch
 print("cuda:", torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else "none")
 subprocess.run([sys.executable, "-m", "pytest", "-q", "tests/test_sdxl_smoke.py", "tests/test_renderer_objectives.py", "tests/test_renderer_train.py", "tests/test_preflight.py", "tests/test_generate_synthetic_brands.py"], check=True, cwd=REPO)

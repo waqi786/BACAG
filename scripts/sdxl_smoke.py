@@ -135,8 +135,11 @@ def run(args):
 
     not_implemented = [t_ for t_ in TERMS if t_ not in IMPLEMENTED]
     passed = all(joint[t_]["status"] == "ok" for t_ in IMPLEMENTED)
+    import diffusers, transformers, peft
     return {
         "backend": "sdxl (not validated until this script runs on GPU)",
+        "versions": {"torch": torch.__version__, "diffusers": diffusers.__version__,
+                     "transformers": transformers.__version__, "peft": peft.__version__},
         "model": args.model,
         "resolution": args.resolution,
         "rank": args.rank,
