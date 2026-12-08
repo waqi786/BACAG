@@ -17,15 +17,15 @@ python scripts/validate_annotations.py --annotations bacag_workspace/data/annota
 
 ## Stage 3 — Leakage-safe reference-conditioned splits
 
-Populate curated CSV columns `image_path,brand_id,product_id,split_group`. Product identity and source/near-duplicate group must be independently verified. In BACAG's reference-conditioned task, source group is the indivisible leakage unit; product identity is intentionally shared across partitions only to provide a separate same-product reference image. Brand-style references must always use other product IDs.
+Populate curated CSV columns `image_path,brand_id,product_id,split_group`. Product identity and source/near-duplicate group must be independently verified. In BACAG's reference-conditioned task, each product receives one support-only source group. All remaining source groups for that product are assigned to exactly one target partition, so product IDs are disjoint across train/validation/test targets. The support pool supplies both a same-product crop and k brand-style references from other products; support images are never target images.
 
 Use the dedicated builder rather than the legacy generic grouped splitter:
 ```bash
-# Seen brands: 2 independent train source groups + validation + test per eligible product
-python scripts/build_reference_conditioned_splits.py --input bacag_workspace/data/curated_manifest.csv --output bacag_workspace/splits/seen_brand.csv --protocol seen_brand --brand-shots 3 --seed 20261208
+# Seen brands: one support-only group per product; remaining groups are product-disjoint across train/validation/test
+python scripts/build_reference_conditioned_splits.py --input bacag_workspace/data/curated_manifest.csv --output bacag_workspace/splits/seen_brand.csv --protocol seen_brand --brand-shots 3 --min-train-products 3 --min-query-products 3 --seed 20261208
 
 # Held-out brands: support and query source groups are explicitly separated
-python scripts/build_reference_conditioned_splits.py --input bacag_workspace/data/curated_manifest.csv --output bacag_workspace/splits/unseen_brand.csv --protocol unseen_brand --heldout-brands BRAND_A,BRAND_B --brand-shots 3 --seed 20261208
+python scripts/build_reference_conditioned_splits.py --input bacag_workspace/data/curated_manifest.csv --output bacag_workspace/splits/unseen_brand.csv --protocol unseen_brand --heldout-brands BRAND_A,BRAND_B --brand-shots 3 --min-train-products 3 --min-query-products 3 --seed 20261208
 ```
 The builder emits an eligibility summary and fails closed when a brand lacks enough distinct products or a query product lacks enough independent source groups. It does not invent product identities. See [REFERENCE_SPLIT_CONTRACT.md](REFERENCE_SPLIT_CONTRACT.md).
 
