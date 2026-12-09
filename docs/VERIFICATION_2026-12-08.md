@@ -64,3 +64,22 @@ Notes:
 - The OCR checkpoint (synthetic only): held-out character error rate 0.243, exact match 0.803.
 - The layout term still uses only the product box. Its gradient is small; extending it to other classes is the next change.
 - None of these numbers is a paper result.
+
+## Renderer runs on CC0 product photos, Kaggle Tesla T4 (plumbing check only, not a result)
+
+Data: 1,600 synthetic ads (100 fictional brands, 2 products each, 8 ads each, seed 17) with real CC0 product photos from KoalaAI/StockImages-CC0 (dataset card: cc0-1.0; 3,999 rows, 3,997 decoded, 2 failed and listed in failed_records.jsonl; creator not given per image). Generated with --product-dir and --clear-overlap; layout violations 0; split builder leakage errors 0. Training split: 800 samples (held-out products excluded). 300 steps per stage, lr 1e-4, rank 4, 512 px. OCR checkpoint retrained in this session (synthetic text only): held-out CER 0.240, exact match 0.825.
+
+| Mode | Seed | Peak GPU memory (GB) | identity | brand | layout | text | total |
+|---|---|---|---|---|---|---|---|
+| joint | 17 | 10.68 | 0.307 | 0.322 | 0.802 | 4.006 | 5.437 |
+| joint | 42 | 10.68 | 0.311 | 0.333 | 0.802 | 4.284 | 5.730 |
+| joint | 2026 | 10.68 | 0.326 | 0.337 | 0.808 | 4.409 | 5.879 |
+| sequential | 17 | 13.59 | 0.286 | 0.296 | 0.812 | 4.999 | 4.999 |
+| sequential | 42 | 13.59 | 0.358 | 0.368 | 0.622 | 4.557 | 4.557 |
+| sequential | 2026 | 13.59 | 0.364 | 0.379 | 0.409 | 5.725 | 5.725 |
+
+Notes:
+- Exit code 0 for all six runs.
+- In sequential mode, the logged `total` equals the last stage's value (text), as before.
+- The layout term still uses only the product box. Extending it to the other classes is still open.
+- None of these numbers is a paper result. Evaluation on held-out products and brands is a separate step.
