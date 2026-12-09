@@ -47,3 +47,25 @@ def test_trainable_predicate_matches_only_its_adapter():
     assert pred("down_blocks.0.attn2.to_q.lora_A.identity.weight")
     assert not pred("down_blocks.0.attn2.to_q.lora_A.brand.weight")
     assert not pred("down_blocks.0.attn2.to_q.weight")
+
+
+def test_class_layout_averages_present_classes_only():
+    boxes = {"product": [0, 0, 1, 1], "logo": [0, 0, 1, 1], "background": [0, 0, 9, 9]}
+    class_pos = {"product": 2, "logo": 5, "headline": 7, "price": 9}
+    seen = []
+
+    def term(pos, mask):
+        seen.append(pos)
+        return float(pos)
+
+    value = rr.class_layout(term, boxes, class_pos, lambda box: box)
+    assert sorted(seen) == [2, 5]
+    assert value == (2 + 5) / 2
+
+
+def test_class_layout_needs_a_present_class():
+    try:
+        rr.class_layout(lambda p, m: 0.0, {"background": [0, 0, 1, 1]}, {"product": 1}, lambda b: b)
+    except ValueError:
+        return
+    raise AssertionError("expected ValueError")

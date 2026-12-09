@@ -26,7 +26,15 @@ import renderer_objectives as ro  # noqa: E402
 import sdxl_smoke as sx  # noqa: E402
 
 CANVAS = 1024  # synthetic ads are 1024 px; boxes_px are in this space
-PROMPT = "a product advertisement with a clean background"
+PROMPT = "a product advertisement with a logo, a headline and a price"
+LAYOUT_CLASSES = ("product", "logo", "headline", "price")
+
+
+def class_layout(term, boxes, class_pos, mask_fn):
+    values = [term(class_pos[c], mask_fn(boxes[c])) for c in LAYOUT_CLASSES if c in boxes and c in class_pos]
+    if not values:
+        raise ValueError("no layout class present in this sample")
+    return sum(values) / len(values)
 
 
 def build_samples(train_rows):
@@ -92,7 +100,8 @@ class SDXLRenderer:
         self.ocr = oc.freeze(ocr).to(device)
 
         tokens = self.pipe.tokenizer(PROMPT).input_ids
-        self.token_pos = tokens.index(self.pipe.tokenizer.encode("product", add_special_tokens=False)[0])
+        self.class_pos = {c: tokens.index(self.pipe.tokenizer.encode(c, add_special_tokens=False)[0])
+                          for c in LAYOUT_CLASSES}
         with torch.no_grad():
             self.prompt_embeds, _, self.pooled, _ = self.pipe.encode_prompt(
                 PROMPT, device=device, num_images_per_prompt=1, do_classifier_free_guidance=False)
@@ -136,8 +145,10 @@ class SDXLRenderer:
         identity = sx.cosine_term(feat, self.target_feature(sample["identity_refs"]).to(feat.device))
         brand = sx.cosine_term(feat, self.target_feature(sample["brand_refs"]).to(feat.device))
 
-        target_mask = sx.box_grid_mask(row["boxes_px"]["product"], CANVAS, 4).to(self.device)
-        layout = self.layout_term(self.store.entries, [self.token_pos], target_mask, grid=4)
+        layout = class_layout(
+            lambda pos, mask: self.layout_term(self.store.entries, [pos], mask, grid=4),
+            row["boxes_px"], self.class_pos,
+            lambda box: sx.box_grid_mask(box, CANVAS, 4).to(self.device))
 
         text_items = [(row["boxes_px"][c], row["texts"][c]) for c in oc.TEXT_CLASSES if c in row["texts"]]
         img01 = ((decoded.float().clamp(-1, 1) + 1.0) / 2.0).expand(len(text_items), -1, -1, -1)
