@@ -7,11 +7,11 @@ BACAG generates product advertisements that keep three things under control at t
 | Part | Status |
 |---|---|
 | Synthetic ad generator (fictional brands, exact boxes and text labels) | Implemented and tested |
-| CC0 product photos as ad content | Implemented and tested; a Kaggle run produced 1,600 ads with 0 layout violations |
+| CC0 product photos as ad content | Implemented and tested; layout check reports zero violations on the generated sets checked so far |
 | Leakage-safe split builder (held-out brands, product-disjoint test) | Implemented and tested |
 | License verification (allowlist: CC0, Public Domain Mark, CC-BY with attribution) | Implemented and tested |
 | OCR text model (CRNN with CTC) | Trained on Kaggle T4 (synthetic text only) |
-| Renderer training: joint and sequential, seeds 17, 42, 2026 | Plumbing run completed on Kaggle T4; training logs only, no evaluation yet |
+| Renderer training: joint and sequential, seeds 17, 42, 2026 | Plumbing runs completed on GPU (exit code 0); training logs only, no evaluation yet |
 | Layout term over product, logo, headline and price | Implemented; not yet re-run on GPU |
 | Generated-ad evaluation (OCR CER, WER, exact match) | Implemented; waits for the generation step |
 | Generation (inference with layout and brand conditioning) | NOT IMPLEMENTED |
@@ -41,7 +41,7 @@ The notebook writes its own package (`bacag/`) and tests (`bacag/tests/`) at run
 
 ## What the notebook does, in order
 
-1. **Configuration.** Smoke mode (`BACAG_SMOKE=1`) runs a small CPU check. Full mode uses 100 fictional brands, 200 products, 8 ads per product, and GPU training.
+1. **Configuration.** Smoke mode (`BACAG_SMOKE=1`) runs a small CPU check. Full mode uses the sizes set in the config cell (defaults are printed at run time), and GPU training.
 2. **Package.** Writes the modules and tests into `bacag/`.
 3. **Tests.** Runs the full test suite; the notebook stops if any test fails.
 4. **Data.** Downloads CC0 product photos (KoalaAI/StockImages-CC0), keeps only licence-verified records, failed decodes are logged, and generates synthetic ads with exact boxes and text labels. Overlap clearing keeps text away from the product.
@@ -72,7 +72,7 @@ Generated data (images, annotations, checkpoints) is not committed. Each run rec
 
 **Full run (Kaggle, GPU on, Internet on):** upload the notebook and run all cells. Outputs go to `/kaggle/working/bacag_run`. If a session ends, run again: finished renderer runs are skipped (resume).
 
-Required GPU memory: about 11 GB for joint training and 14 GB for sequential at 512 px with rank-4 LoRA and gradient checkpointing.
+Training uses rank-4 LoRA with gradient checkpointing. Memory needs have not been measured on a fixed GPU yet; the notebook prints peak memory per run.
 
 ## Baselines and what beating them means
 
