@@ -70,13 +70,15 @@ Generated data (images, annotations, checkpoints) is not committed. Each run rec
 
 ## Running
 
-**Smoke test (CPU, a few minutes):**
+There is one notebook and it runs at full scale. Nothing is run on a login node.
 
-    BACAG_SMOKE=1 jupyter nbconvert --to notebook --execute notebooks/BACAG.ipynb
+**HPC (one Slurm job, GPU):** clone the repository into a folder you own, then submit the job script in the section below. The job runs the notebook with `nbconvert` and writes everything under the work folder.
 
-**Full run (Kaggle, GPU on, Internet on):** upload the notebook and run all cells. Outputs go to `/kaggle/working/bacag_run`. If a session ends, run again: finished renderer runs are skipped (resume).
+**Kaggle (GPU, Internet on):** upload `notebooks/BACAG.ipynb` and choose Run all. Outputs go to `/kaggle/working/bacag_run`. Disk use is large; the notebook keeps the LICA download to `metadata.csv` only and caps the CC0 photos at 1,000 files.
 
-Training uses rank-4 LoRA with gradient checkpointing. Memory needs have not been measured on a fixed GPU yet; the notebook prints peak memory per run.
+**CPU code check only:** `BACAG_SMOKE=1` skips every GPU cell. It is for checking the code, not for results.
+
+Every number comes from a JSON file the run writes. `run_check.json` shows which stages produced output, and `cluster_claim.json` shows whether the paper-facing claim is allowed.
 
 ## Baselines and what beating them means
 
