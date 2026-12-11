@@ -68,7 +68,7 @@ Generated data (images, annotations, checkpoints) is not committed. Each run rec
 
 **Smoke test (CPU, a few minutes):**
 
-    BACAG_SMOKE=1 jupyter nbconvert --to notebook --execute notebooks/BACAG_full_pipeline.ipynb
+    BACAG_SMOKE=1 jupyter nbconvert --to notebook --execute notebooks/BACAG_v2_public_data_pipeline.ipynb
 
 **Full run (Kaggle, GPU on, Internet on):** upload the notebook and run all cells. Outputs go to `/kaggle/working/bacag_run`. If a session ends, run again: finished renderer runs are skipped (resume).
 
