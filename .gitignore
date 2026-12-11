@@ -1,41 +1,10 @@
-# Python
 __pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-*.so
-*.egg-info/
-.venv/
-venv/
-ENV/
-.env
-
-# Jupyter
+*.pyc
 .ipynb_checkpoints/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Large project artifacts
-bacag_workspace/data/raw/
-bacag_workspace/checkpoints/
-bacag_workspace/layout_pretrain_checkpoints/
-bacag_workspace/renderer_checkpoints/
-bacag_workspace/generated/
-bacag_workspace/figures/
-bacag_workspace/logs/
-bacag_workspace/tables/
-
-# Optional local caches
-*.zip
-*.rar
+bacag/
+bacag_run/
+bacag_workspace/
 *.pt
-results/stage_state/
-
-# Owner-supplied brand images (commercial ads, rights unverified). Never commit image files.
-bacag_workspace/data/brand10/
-
-# Procedurally generated fictional-brand images (regenerate with scripts/generate_synthetic_brands.py)
-bacag_workspace/data/synthetic_brands/images/
-bacag_workspace/data/images/
+*.pth
+*.safetensors
+*.zip

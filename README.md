@@ -1,200 +1,103 @@
 # BACAG: Brand-Aware Controllable Advertising Generation
 
-BACAG is a research prototype for controllable advertisement composition using separate brand-style references, product-identity references, semantic layout constraints, text, and diffusion-based rendering.
+BACAG generates product advertisements that keep three things under control at the same time: brand style (from one to five reference designs), product identity (the product must look like the input photo), and layout plus text (boxes and words must be where and what the plan says). It is designed to go beyond BrandDiffusion (Fong and See, 2024), which fine-tunes one LoRA per brand style and places text and product with heuristics.
 
-**Research status:** the engineering pipeline is under active reconstruction. The repository contains source/design assets and an annotation pilot, but it does not yet contain a sufficiently curated, independently verified dataset or confirmatory GPU results. The presence of training and evaluation scripts is not evidence that experiments have been run.
+## Status (honest)
 
-## Research design
+| Part | Status |
+|---|---|
+| Synthetic ad generator (fictional brands, exact boxes and text labels) | Implemented and tested |
+| CC0 product photos as ad content | Implemented and tested; a Kaggle run produced 1,600 ads with 0 layout violations |
+| Leakage-safe split builder (held-out brands, product-disjoint test) | Implemented and tested |
+| License verification (allowlist: CC0, Public Domain Mark, CC-BY with attribution) | Implemented and tested |
+| OCR text model (CRNN with CTC) | Trained on Kaggle T4 (synthetic text only) |
+| Renderer training: joint and sequential, seeds 17, 42, 2026 | Plumbing run completed on Kaggle T4; training logs only, no evaluation yet |
+| Layout term over product, logo, headline and price | Implemented; not yet re-run on GPU |
+| Generated-ad evaluation (OCR CER, WER, exact match) | Implemented; waits for the generation step |
+| Generation (inference with layout and brand conditioning) | NOT IMPLEMENTED |
+| Baselines (BrandDiffusion re-implementation, CreatiDesign, PosterMaker, MS-Diffusion, DSD) | NOT IMPLEMENTED |
+| Brand consistency, product identity (DINO and CLIP), aesthetic metrics on generated ads | Partly implemented (`brand_metrics`); not run on generated ads |
+| Real-ad evaluation | Not started (see `configs/datasets.yaml`) |
+| Human study | Not started |
 
-For each query advertisement, BACAG keeps two reference roles separate:
+No paper result exists yet. Every number in the repository is a plumbing check or a training log, and the notebook labels them as such.
 
-- **Brand-style support:** 1, 3, or 5 images from distinct products of the same brand/style, excluding the query product.
-- **Product reference:** one separate image of the exact query product, from a different image and source group.
+## Repository layout
 
-The semantic planner predicts one box and one presence score for each of seven classes: product, logo, headline, body copy, price, call to action, and background. A class is treated as absent only when it is explicitly listed in `complete_classes`; unreviewed classes are masked from presence loss and evaluation.
-
-The renderer combines scene/text conditioning, brand support, product identity, and semantic layout. The query image is a supervision target, not an input to the planner.
-
-## Advanced research and prototype package
-
-The expanded target methodology, research questions, formal task, data governance, losses, baselines, evaluation dashboard, statistical plan, and evidence gates are documented in [ADVANCED_RESEARCH_PACKAGE.md](docs/ADVANCED_RESEARCH_PACKAGE.md).
-
-Editable methodology figures:
-- [End-to-end BACAG architecture](figures/bacag_architecture.mmd)
-- [Dataset, split, and evaluation protocol](figures/bacag_data_and_evaluation.mmd)
-- [Interactive prototype workflow](figures/bacag_prototype_flow.mmd)
-- [Paper figure captions and placement guide](paper/FIGURE_CAPTIONS.md)
-
-The interactive creative-workspace requirements and acceptance criteria are in [PROTOTYPE_PRODUCT_SPEC.md](docs/PROTOTYPE_PRODUCT_SPEC.md).
-
-**Important:** these documents describe the stronger target method. The deterministic typography/logo compositor, complete spatially controlled renderer, full prototype, and confirmatory performance results must not be described as completed until their code and experiments are verified.
-
-## Repository map
-
-- `BACAG_End_to_End.ipynb` — end-to-end renderer and generation implementation.
-- `bacag/` — reference sampling, semantic annotation reader/model, and renderer contracts.
-- `bacag/compositor.py` — deterministic product/logo and exact-copy composition stage (tested independently of diffusion rendering).
-- `bacag/evaluation.py` — reusable OCR text, retrieval, box-geometry, and layout-constraint metrics.
-- `scripts/run_compositor.py` — executable local campaign composition pipeline from a JSON project manifest.
-- `bacag/local_app.py` — local-only browser studio for composing and previewing creatives without a cloud service.
-- `scripts/evaluate_creatives.py` — converts frozen OCR and identity-retrieval predictions into paired, per-query metric records.
-- `scripts/extract_generated_region_crops.py` — extracts predicted product/logo crops from generated outputs.
-- `scripts/evaluate_layout_constraints.py` — exports per-query safe-margin, overlap, missing-region, and text-overflow metrics.
-- `scripts/build_identity_retrieval_predictions.py` — ranks generated brand/product crops against human-verified identity galleries using a frozen DINOv2 evaluator.
-- `configs/confirmatory_experiments.json` — machine-readable pre-registration template for aggregation, channel, layout, text, external-baseline, and human-study experiments.
-- `scripts/` — dataset audit, split/reference manifest construction, training, prediction, evaluation, and multi-seed orchestration.
-- `schemas/semantic_annotations.schema.json` — semantic annotation contract.
-- `docs/` — dataset audit, experimental protocol, independent-reference design, and runbook.
-- `paper/` — manuscript draft, evidence ledger, figure captions, and bibliography (`paper/references.bib`).
-
-## Environment
-
-Use Python 3.10 or 3.11. Install the project dependencies:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-# Windows PowerShell: .venv\\Scripts\\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+```
+BACAG/
+  README.md                          this file
+  requirements.txt                   Python packages (tested on Kaggle, Python 3.13)
+  notebooks/
+    BACAG_full_pipeline.ipynb        the single entry point (data, tests, training, evaluation, figures, report)
+  configs/
+    bacag_conditions.json            experimental conditions: joint, sequential, ablations A1 to A7, baselines
+    datasets.yaml                    dataset registry with the licence status of each source
+  LICENSE
+  .gitignore
 ```
 
-GPU training requires a compatible CUDA/PyTorch environment and an approved GPU allocation. Do not launch long jobs on a shared login node. Record the repository commit, CUDA/driver, GPU model, package versions, model revisions, seeds, and dataset hashes for every run.
+The notebook writes its own package (`bacag/`) and tests (`bacag/tests/`) at run time, so the repository stays a single notebook plus configuration. Nothing is hidden: every module is a cell in the notebook.
 
-## Reproducible workflow
+## What the notebook does, in order
 
-### 1. Inventory source images
+1. **Configuration.** Smoke mode (`BACAG_SMOKE=1`) runs a small CPU check. Full mode uses 100 fictional brands, 200 products, 8 ads per product, and GPU training.
+2. **Package.** Writes the modules and tests into `bacag/`.
+3. **Tests.** Runs the full test suite; the notebook stops if any test fails.
+4. **Data.** Downloads CC0 product photos (KoalaAI/StockImages-CC0), keeps only licence-verified records, failed decodes are logged, and generates synthetic ads with exact boxes and text labels. Overlap clearing keeps text away from the product.
+5. **Splits.** Builds held-out-brand and product-disjoint splits, checks for leakage, and checks layout violations (must be zero).
+6. **OCR.** Trains the text reader (CRNN with CTC) on synthetic text crops, with held-out CER and exact match.
+7. **Renderer.** Joint and sequential training for three seeds, each run resumable, with LoRA checkpoints and JSON logs.
+8. **Generated-ad evaluation.** Runs only when generated ads exist; failed generations stay in the denominator.
+9. **Baselines.** Lists the four baselines as NOT RUN until their code is integrated.
+10. **Statistics.** Paired Wilcoxon signed-rank test on seed-wise totals, with the number of pairs reported (three seeds give very low power).
+11. **Figures.** Saved at 900 dpi with a fixed palette and bold outlines.
+12. **Report and package.** Writes `REPORT.md` from the JSON outputs (no hard-coded numbers), a requirements file, a SHA-256 manifest, and a zip.
 
-```bash
-python scripts/audit_dataset.py --root "bacag_workspace/data/images" --output bacag_workspace/data/audit/image_manifest.csv --source-dataset repository_assets --license-status unknown
-```
+## Datasets
 
-The audit does not infer brand or product identity. Curate these fields from trustworthy provenance, document licenses, inspect near-duplicates, and record exclusions.
+See `configs/datasets.yaml` for the licence status of every source. Summary:
 
-### 2. Curate and validate semantic annotations
+- **Used:** synthetic fictional brands (generated here) and CC0 product photos (cc0-1.0 on the dataset card).
+- **Excluded until licence is verified or an agreement is signed:** PKU PosterLayout (annotations need an agreement), OPA, CGL, MAdVerse, BrandDiffusion's own training sets, the Mendeley 606 ads, and any collection of commercial advertisements.
+- **Not used in this repository at all:** the author's collection of brand advertisements (no licence; verbal research permission only).
 
-Create JSONL annotations using `schemas/semantic_annotations.schema.json`. Each record needs image metadata, top-level verification, region boxes in normalized xyxy coordinates, and explicit `complete_classes` for classes reviewed as present or absent.
+Generated data (images, annotations, checkpoints) is not committed. Each run records its inputs with SHA-256 hashes.
 
-```bash
-python scripts/validate_annotations.py --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --dataset-root "bacag_workspace/data/images" --report bacag_workspace/data/annotations/validation.json
-```
+## Running
 
-OCR output and generic layout boxes are not semantic ground truth. Independently double-annotate a predeclared subset and adjudicate disagreements.
+**Smoke test (CPU, a few minutes):**
 
-### 3. Freeze leakage-safe splits and references
+    BACAG_SMOKE=1 jupyter nbconvert --to notebook --execute notebooks/BACAG_full_pipeline.ipynb
 
-Build a curated CSV with `image_path,brand_id,product_id,split_group`; the split builder creates the `split` column. Do not guess product or brand IDs from filenames or folder names.
+**Full run (Kaggle, GPU on, Internet on):** upload the notebook and run all cells. Outputs go to `/kaggle/working/bacag_run`. If a session ends, run again: finished renderer runs are skipped (resume).
 
-```bash
-python scripts/build_reference_conditioned_splits.py --input bacag_workspace/data/curated_manifest.csv --output bacag_workspace/splits/seen_brand_reference_conditioned.csv --protocol seen_brand --brand-shots 3 --min-train-products 3 --min-query-products 3
-python scripts/build_reference_triplets.py --manifest bacag_workspace/splits/seen_brand_reference_conditioned.csv --image-root bacag_workspace/data/raw --target-split train --brand-shots 3 --output bacag_workspace/references/train_3shot.csv
-python scripts/build_reference_triplets.py --manifest bacag_workspace/splits/seen_brand_reference_conditioned.csv --image-root bacag_workspace/data/raw --target-split validation --brand-shots 3 --output bacag_workspace/references/validation_3shot.csv
-python scripts/build_reference_triplets.py --manifest bacag_workspace/splits/seen_brand_reference_conditioned.csv --image-root bacag_workspace/data/raw --target-split test --brand-shots 3 --output bacag_workspace/references/test_3shot.csv
-python scripts/build_product_reference_crops.py --triplets bacag_workspace/references/train_3shot.csv --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --image-root bacag_workspace/data/raw --output-dir bacag_workspace/data/raw/derived/product_reference_crops --output-csv bacag_workspace/references/train_3shot_with_crops.csv
-python scripts/build_product_reference_crops.py --triplets bacag_workspace/references/validation_3shot.csv --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --image-root bacag_workspace/data/raw --output-dir bacag_workspace/data/raw/derived/product_reference_crops --output-csv bacag_workspace/references/validation_3shot_with_crops.csv
-python scripts/build_product_reference_crops.py --triplets bacag_workspace/references/test_3shot.csv --annotations bacag_workspace/data/annotations/semantic_annotations.jsonl --image-root bacag_workspace/data/raw --output-dir bacag_workspace/data/raw/derived/product_reference_crops --output-csv bacag_workspace/references/test_3shot_with_crops.csv
-```
+Required GPU memory: about 11 GB for joint training and 14 GB for sequential at 512 px with rank-4 LoRA and gradient checkpointing.
 
-The dedicated split builder preserves global source/near-duplicate groups and product-disjoint target partitions. Each target partition has its own isolated support pool (`train_support`, `validation_support`, `test_support`); held-out brands use `heldout_support`. Each pool provides brand-style references from other products and a same-product crop. Validation/test support images are never exposed during training, and support images are never targets. Use separate train and evaluation manifests; do not reuse training targets in the generation gallery. See [the reference split contract](docs/REFERENCE_SPLIT_CONTRACT.md) for seen-brand and held-out-brand commands and eligibility rules.
+## Baselines and what beating them means
 
-### 4. Train and evaluate
+BrandDiffusion has no public code. We re-implement it from its paper: per-style LoRA on SDXL, saliency-based product placement, a ControlNet depth podium, SDEdit harmonisation, and luminance-based text colour. Other baselines (CreatiDesign, PosterMaker, MS-Diffusion, DSD) are compared only when their checkpoints and licences are verified.
 
-Train the semantic planner only after verified annotations and reference manifests exist:
+BACAG is compared on:
+- brand consistency (palette and hierarchy from the reference designs),
+- product identity (DINO and CLIP similarity to the input product),
+- layout accuracy (IoU and violations),
+- text fidelity (OCR CER, WER, exact match),
+- image quality (CLIP score and an aesthetic model, reported as support only),
+- human rating (planned: a small panel with a Wilcoxon signed-rank test).
 
-```bash
-python scripts/train_semantic_layout_planner.py --train-annotations bacag_workspace/data/annotations/train.jsonl --val-annotations bacag_workspace/data/annotations/validation.jsonl --train-triplets bacag_workspace/references/train_1shot.csv --val-triplets bacag_workspace/references/validation_1shot.csv --image-root "bacag_workspace/data/images" --output bacag_workspace/checkpoints/planner_seed17 --seed 17
-```
+## Ablations
 
-Then export predictions and compute class-wise precision, recall, F1, IoU, and image-cluster bootstrap confidence intervals:
+Defined in `configs/bacag_conditions.json`: joint versus sequential optimisation, with and without the brand encoder, with and without the layout planner, and per-loss removals (A1 to A7).
 
-```bash
-python scripts/predict_semantic_layout.py --annotations bacag_workspace/data/annotations/test.jsonl --triplets bacag_workspace/references/test_1shot.csv --image-root "bacag_workspace/data/images" --checkpoint bacag_workspace/checkpoints/planner_seed17/best_semantic_layout_planner.pt --output bacag_workspace/predictions/test_1shot.jsonl
-python scripts/evaluate_boxes.py --predictions bacag_workspace/predictions/test_1shot.jsonl --output bacag_workspace/metrics/test_1shot.json --bootstrap 2000 --bootstrap-unit brand
-```
+## Known limitations
 
-The renderer notebook requires `BACAG_SEMANTIC_LAYOUT_CHECKPOINT`, crop-enriched `BACAG_REFERENCE_TRIPLETS_CSV` for training, and a separate crop-enriched `BACAG_EVAL_REFERENCE_TRIPLETS_CSV` for validation/test generation. Product references must be crops from adjudicated semantic product boxes, not full reference advertisements. Its gated smoke test is enabled with `BACAG_RUN_RENDERER_SMOKE_TEST=1`. Use `scripts/run_planner_seeds.py` and `scripts/run_renderer_seeds.py` only after a single-seed smoke test passes and both manifests are frozen.
+- The synthetic ads are procedural: they test the pipeline, not real advertising quality.
+- Text is generated by a template, so OCR results measure a controlled setting.
+- Three seeds give low statistical power; more seeds are needed before any claim.
+- The aesthetic model was trained on general images, not posters.
+- Real-ad evaluation depends on verified public-domain or CC0 sources, which are not yet collected.
 
-See the [reviewer-risk register](docs/REVIEWER_RISK_REGISTER.md) for likely objections and evidence gates. See [the HPC execution templates](hpc/README.md) for approved single-GPU planner/renderer seed runs. See [docs/ADVANCED_EXPERIMENT_MATRIX.md](docs/ADVANCED_EXPERIMENT_MATRIX.md) for the full baseline/ablation/statistical matrix, [docs/PIPELINE_RUNBOOK.md](docs/PIPELINE_RUNBOOK.md) for the executable workflow, and [paper/RESULTS_STATUS.md](paper/RESULTS_STATUS.md) for the evidence ledger.
+## Licence
 
-## Launch the local browser studio
-
-Start the local-only creative studio from the repository root:
-
-```bash
-python -m bacag.local_app --root . --host 127.0.0.1 --port 8765
-```
-
-Open `http://127.0.0.1:8765`, place your licensed images in `assets/`, and enter their relative paths, layout regions, and exact copy. The app writes a PNG and JSON report under `outputs/local_app/`. The image preview and JSON report are served locally. It binds to loopback by default and rejects asset paths that escape the repository root. This is a functional local composition UI, not yet the complete drag-and-drop campaign editor or diffusion inference interface.
-
-## Run the deterministic prototype
-
-A portable example project is provided at `configs/example_campaign.json`. Put your own background, product cutout, approved logo, and licensed font at the referenced paths (or edit the paths), then run:
-
-```bash
-python scripts/run_compositor.py --project configs/example_campaign.json
-```
-
-The command writes `creative.png` and `composition_report.json`, including input/output SHA-256 hashes, copy fields, text overflow, safe-margin and protected-overlap warnings. Add `--strict` to return a non-zero exit code when validation warnings remain. This is the deterministic composition prototype; it does not run diffusion or establish brand/product fidelity by itself.
-
-To evaluate generated-image OCR and frozen identity-retrieval predictions, prepare JSONL as documented in `scripts/evaluate_creatives.py` and run:
-
-```bash
-python scripts/evaluate_creatives.py --predictions predictions.jsonl --output-jsonl artifacts/metrics/per_query.jsonl --summary artifacts/metrics/summary.json
-python scripts/compare_paired_metrics.py --input artifacts/metrics/per_query.jsonl --baseline prompt_only --candidate BACAG --lower-is-better headline_text_cer headline_text_wer body_copy_text_cer body_copy_text_wer price_text_cer price_text_wer call_to_action_text_cer call_to_action_text_wer --output artifacts/metrics/paired_comparison.json
-```
-
-Use the exact same held-out query IDs and the correct independent `cluster_id` for every method. OCR hypotheses must come from the same frozen OCR engine/version for all methods. See `docs/METRICS_EVALUATION_STANDARD.md` before interpreting any result.
-
-## Dataset discovery and claim limitations
-
-The verified Git-tree inventory and external dataset acquisition strategy are documented in [docs/DATASET_DISCOVERY_2026-12-08.md](docs/DATASET_DISCOVERY_2026-12-08.md). The current tracked assets are 43 PinkVector and 51 VintageRed PNG files (94 files, 93 unique contents after one exact duplicate). The 28 MAdVerse-derived annotation records reference source images that are not stored in the repository; their corresponding official Advert Gallery archive members have been checksum-verified and decoded in an ephemeral workflow.
-
-
-### MAdVerse pilot audit and recovery
-
-The legacy 28-record pilot has a reproducible audit in [docs/MADVERSE_PILOT_AUDIT.md](docs/MADVERSE_PILOT_AUDIT.md). The full archive's DINOv2 identity-candidate workflow and two-reviewer adjudication rules are described in [docs/MADVERSE_IDENTITY_REVIEW_GUIDE.md](docs/MADVERSE_IDENTITY_REVIEW_GUIDE.md). The official Zenodo web and Advert Gallery annotation metadata have been downloaded with checksum verification. All 28 legacy pilot filenames match exactly one Advert Gallery metadata row, and all 28 leaf labels match the legacy brand-group keys. The 28/28 pilot source images have since passed byte-level archive verification (SHA-256, dimensions, successful decode). Product IDs remain unavailable, so this does not establish product-disjoint episodes or semantic ground truth.
-
-- Regenerate the legacy pilot audit: `python scripts/audit_madverse_pilot.py`
-- Acquire official metadata: `python scripts/acquire_madverse_metadata.py`
-- Reconcile metadata: `python scripts/audit_madverse_metadata.py --web-metadata ... --adgal-metadata ...`
-- Re-run byte-level verification or optionally extract only the 28 pilot images locally: `python scripts/verify_madverse_pilot_images.py --archive ... --adgal-metadata ... --extract-dir ...`
-
-The [metadata acquisition workflow](https://github.com/waqi786/BACAG/actions/workflows/acquire-madverse-metadata.yml) uploads metadata and a pilot mapping report. The [image verification workflow](https://github.com/waqi786/BACAG/actions/workflows/verify-madverse-pilot-images.yml) downloads the 925.8 MB archive ephemerally and uploads only image dimensions and SHA-256 verification manifests—never the source images or archive.
-## Current dataset and claim limitations
-
-The repository snapshot contains 43 PinkVector files and 51 VintageRed files (94 tracked files, 93 unique byte contents after one exact duplicate), plus a MAdVerse-derived annotation file with generic layout/OCR records. These are not 93 verified semantic advertisements. Stable product IDs, semantic region classes, verified absence labels, and complete provenance are not established by the existing annotations.
-
-Accordingly, do not claim semantic-layout accuracy, product-disjoint generalization, unseen-brand few-shot performance, or improved generation quality until the corresponding curated data, baselines, GPU runs, predictions, and statistical analyses are complete. Historical notebook numbers are exploratory only.
-
-## License
-
-The code repository is licensed under the terms in [LICENSE](LICENSE). Dataset and model assets may have separate terms; verify their provenance and licenses independently before redistribution or publication.
-
-
-## Dataset governance and acquisition
-
-The canonical dataset workflow and research governance documents are maintained on `main`:
-
-- [Dataset source registry](docs/DATASET_SOURCES.md)
-- [Full MAdVerse Advert Gallery audit](docs/MADVERSE_FULL_ARCHIVE_AUDIT.md)
-- [MAdVerse taxonomy review queue builder](scripts/build_madverse_taxonomy_review.py)
-- [MAdVerse few-shot capacity audit](scripts/audit_madverse_fewshot_capacity.py)
-- [MAdVerse image identity review sheet](scripts/build_madverse_identity_review.py)
-- [DINOv2-assisted product identity review proposals](scripts/propose_product_identity_pairs.py)
-- [Two-reviewer product identity adjudication validator](scripts/validate_product_identity_reviews.py)
-- [Verified product-reference crop builder](scripts/build_product_reference_crops.py)
-- [Semantic annotation guidelines](docs/ANNOTATION_GUIDELINES.md)
-- [Independent annotation review schema](schemas/annotation_review.schema.json)
-- [Inter-annotator agreement validator](scripts/validate_annotation_reviews.py)
-- [Research blueprint](docs/RESEARCH_BLUEPRINT.md)
-- [Implementation gap audit](docs/IMPLEMENTATION_GAP_AUDIT.md)
-- [Machine-readable source registry](configs/dataset_sources.yaml)
-- [Bounded public dataset acquisition](scripts/download_public_datasets.py)
-- [Manifest integrity validator](scripts/validate_manifest.py)
-- [Brand-disjoint split builder](scripts/make_brand_disjoint_splits.py)
-- [Reviewer stress test and publication evidence gates](docs/REVIEWER_STRESS_TEST.md)
-- [Reference-conditioned split contract](docs/REFERENCE_SPLIT_CONTRACT.md)
-- [Research code audit and publication blockers](docs/RESEARCH_CODE_AUDIT_2026-12-08.md)
-
-
-Tracked PinkVector/VintageRed images and MAdVerse pilot metadata are candidate research assets, not automatically verified benchmark data. Check source provenance, licensing, duplicate groups, brand/product identity, and semantic annotations before using them for training or evaluation. Third-party raw images must not be redistributed unless their applicable terms permit it.
+See `LICENSE`. Third-party datasets keep their own licences (see `configs/datasets.yaml`).
