@@ -17,6 +17,10 @@ BACAG generates product advertisements that keep three things under control at t
 | Generation (inference with layout and brand conditioning) | NOT IMPLEMENTED |
 | Baselines (BrandDiffusion re-implementation, CreatiDesign, PosterMaker, MS-Diffusion, DSD) | NOT IMPLEMENTED |
 | Brand consistency, product identity (DINO and CLIP), aesthetic metrics on generated ads | Partly implemented (`brand_metrics`); not run on generated ads |
+| Template layout baseline (CPU, synthetic boxes) | Implemented and run; a lower reference only |
+| Cluster-aware statistics (bootstrap CI, exact sign-flip over brands) | Implemented and unit-tested; no paper result yet |
+| Human preference sheet (randomised pairs, key kept private) | Implemented; needs generated ads and raters |
+| LICA real layouts (CC BY 4.0) | Downloaded in the GPU run; schema printed; parsing not implemented |
 | Real-ad evaluation | Not started (see `configs/datasets.yaml`) |
 | Human study | Not started |
 
@@ -68,7 +72,7 @@ Generated data (images, annotations, checkpoints) is not committed. Each run rec
 
 **Smoke test (CPU, a few minutes):**
 
-    BACAG_SMOKE=1 jupyter nbconvert --to notebook --execute notebooks/BACAG_v2_public_data_pipeline.ipynb
+    BACAG_SMOKE=1 jupyter nbconvert --to notebook --execute notebooks/BACAG.ipynb
 
 **Full run (Kaggle, GPU on, Internet on):** upload the notebook and run all cells. Outputs go to `/kaggle/working/bacag_run`. If a session ends, run again: finished renderer runs are skipped (resume).
 
